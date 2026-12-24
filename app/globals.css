@@ -129,6 +129,6 @@
   }
   html.overlay-desktop,
   body.overlay-desktop {
-    background: transparent;
+    background: transparent !important;
   }
 }
