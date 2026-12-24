@@ -1,7 +1,8 @@
 import { normalizeName } from "@/lib/names";
 import type { AcceptedContract, OwnedBlueprint } from "@/lib/types";
 
-const KEY = "chartroom.v1";
+const KEY = "lodestar.v1";
+const LEGACY_KEY = "chartroom.v1";
 
 export type SavedState = {
   owned: OwnedBlueprint[];
@@ -15,10 +16,15 @@ const EMPTY: SavedState = {
   showUnreleased: false,
 };
 
+export function readSavedRaw(): string {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(KEY) ?? window.localStorage.getItem(LEGACY_KEY) ?? "";
+}
+
 export function loadState(): SavedState {
   if (typeof window === "undefined") return EMPTY;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = readSavedRaw();
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Partial<SavedState>;
     return {

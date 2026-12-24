@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { COMMUNITY_TOOLS, type ToolCategory } from "@/lib/tools";
 
-const FAVORITES_KEY = "chartroom.tools.v1";
+const FAVORITES_KEY = "lodestar.tools.v1";
+const LEGACY_FAVORITES_KEY = "chartroom.tools.v1";
 const CATEGORIES: ToolCategory[] = ["Ships", "Trade", "Shopping", "Missions", "Reference"];
 
 type TradeMatch = { id: number; name: string; code: string; illegal: boolean };
@@ -63,7 +64,7 @@ export function ToolsPanel() {
   function toggleFavorite(id: string) {
     const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
     window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("chartroom-favorites"));
+    window.dispatchEvent(new Event("lodestar-favorites"));
   }
 
   return (
@@ -71,7 +72,7 @@ export function ToolsPanel() {
       <div>
         <h2 className="text-sm font-medium">Community tools</h2>
         <p className="mt-1 text-xs leading-5 text-cyan-50/60">
-          These open in a new tab. Chartroom does not sign in to them or copy their pages.
+          These open in a new tab. Lodestar does not sign in to them or copy their pages.
         </p>
         <Input
           value={filter}
@@ -223,7 +224,10 @@ function emptyFavorites(): string[] {
 
 function readFavorites(): string[] {
   try {
-    const raw = window.localStorage.getItem(FAVORITES_KEY) ?? "[]";
+    const raw =
+      window.localStorage.getItem(FAVORITES_KEY) ??
+      window.localStorage.getItem(LEGACY_FAVORITES_KEY) ??
+      "[]";
     if (raw === favoriteCacheRaw) return favoriteCacheValue;
     const parsed = JSON.parse(raw) as unknown;
     favoriteCacheRaw = raw;
@@ -235,10 +239,10 @@ function readFavorites(): string[] {
 }
 
 function subscribeFavorites(onStoreChange: () => void) {
-  window.addEventListener("chartroom-favorites", onStoreChange);
+  window.addEventListener("lodestar-favorites", onStoreChange);
   window.addEventListener("storage", onStoreChange);
   return () => {
-    window.removeEventListener("chartroom-favorites", onStoreChange);
+    window.removeEventListener("lodestar-favorites", onStoreChange);
     window.removeEventListener("storage", onStoreChange);
   };
 }

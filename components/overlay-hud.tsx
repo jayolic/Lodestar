@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { displayTitle } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
-import { loadState, ownedKeys } from "@/lib/storage";
+import { loadState, ownedKeys, readSavedRaw } from "@/lib/storage";
 import type { TelemetrySnapshot } from "@/lib/telemetry-types";
 import type { AcceptedContract, MissionDetail, OwnedBlueprint } from "@/lib/types";
 
@@ -22,7 +22,7 @@ function subscribe(onStoreChange: () => void) {
 }
 
 function readSaved() {
-  const raw = window.localStorage.getItem("chartroom.v1") ?? "";
+  const raw = readSavedRaw();
   if (raw === cachedRaw) return cached;
   cachedRaw = raw;
   cached = loadState();
@@ -95,7 +95,7 @@ export function OverlayHud({
       style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
     >
       <p className="font-mono text-[10px] tracking-[0.22em] text-cyan-200/70 uppercase">While flying</p>
-      <h1 className="text-lg font-semibold">Chartroom overlay</h1>
+      <h1 className="text-lg font-semibold">Lodestar overlay</h1>
       <p className="mt-1 text-xs leading-5 text-cyan-50/60">
         Keep this window above the game in borderless mode. Exclusive fullscreen hides every overlay.
       </p>
