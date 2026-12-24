@@ -1,5 +1,5 @@
 /**
- * Build a compact Alpha 5.0 snapshot for Chartroom.
+ * Build a compact Alpha 5.0 snapshot for Lodestar.
  * Source dump: https://github.com/voidput/sc-gamedata-dumps tag 5.0.205.51942
  * Titles missing from the dump are filled from the Star Citizen Wiki when it still knows the contract.
  */
@@ -23,7 +23,7 @@ async function loadDump(name) {
   try {
     return JSON.parse(await readFile(local, "utf8"));
   } catch {
-    const response = await fetch(RAW + FILES[name], { headers: { "User-Agent": "Chartroom/1.0" } });
+    const response = await fetch(RAW + FILES[name], { headers: { "User-Agent": "Lodestar/1.0" } });
     if (!response.ok) throw new Error(`Could not download ${FILES[name]}: ${response.status}`);
     return response.json();
   }
@@ -67,7 +67,7 @@ async function wikiTitle(debugName) {
   url.searchParams.set("filter[query]", debugName);
   url.searchParams.set("page[size]", "5");
   const response = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "Chartroom/1.0" },
+    headers: { Accept: "application/json", "User-Agent": "Lodestar/1.0" },
   });
   if (!response.ok) return null;
   const payload = await response.json();
