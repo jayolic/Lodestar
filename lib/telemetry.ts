@@ -55,6 +55,14 @@ export function telemetrySnapshot(): TelemetrySnapshot {
   return store().snapshot;
 }
 
+export function remoteTelemetrySnapshot(): TelemetrySnapshot {
+  return {
+    ...EMPTY,
+    localOnly: false,
+    error: "Ship telemetry only works when Lodestar is running on the same computer as Star Citizen.",
+  };
+}
+
 export function isLocalHost(host: string | null): boolean {
   if (!host) return false;
   const name = host.split(":")[0]?.toLowerCase();
