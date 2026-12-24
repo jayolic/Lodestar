@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       ...telemetrySnapshot(),
       connected: false,
       localOnly: false,
-      error: "Ship telemetry only works when Chartroom is running on the same computer as Star Citizen.",
+      error: "Ship telemetry only works when Lodestar is running on the same computer as Star Citizen.",
     });
   }
   return Response.json(telemetrySnapshot());
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const blocked = refuseCrossSite(request);
   if (blocked) return blocked;
   if (!localRequest(request)) {
-    return jsonError("Ship telemetry only works when Chartroom is running on the same computer as Star Citizen.", 409);
+    return jsonError("Ship telemetry only works when Lodestar is running on the same computer as Star Citizen.", 409);
   }
 
   let body: unknown;

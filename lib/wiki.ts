@@ -28,7 +28,7 @@ export async function wikiGet(path: string): Promise<unknown> {
   const response = await fetch(`${WIKI}${path}`, {
     headers: {
       Accept: "application/json",
-      "User-Agent": "Chartroom/1.0 (personal Star Citizen overlay)",
+      "User-Agent": "Lodestar/1.0 (personal Star Citizen overlay)",
     },
   });
 

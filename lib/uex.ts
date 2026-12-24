@@ -34,7 +34,7 @@ async function uexGet(path: string): Promise<unknown> {
   const response = await fetch(`${UEX}${path}`, {
     headers: {
       Accept: "application/json",
-      "User-Agent": "Chartroom/1.0 (personal Star Citizen overlay)",
+      "User-Agent": "Lodestar/1.0 (personal Star Citizen overlay)",
     },
   });
 

@@ -31,7 +31,7 @@ const EMPTY: TelemetrySnapshot = {
 };
 
 const globalStore = globalThis as typeof globalThis & {
-  chartroomTelemetry?: {
+  lodestarTelemetry?: {
     snapshot: TelemetrySnapshot;
     call: StreamCall | null;
     client: grpc.Client | null;
@@ -40,15 +40,15 @@ const globalStore = globalThis as typeof globalThis & {
 };
 
 function store() {
-  if (!globalStore.chartroomTelemetry) {
-    globalStore.chartroomTelemetry = {
+  if (!globalStore.lodestarTelemetry) {
+    globalStore.lodestarTelemetry = {
       snapshot: { ...EMPTY },
       call: null,
       client: null,
       tracked: { title: null, objective: null },
     };
   }
-  return globalStore.chartroomTelemetry;
+  return globalStore.lodestarTelemetry;
 }
 
 export function telemetrySnapshot(): TelemetrySnapshot {
