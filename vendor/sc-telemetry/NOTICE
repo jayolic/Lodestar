@@ -1,0 +1,9 @@
+These Protocol Buffer files are copied from the Star Citizen SDK
+(https://github.com/cig-oss/starcitizen-sdk) for Alpha 5.0 telemetry schema
+sc.game.telemetry.v1.
+
+They are used only to read game state. Chartroom does not call TriggerGameAction
+or ListTriggerableActions.
+
+The SDK licence is in LICENSE beside this notice. Chartroom is an independent
+fan tool and is not endorsed by Roberts Space Industries or Cloud Imperium Games.
