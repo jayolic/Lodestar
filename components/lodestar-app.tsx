@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { LodestarMark } from "@/components/lodestar-mark";
 import { OverlayHud } from "@/components/overlay-hud";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
@@ -631,9 +632,12 @@ export function LodestarApp() {
   return (
     <div className="flex h-dvh max-w-full flex-col overflow-x-hidden bg-[#070b10] text-[#e7eef3]">
       <header className="flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-2 md:px-4">
-        <div className="mr-auto">
-          <p className="font-mono text-[10px] tracking-[0.28em] text-cyan-200/70 uppercase">Unofficial companion</p>
-          <h1 className="text-lg leading-none font-semibold tracking-wide">Lodestar</h1>
+        <div className="mr-auto flex items-center gap-2.5">
+          <LodestarMark className="size-9" />
+          <div>
+            <p className="font-mono text-[10px] tracking-[0.28em] text-cyan-200/70 uppercase">Star Citizen 5.0</p>
+            <h1 className="text-lg leading-none font-semibold tracking-wide">Lodestar</h1>
+          </div>
         </div>
         <div className="relative min-w-[220px] flex-1 md:max-w-md">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-cyan-100/50" />
@@ -657,6 +661,7 @@ export function LodestarApp() {
             <PictureInPicture2 />
             Overlay
           </Button>
+          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">Ctrl+Shift+L</span>
           <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
             {compact ? "Full deck" : "Compact"}
           </Button>
@@ -1349,6 +1354,9 @@ declare global {
       chooseLog: () => Promise<{ path: string } | null>;
       stopWatch: () => Promise<null>;
       openOverlay: () => Promise<boolean>;
+      showMain?: () => Promise<boolean>;
+      quitApp?: () => Promise<boolean>;
+      setOverlayInteractive?: (interactive: boolean) => Promise<boolean>;
       getWatchStatus: () => Promise<{ path: string } | null>;
       getLogSnapshot: () => Promise<{ path: string; text: string } | null>;
       onLogChunk: (
