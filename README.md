@@ -15,7 +15,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, build `Lodestar-0.1.0-windows.zip` with the steps below, extract it, and run `Lodestar.exe`.
+On Windows, download [Lodestar 0.1.0](https://github.com/jayolic/Lodestar/releases/tag/v0.1.0), extract `Lodestar-0.1.0-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 
@@ -70,7 +70,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.0-windows.zip`.
+The zip is written to `dist/Lodestar-0.1.0-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.0).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`.
 
