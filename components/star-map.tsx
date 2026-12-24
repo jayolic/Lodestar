@@ -16,6 +16,8 @@ type StarMapProps = {
   selectedUuid: string | null;
   highlightNames: string[];
   showOutposts: boolean;
+  playerUuid?: string | null;
+  playerLabel?: string | null;
   onSelectBody: (body: MapBody) => void;
   onSelectSystem: (system: StarSystemId) => void;
 };
@@ -37,6 +39,8 @@ export function StarMap({
   selectedUuid,
   highlightNames,
   showOutposts,
+  playerUuid = null,
+  playerLabel = null,
   onSelectBody,
   onSelectSystem,
 }: StarMapProps) {
@@ -50,12 +54,13 @@ export function StarMap({
 
   const visibleBodies = useMemo(() => {
     return bodies.filter((body) => {
+      if (playerUuid && body.uuid === playerUuid) return true;
       if (body.type === "Outpost" || body.type === "Asteroid" || body.type === "Asteroid_ValidQT") {
         return showOutposts;
       }
       return true;
     });
-  }, [bodies, showOutposts]);
+  }, [bodies, showOutposts, playerUuid]);
 
   const highlights = useMemo(
     () => new Set(highlightNames.map((name) => name.toLowerCase())),
@@ -140,7 +145,13 @@ export function StarMap({
           ctx.arc(point.x, point.y, point.radius + 5, 0, Math.PI * 2);
           ctx.stroke();
         }
-        const wantsLabel = point.radius >= 4 || active || point.kind === "Star" || point.kind === "Planet" || mode === "galaxy";
+        const wantsLabel =
+          point.id === playerUuid ||
+          point.radius >= 4 ||
+          active ||
+          point.kind === "Star" ||
+          point.kind === "Planet" ||
+          mode === "galaxy";
         if (!wantsLabel) continue;
         ctx.font = `${point.kind === "Star" || mode === "galaxy" ? 12 : 11}px ui-sans-serif, sans-serif`;
         const width = ctx.measureText(point.label).width;
@@ -154,10 +165,26 @@ export function StarMap({
         ctx.fillStyle = active ? "#f4fbff" : "rgba(214, 230, 240, 0.82)";
         ctx.fillText(point.label, labelX, labelY);
       }
+
+      const you = playerUuid ? points.find((point) => point.id === playerUuid) : null;
+      if (you) {
+        ctx.beginPath();
+        ctx.strokeStyle = "#f4d38a";
+        ctx.lineWidth = 2;
+        ctx.arc(you.x, you.y, you.radius + 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = "#f4d38a";
+        ctx.arc(you.x, you.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "12px ui-sans-serif, sans-serif";
+        ctx.fillStyle = "#f4d38a";
+        ctx.fillText(playerLabel ? `You · ${playerLabel}` : "You", you.x + 10, you.y - 10);
+      }
     };
 
     draw();
-  }, [size, mode, visibleBodies, galaxy, selectedUuid, hover, highlights]);
+  }, [size, mode, visibleBodies, galaxy, selectedUuid, hover, highlights, playerUuid, playerLabel]);
 
   function hitTest(clientX: number, clientY: number): Projected | null {
     const canvas = canvasRef.current;

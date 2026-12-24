@@ -4,8 +4,11 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { LodestarMark } from "@/components/lodestar-mark";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
+import { usePlayerFix } from "@/components/use-player-fix";
+import { parseGameLog } from "@/lib/gamelog";
 import { displayTitle } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
+import { applyLogEvents } from "@/lib/session-log";
 import {
   OVERLAY_HOTKEY,
   defaultOverlayState,
@@ -14,6 +17,7 @@ import {
   type OverlayState,
   type OverlayWidget,
 } from "@/lib/overlay-state";
+import { resolvePlayerBody } from "@/lib/locate";
 import { loadState, ownedKeys, readSavedRaw } from "@/lib/storage";
 import { COMMUNITY_TOOLS } from "@/lib/tools";
 import type { TelemetrySnapshot } from "@/lib/telemetry-types";
@@ -74,6 +78,26 @@ export function OverlayStage() {
       document.body.classList.remove("overlay-desktop");
     };
   }, [desktop]);
+
+  useEffect(() => {
+    const desktopApi = window.lodestar;
+    if (!desktopApi) return;
+    let cancelled = false;
+    const stop = desktopApi.onLogChunk((chunk) => {
+      if (chunk.reset) return;
+      const events = parseGameLog(chunk.text);
+      if (events.length > 0) applyLogEvents(events);
+    });
+    void desktopApi.getLogSnapshot().then((snapshot) => {
+      if (cancelled || !snapshot?.text) return;
+      const events = parseGameLog(snapshot.text);
+      if (events.length > 0) applyLogEvents(events);
+    });
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, []);
 
   function setInteractive(active: boolean) {
     if (!window.lodestar?.setOverlayInteractive) return;
@@ -197,7 +221,7 @@ function WidgetCard({
   );
 }
 
-function WidgetBody({
+export function WidgetBody({
   id,
   contracts,
   owned,
@@ -250,7 +274,7 @@ function ContractsWidget({ contracts, owned }: { contracts: AcceptedContract[]; 
   }, [active]);
 
   if (active.length === 0) {
-    return <p className="text-sm text-cyan-50/65">No accepted contract is pinned. Accept one in game, or track it in Lodestar.</p>;
+    return <p className="text-sm text-cyan-50/65">No accepted contract yet. Accept one in game and Lodestar reads it from Game.log.</p>;
   }
 
   return (
@@ -363,13 +387,15 @@ function TradeWidget() {
 }
 
 function MapWidget() {
+  const fix = usePlayerFix();
+  const system = fix?.system ?? "stanton";
   const [map, setMap] = useState<SystemMap | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<MapBody | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/map?system=stanton")
+    fetch(`/api/map?system=${system}`)
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error ?? "Map unavailable");
@@ -381,25 +407,32 @@ function MapWidget() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [system]);
+
+  const player = resolvePlayerBody(map?.bodies ?? [], fix);
 
   if (error) return <p className="text-xs text-amber-100">{error}</p>;
-  if (!map) return <p className="text-xs text-cyan-50/60">Plotting Stanton…</p>;
+  if (!map || map.system !== system) return <p className="text-xs text-cyan-50/60">Plotting {system}…</p>;
   return (
     <div>
       <div className="h-72 overflow-hidden rounded-xl">
         <StarMap
-          mode="stanton"
+          mode={system}
           bodies={map.bodies ?? []}
           galaxy={[]}
           selectedUuid={selected?.uuid ?? null}
           highlightNames={[]}
           showOutposts={false}
+          playerUuid={player?.uuid ?? null}
+          playerLabel={fix?.label ?? null}
           onSelectBody={setSelected}
           onSelectSystem={() => undefined}
         />
       </div>
-      <p className="mt-2 text-xs text-cyan-50/70">{selected ? selected.name : "Select a body."}</p>
+      <p className="mt-2 text-xs text-cyan-50/70">
+        {fix ? `You · ${fix.label}` : "Waiting for your location from Game.log."}
+      </p>
+      <p className="text-xs text-cyan-50/55">{selected ? selected.name : "Select a body."}</p>
     </div>
   );
 }

@@ -26,10 +26,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.2 >/dev/null 2>&1; then
-            gh release upload v0.1.2 dist/Lodestar-0.1.2-windows.zip --clobber
+          if gh release view v0.1.3 >/dev/null 2>&1; then
+            gh release upload v0.1.3 dist/Lodestar-0.1.3-windows.zip --clobber
           else
-            gh release create v0.1.2 dist/Lodestar-0.1.2-windows.zip \
-              --title "Lodestar 0.1.2" \
-              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.2-windows.zip, extract it, and run Lodestar.exe. Press F6 to open the overlay editor. This repository is private, so the download works only while you are signed in to GitHub as the repository owner. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
+            gh release create v0.1.3 dist/Lodestar-0.1.3-windows.zip \
+              --title "Lodestar 0.1.3" \
+              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.3-windows.zip, extract it, and run Lodestar.exe. Game.log is read automatically. Press F6 for the overlay editor and F7 to open the main window. This repository is private, so the download works only while you are signed in to GitHub as the repository owner. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
           fi
