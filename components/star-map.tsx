@@ -1,0 +1,346 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { GalaxySystem, MapBody, StarSystemId } from "@/lib/types";
+
+const SYSTEM_LABEL: Record<StarSystemId, string> = {
+  stanton: "Stanton",
+  pyro: "Pyro",
+  nyx: "Nyx",
+};
+
+type StarMapProps = {
+  mode: "galaxy" | StarSystemId;
+  bodies: MapBody[];
+  galaxy: GalaxySystem[];
+  selectedUuid: string | null;
+  highlightNames: string[];
+  showOutposts: boolean;
+  onSelectBody: (body: MapBody) => void;
+  onSelectSystem: (system: StarSystemId) => void;
+};
+
+type Projected = {
+  id: string;
+  x: number;
+  y: number;
+  label: string;
+  kind: string;
+  radius: number;
+  highlight: boolean;
+};
+
+export function StarMap({
+  mode,
+  bodies,
+  galaxy,
+  selectedUuid,
+  highlightNames,
+  showOutposts,
+  onSelectBody,
+  onSelectSystem,
+}: StarMapProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const view = useRef({ scale: 1, ox: 0, oy: 0 });
+  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const [size, setSize] = useState({ w: 640, h: 480 });
+  const [hover, setHover] = useState<string | null>(null);
+  const projectedRef = useRef<Projected[]>([]);
+
+  const visibleBodies = useMemo(() => {
+    return bodies.filter((body) => {
+      if (body.type === "Outpost" || body.type === "Asteroid" || body.type === "Asteroid_ValidQT") {
+        return showOutposts;
+      }
+      return true;
+    });
+  }, [bodies, showOutposts]);
+
+  const highlights = useMemo(
+    () => new Set(highlightNames.map((name) => name.toLowerCase())),
+    [highlightNames],
+  );
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const observer = new ResizeObserver(() => {
+      setSize({ w: wrap.clientWidth, h: wrap.clientHeight });
+    });
+    observer.observe(wrap);
+    setSize({ w: wrap.clientWidth, h: wrap.clientHeight });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    view.current = { scale: 1, ox: 0, oy: 0 };
+  }, [mode]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const factor = event.deltaY > 0 ? 0.9 : 1.1;
+      view.current.scale = Math.min(8, Math.max(0.6, view.current.scale * factor));
+      setSize((current) => ({ ...current }));
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(size.w * dpr));
+    canvas.height = Math.max(1, Math.floor(size.h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const draw = () => {
+      ctx.clearRect(0, 0, size.w, size.h);
+      paintStars(ctx, size.w, size.h);
+
+      const points =
+        mode === "galaxy"
+          ? projectGalaxy(galaxy, size.w, size.h, view.current)
+          : projectBodies(visibleBodies, size.w, size.h, view.current, selectedUuid, highlights);
+
+      projectedRef.current = points;
+
+      if (mode === "galaxy") {
+        drawGalaxyLinks(ctx, galaxy, points);
+      }
+
+      const labeled: { x: number; y: number; w: number }[] = [];
+      const labelPriority = (point: Projected) =>
+        point.id === selectedUuid || point.id === hover || point.highlight
+          ? 0
+          : point.kind === "Star"
+            ? 1
+            : point.kind === "Planet"
+              ? 2
+              : 3;
+
+      for (const point of [...points].sort((a, b) => labelPriority(a) - labelPriority(b))) {
+        const selected = point.id === selectedUuid;
+        const active = selected || point.id === hover || point.highlight;
+        ctx.beginPath();
+        ctx.fillStyle = colorFor(point.kind, active);
+        ctx.arc(point.x, point.y, point.radius + (active ? 1.5 : 0), 0, Math.PI * 2);
+        ctx.fill();
+        if (active) {
+          ctx.beginPath();
+          ctx.strokeStyle = "rgba(232, 244, 255, 0.9)";
+          ctx.lineWidth = 1;
+          ctx.arc(point.x, point.y, point.radius + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const wantsLabel = point.radius >= 4 || active || point.kind === "Star" || point.kind === "Planet" || mode === "galaxy";
+        if (!wantsLabel) continue;
+        ctx.font = `${point.kind === "Star" || mode === "galaxy" ? 12 : 11}px ui-sans-serif, sans-serif`;
+        const width = ctx.measureText(point.label).width;
+        const labelX = Math.min(Math.max(4, point.x + point.radius + 5), size.w - width - 4);
+        let labelY = point.y + 3;
+        const hits = (y: number) =>
+          labeled.some((other) => Math.abs(other.y - y) < 12 && labelX < other.x + other.w + 6 && labelX + width + 6 > other.x);
+        while (hits(labelY) && labelY < size.h - 8) labelY += 12;
+        if (hits(labelY) && !active) continue;
+        labeled.push({ x: labelX, y: labelY, w: width });
+        ctx.fillStyle = active ? "#f4fbff" : "rgba(214, 230, 240, 0.82)";
+        ctx.fillText(point.label, labelX, labelY);
+      }
+    };
+
+    draw();
+  }, [size, mode, visibleBodies, galaxy, selectedUuid, hover, highlights]);
+
+  function hitTest(clientX: number, clientY: number): Projected | null {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let best: Projected | null = null;
+    let bestDist = 14;
+    for (const point of projectedRef.current) {
+      const dist = Math.hypot(point.x - x, point.y - y);
+      if (dist < bestDist) {
+        best = point;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  return (
+    <div ref={wrapRef} className="relative h-full min-h-[280px] w-full overflow-hidden">
+      <canvas
+        ref={canvasRef}
+        className="h-full w-full cursor-grab touch-none active:cursor-grabbing"
+        style={{ width: size.w, height: size.h }}
+        onPointerDown={(event) => {
+          drag.current = {
+            x: event.clientX,
+            y: event.clientY,
+            ox: view.current.ox,
+            oy: view.current.oy,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (drag.current) {
+            const dx = event.clientX - drag.current.x;
+            const dy = event.clientY - drag.current.y;
+            if (Math.hypot(dx, dy) > 3) {
+              view.current.ox = drag.current.ox + dx;
+              view.current.oy = drag.current.oy + dy;
+              setHover(null);
+              setSize((current) => ({ ...current }));
+            }
+            return;
+          }
+          const hit = hitTest(event.clientX, event.clientY);
+          setHover(hit?.id ?? null);
+        }}
+        onPointerUp={(event) => {
+          const start = drag.current;
+          drag.current = null;
+          if (!start) return;
+          const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+          if (moved > 4) return;
+          const hit = hitTest(event.clientX, event.clientY);
+          if (!hit) return;
+          if (mode === "galaxy") {
+            onSelectSystem(hit.id as StarSystemId);
+            return;
+          }
+          const body = bodies.find((item) => item.uuid === hit.id);
+          if (body) onSelectBody(body);
+        }}
+      />
+      <div className="pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] tracking-[0.18em] text-cyan-100/60 uppercase">
+        {mode === "galaxy" ? "Settled systems" : SYSTEM_LABEL[mode]} · drag to pan · scroll to zoom
+      </div>
+    </div>
+  );
+}
+
+function projectBodies(
+  bodies: MapBody[],
+  width: number,
+  height: number,
+  view: { scale: number; ox: number; oy: number },
+  selectedUuid: string | null,
+  highlights: Set<string>,
+): Projected[] {
+  if (bodies.length === 0) return [];
+  const xs = bodies.map((body) => body.x);
+  const ys = bodies.map((body) => body.y);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const spanX = Math.max(1, maxX - minX);
+  const spanY = Math.max(1, maxY - minY);
+  const pad = 48;
+  const fit = Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanY);
+
+  return bodies.map((body) => {
+    const nx = (body.x - minX) / spanX - 0.5;
+    const ny = (body.y - minY) / spanY - 0.5;
+    return {
+      id: body.uuid,
+      x: width / 2 + nx * spanX * fit * view.scale + view.ox,
+      y: height / 2 + ny * spanY * fit * view.scale + view.oy,
+      label: body.name,
+      kind: body.jump ? "Jump" : body.type,
+      radius: radiusFor(body),
+      highlight: highlights.has(body.name.toLowerCase()) || body.uuid === selectedUuid,
+    };
+  });
+}
+
+function projectGalaxy(
+  systems: GalaxySystem[],
+  width: number,
+  height: number,
+  view: { scale: number; ox: number; oy: number },
+): Projected[] {
+  if (systems.length === 0) return [];
+  const xs = systems.map((system) => system.x);
+  const ys = systems.map((system) => system.y);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const spanX = Math.max(1, maxX - minX);
+  const spanY = Math.max(1, maxY - minY);
+  const fit = Math.min((width - 120) / spanX, (height - 120) / spanY);
+
+  return systems.map((system) => ({
+    id: system.id,
+    x: width / 2 + ((system.x - minX) / spanX - 0.5) * spanX * fit * view.scale + view.ox,
+    y: height / 2 - ((system.y - minY) / spanY - 0.5) * spanY * fit * view.scale + view.oy,
+    label: system.name,
+    kind: "Star",
+    radius: 7,
+    highlight: false,
+  }));
+}
+
+function drawGalaxyLinks(
+  ctx: CanvasRenderingContext2D,
+  systems: GalaxySystem[],
+  points: Projected[],
+) {
+  const byId = new Map(points.map((point) => [point.id, point]));
+  ctx.strokeStyle = "rgba(125, 211, 232, 0.35)";
+  ctx.lineWidth = 1;
+  for (const system of systems) {
+    const from = byId.get(system.id);
+    if (!from) continue;
+    for (const link of system.links) {
+      if (link <= system.id) continue;
+      const to = byId.get(link);
+      if (!to) continue;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+    }
+  }
+}
+
+function radiusFor(body: MapBody): number {
+  if (body.type === "Star") return 6;
+  if (body.type === "Planet") return 5;
+  if (body.type === "Moon") return 3.5;
+  if (body.jump || body.type === "LandingZone" || body.type === "Manmade") return 3.5;
+  return 2;
+}
+
+function colorFor(kind: string, active: boolean): string {
+  if (active) return "#f4d38a";
+  if (kind === "Star") return "#f6e7b2";
+  if (kind === "Planet") return "#7dd3e8";
+  if (kind === "Moon") return "#9fb4c8";
+  if (kind === "Jump") return "#e7b6ff";
+  if (kind === "LandingZone" || kind === "Manmade") return "#8ee0c5";
+  return "#6f8799";
+}
+
+function paintStars(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  ctx.fillStyle = "#070b10";
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = "rgba(190, 220, 235, 0.35)";
+  for (let i = 0; i < 80; i += 1) {
+    const x = (i * 97) % width;
+    const y = (i * 53) % height;
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
