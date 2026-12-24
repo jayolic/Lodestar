@@ -22,6 +22,7 @@ import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
+import { EMPTY_WATCH, readLogAdvance, type LogWatchCursor } from "@/lib/log-watch";
 import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
@@ -102,8 +103,9 @@ export function LodestarApp() {
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const watchTimer = useRef<number | null>(null);
-  const watchOffset = useRef(0);
-  const fileHandle = useRef<FileSystemFileHandle | null>(null);
+  const watchCursor = useRef<LogWatchCursor>({ ...EMPTY_WATCH });
+  const directoryHandle = useRef<FileSystemDirectoryHandle | null>(null);
+  const watchBusy = useRef(false);
 
   const keys = useMemo(() => ownedKeys(owned), [owned]);
 
@@ -372,9 +374,9 @@ export function LodestarApp() {
     }
     try {
       const directory = await picker({ mode: "read" });
-      const handle = await directory.getFileHandle("Game.log");
-      fileHandle.current = handle;
-      watchOffset.current = 0;
+      await directory.getFileHandle("Game.log");
+      directoryHandle.current = directory;
+      watchCursor.current = { ...EMPTY_WATCH };
       if (watchTimer.current) window.clearInterval(watchTimer.current);
       setLogStatus({
         mode: "watching",
@@ -396,15 +398,22 @@ export function LodestarApp() {
   }
 
   async function pollLog() {
-    const handle = fileHandle.current;
-    if (!handle) return;
-    const file = await handle.getFile();
-    if (file.size < watchOffset.current) watchOffset.current = 0;
-    if (file.size === watchOffset.current) return;
-    const text = await file.slice(watchOffset.current).text();
-    watchOffset.current = file.size;
-    const events = parseGameLog(text);
-    if (events.length > 0) applyEvents(events, "log");
+    const directory = directoryHandle.current;
+    if (!directory || watchBusy.current) return;
+    watchBusy.current = true;
+    try {
+      const handle = await directory.getFileHandle("Game.log");
+      const file = await handle.getFile();
+      const next = await readLogAdvance(file, watchCursor.current);
+      watchCursor.current = next.cursor;
+      if (!next.text) return;
+      const events = parseGameLog(next.text);
+      if (events.length > 0) applyEvents(events, "log");
+    } catch {
+      // Game.log is rotated on every launch. Keep watching and pick up the new file.
+    } finally {
+      watchBusy.current = false;
+    }
   }
 
   async function pinMission(mission: MissionSummary | MissionDetail) {

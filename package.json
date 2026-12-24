@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 43147",
     "lint": "eslint",
-    "test": "tsx --test tests/lodestar.test.ts",
+    "test": "tsx --test tests/*.test.ts",
     "data": "node scripts/build-patch-data.mjs"
   },
   "dependencies": {
