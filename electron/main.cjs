@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, screen, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -7,15 +7,20 @@ const path = require("node:path");
 
 const CHANNELS = ["LIVE", "HOTFIX", "PTU", "EPTU", "TECH-PREVIEW"];
 
+const OVERLAY_HOTKEY = "CommandOrControl+Shift+L";
+
 let mainWindow = null;
 let overlayWindow = null;
+let overlayConsole = null;
 let serverProcess = null;
+let serverLog = "";
 let serverUrl = null;
 let watchPath = null;
 let watchOffset = 0;
 let watchTimer = null;
 let watchText = "";
 let pendingChunks = [];
+let quitting = false;
 
 function standaloneDir() {
   if (app.isPackaged) return path.join(process.resourcesPath, "standalone");
@@ -34,7 +39,7 @@ function freePort() {
   });
 }
 
-function waitForServer(url, timeoutMs = 30000) {
+function waitForServer(url, timeoutMs = 30000, hasExited = () => false) {
   const started = Date.now();
   return new Promise((resolve, reject) => {
     const tick = () => {
@@ -49,7 +54,7 @@ function waitForServer(url, timeoutMs = 30000) {
       request.on("error", retry);
     };
     const retry = () => {
-      if (Date.now() - started > timeoutMs) {
+      if (hasExited() || Date.now() - started > timeoutMs) {
         reject(new Error("Lodestar could not start its local server."));
         return;
       }
@@ -67,14 +72,18 @@ async function startServer() {
   }
 
   const dir = standaloneDir();
+  const boot = path.join(dir, "boot.cjs");
   const serverJs = path.join(dir, "server.js");
-  if (!fs.existsSync(serverJs)) {
+  const entry = fs.existsSync(boot) ? boot : serverJs;
+  if (!fs.existsSync(serverJs) || (app.isPackaged && !fs.existsSync(path.join(dir, "modules", "next", "package.json")))) {
     throw new Error("Lodestar server files are missing from this install.");
   }
 
   const port = await freePort();
   serverUrl = `http://127.0.0.1:${port}`;
-  serverProcess = spawn(process.execPath, [serverJs], {
+  serverLog = "";
+  let exited = false;
+  serverProcess = spawn(process.execPath, [entry], {
     cwd: dir,
     env: {
       ...process.env,
@@ -85,12 +94,23 @@ async function startServer() {
     },
     stdio: "pipe",
   });
+  const remember = (chunk) => {
+    serverLog = `${serverLog}${chunk.toString("utf8")}`.slice(-1200);
+  };
+  serverProcess.stdout.on("data", remember);
+  serverProcess.stderr.on("data", remember);
   serverProcess.on("exit", (code) => {
+    exited = true;
     if (code && mainWindow && !mainWindow.isDestroyed()) {
       dialog.showErrorBox("Lodestar stopped", "The local Lodestar server exited unexpectedly.");
     }
   });
-  await waitForServer(serverUrl);
+  try {
+    await waitForServer(serverUrl, 30000, () => exited);
+  } catch (error) {
+    const detail = serverLog.trim();
+    throw new Error(detail ? `${error.message}\n\n${detail}` : error.message);
+  }
 }
 
 function candidateLogs() {
@@ -204,9 +224,13 @@ function createMainWindow() {
     webPreferences: windowPreferences(),
   });
   attachNavigation(mainWindow);
+  mainWindow.on("close", (event) => {
+    if (quitting) return;
+    event.preventDefault();
+    mainWindow?.hide();
+  });
   mainWindow.on("closed", () => {
     mainWindow = null;
-    if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.close();
   });
   mainWindow.webContents.on("did-finish-load", () => flushChunks());
   mainWindow.on("page-title-updated", (event) => {
@@ -216,18 +240,60 @@ function createMainWindow() {
   void mainWindow.loadURL(serverUrl);
 }
 
-function openOverlay() {
+function keepAbove(window) {
+  try {
+    window.setAlwaysOnTop(true, "screen-saver");
+  } catch {
+    window.setAlwaysOnTop(true);
+  }
+}
+
+function openOverlayStage() {
   if (!serverUrl) return;
   if (overlayWindow && !overlayWindow.isDestroyed()) {
     overlayWindow.show();
-    overlayWindow.focus();
     return;
   }
+  const area = screen.getPrimaryDisplay().bounds;
   overlayWindow = new BrowserWindow({
-    width: 400,
-    height: 740,
-    minWidth: 320,
-    minHeight: 420,
+    x: area.x,
+    y: area.y,
+    width: area.width,
+    height: area.height,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    fullscreenable: false,
+    title: "Lodestar overlay",
+    backgroundColor: "#00000000",
+    alwaysOnTop: true,
+    icon: path.join(__dirname, "icon.png"),
+    webPreferences: windowPreferences(),
+  });
+  keepAbove(overlayWindow);
+  overlayWindow.setIgnoreMouseEvents(true, { forward: true });
+  attachNavigation(overlayWindow);
+  overlayWindow.on("closed", () => {
+    overlayWindow = null;
+  });
+  void overlayWindow.loadURL(`${serverUrl}/overlay`);
+}
+
+function openOverlayConsole() {
+  if (!serverUrl) return;
+  openOverlayStage();
+  if (overlayConsole && !overlayConsole.isDestroyed()) {
+    overlayConsole.show();
+    overlayConsole.focus();
+    return;
+  }
+  overlayConsole = new BrowserWindow({
+    width: 420,
+    height: 760,
+    minWidth: 340,
+    minHeight: 480,
     title: "Lodestar overlay",
     backgroundColor: "#070b10",
     autoHideMenuBar: true,
@@ -235,20 +301,34 @@ function openOverlay() {
     icon: path.join(__dirname, "icon.png"),
     webPreferences: windowPreferences(),
   });
-  try {
-    overlayWindow.setAlwaysOnTop(true, "screen-saver");
-  } catch {
-    overlayWindow.setAlwaysOnTop(true);
-  }
-  attachNavigation(overlayWindow);
-  overlayWindow.on("closed", () => {
-    overlayWindow = null;
+  keepAbove(overlayConsole);
+  attachNavigation(overlayConsole);
+  overlayConsole.on("closed", () => {
+    overlayConsole = null;
   });
-  overlayWindow.on("page-title-updated", (event) => {
+  overlayConsole.on("page-title-updated", (event) => {
     event.preventDefault();
-    overlayWindow?.setTitle("Lodestar overlay");
+    overlayConsole?.setTitle("Lodestar overlay");
   });
-  void overlayWindow.loadURL(`${serverUrl}/overlay`);
+  void overlayConsole.loadURL(`${serverUrl}/overlay/console`);
+}
+
+function toggleOverlayConsole() {
+  if (overlayConsole && !overlayConsole.isDestroyed() && overlayConsole.isVisible()) {
+    overlayConsole.hide();
+    return;
+  }
+  openOverlayConsole();
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createMainWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
 }
 
 function registerIpc() {
@@ -259,8 +339,22 @@ function registerIpc() {
     return null;
   });
   ipcMain.handle("open-overlay", () => {
-    openOverlay();
-    return Boolean(overlayWindow);
+    openOverlayConsole();
+    return Boolean(overlayConsole);
+  });
+  ipcMain.handle("show-main", () => {
+    showMainWindow();
+    return true;
+  });
+  ipcMain.handle("quit-app", () => {
+    quitting = true;
+    app.quit();
+    return true;
+  });
+  ipcMain.handle("overlay-interactive", (_event, interactive) => {
+    if (!overlayWindow || overlayWindow.isDestroyed()) return false;
+    overlayWindow.setIgnoreMouseEvents(!interactive, { forward: true });
+    return true;
   });
   ipcMain.handle("watch-log", async () => {
     const existing = findDefaultLog();
@@ -293,9 +387,7 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
+    showMainWindow();
   });
 
   app.whenReady().then(async () => {
@@ -308,16 +400,23 @@ if (!gotLock) {
       return;
     }
     createMainWindow();
+    const registered = globalShortcut.register(OVERLAY_HOTKEY, () => toggleOverlayConsole());
+    if (!registered) {
+      dialog.showErrorBox("Overlay hotkey unavailable", "Ctrl+Shift+L is already used by another app. Open the overlay from the Lodestar window.");
+    }
   });
 
   app.on("window-all-closed", () => {
     stopWatch();
+    globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
     app.quit();
   });
 
   app.on("before-quit", () => {
+    quitting = true;
     stopWatch();
+    globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
   });
 }
