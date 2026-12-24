@@ -91,7 +91,7 @@ export function LodestarApp() {
   const [logStatus, setLogStatus] = useState<LogStatus>({
     mode: "idle",
     label: "No log linked",
-    detail: "Drop a Game.log, or watch your LIVE folder in Chrome or Edge.",
+    detail: "Lodestar watches Game.log from the Star Citizen install folder.",
   });
   const [compact, setCompact] = useState(false);
   const [mobilePane, setMobilePane] = useState<"map" | "tools">("tools");
@@ -290,6 +290,31 @@ export function LodestarApp() {
     };
   }, []);
 
+  useEffect(() => {
+    const desktop = window.lodestar;
+    if (!desktop) return;
+    let cancelled = false;
+    const stop = desktop.onLogChunk((chunk) => {
+      if (chunk.reset) return;
+      const events = parseGameLog(chunk.text);
+      if (events.length > 0) applyEvents(events, "log");
+    });
+    void desktop.getLogSnapshot().then((snapshot) => {
+      if (cancelled || !snapshot) return;
+      const events = parseGameLog(snapshot.text);
+      if (events.length > 0) applyEvents(events, "log");
+      setLogStatus({
+        mode: "watching",
+        label: "Watching Game.log",
+        detail: snapshot.path,
+      });
+    });
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, []);
+
   const visibleMissions = missions.filter(
     (mission) =>
       (showUnreleased || (mission.released && !mission.notForRelease)) && !isPlaceholderTitle(mission.title),
@@ -361,6 +386,16 @@ export function LodestarApp() {
   }
 
   async function watchLiveFolder() {
+    if (window.lodestar) {
+      const result = await window.lodestar.watchLog();
+      if (!result) return;
+      setLogStatus({
+        mode: "watching",
+        label: "Watching Game.log",
+        detail: result.path,
+      });
+      return;
+    }
     const picker = window.showDirectoryPicker;
     if (!picker) {
       setLogStatus({
@@ -563,6 +598,17 @@ export function LodestarApp() {
   }
 
   async function openOverlay() {
+    if (window.lodestar) {
+      const opened = await window.lodestar.openOverlay();
+      if (!opened) {
+        setLogStatus({
+          mode: "idle",
+          label: "Overlay did not open",
+          detail: "Lodestar could not open the overlay window.",
+        });
+      }
+      return;
+    }
     const pip = window.documentPictureInPicture;
     if (pip) {
       const next = await pip.requestWindow({ width: 380, height: 680 });
@@ -586,7 +632,7 @@ export function LodestarApp() {
     <div className="flex h-dvh max-w-full flex-col overflow-x-hidden bg-[#070b10] text-[#e7eef3]">
       <header className="flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-2 md:px-4">
         <div className="mr-auto">
-          <p className="font-mono text-[10px] tracking-[0.28em] text-cyan-200/70 uppercase">Personal overlay</p>
+          <p className="font-mono text-[10px] tracking-[0.28em] text-cyan-200/70 uppercase">Unofficial companion</p>
           <h1 className="text-lg leading-none font-semibold tracking-wide">Lodestar</h1>
         </div>
         <div className="relative min-w-[220px] flex-1 md:max-w-md">
@@ -897,7 +943,7 @@ export function LodestarApp() {
               <section className="mt-4 space-y-3">
                 <h2 className="text-sm font-medium">Ship telemetry</h2>
                 <p className="text-sm leading-6 text-cyan-50/70">
-                  Optional and read-only. Lodestar never sends actions to the game. Turn on Game Telemetry in Options, then Comms, FOIP, VR and Head Tracking, and paste the passphrase here. This works when Lodestar is running on the same computer as Star Citizen.
+                  Optional and read-only. This uses the Telemetry API Roberts Space Industries publishes for companion apps. Lodestar never sends actions to the game, and Game Telemetry Actions should stay off. Turn on Game Telemetry in Options, then Comms, FOIP, VR and Head Tracking, and paste the telemetry passphrase here. Do not paste your RSI account password. This works when Lodestar is running on the same computer as Star Citizen.
                 </p>
                 <label className="block text-xs text-cyan-50/70">
                   Telemetry passphrase
@@ -925,7 +971,7 @@ export function LodestarApp() {
               <section className="mt-4 space-y-3">
                 <h2 className="text-sm font-medium">Read your session</h2>
                 <p className="text-sm leading-6 text-cyan-50/70">
-                  Lodestar reads the Game.log Star Citizen already writes. The file stays on your computer. Nothing is uploaded.
+                  Lodestar can read the Game.log Star Citizen already writes. It only reads that file. It does not change game files, and the log stays on your computer. Roberts Space Industries has not approved Game.log readers or overlays, so use this at your own risk.
                 </p>
                 <div className="rounded-lg border border-cyan-200/15 p-3">
                   <p className="text-sm">{logStatus.label}</p>
@@ -935,19 +981,53 @@ export function LodestarApp() {
                   <Button size="sm" onClick={() => void watchLiveFolder()}>
                     Watch LIVE folder
                   </Button>
-                  <label className="inline-flex h-7 cursor-pointer items-center rounded-lg border border-cyan-200/20 px-2.5 text-[0.8rem]">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (window.lodestar) {
+                        void window.lodestar.chooseLog().then((result) => {
+                          if (!result) return;
+                          setLogStatus({
+                            mode: "watching",
+                            label: "Watching Game.log",
+                            detail: result.path,
+                          });
+                        });
+                        return;
+                      }
+                      document.getElementById("lodestar-log-file")?.click();
+                    }}
+                  >
                     Open Game.log
-                    <input
-                      type="file"
-                      accept=".log,text/plain"
-                      className="sr-only"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (!file) return;
-                        void file.text().then((text) => ingestText(text, "log", file.name));
-                      }}
-                    />
-                  </label>
+                  </Button>
+                  <input
+                    id="lodestar-log-file"
+                    type="file"
+                    accept=".log,text/plain"
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      void file.text().then((text) => ingestText(text, "log", file.name));
+                    }}
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (window.lodestar) void window.lodestar.stopWatch();
+                      if (watchTimer.current) window.clearInterval(watchTimer.current);
+                      fileHandle.current = null;
+                      setLogStatus({
+                        mode: "idle",
+                        label: "No log linked",
+                        detail: "Lodestar watches Game.log from the Star Citizen install folder.",
+                      });
+                    }}
+                  >
+                    Stop watching
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -957,7 +1037,7 @@ export function LodestarApp() {
                   </Button>
                 </div>
                 <p className="text-xs leading-5 text-cyan-50/55">
-                  Default path: Roberts Space Industries\StarCitizen\LIVE\Game.log. Folder watch needs Chrome or Edge and keeps reading while this tab stays open.
+                  Default path: Roberts Space Industries\StarCitizen\LIVE\Game.log. Watching starts only after you choose Watch LIVE folder or Open Game.log.
                 </p>
                 {logStatus.mode === "sample" ? (
                   <p className="text-xs text-amber-100">Sample session is pretend log text, matched against the 5.0 contract data.</p>
@@ -1044,6 +1124,9 @@ export function LodestarApp() {
             pipWindow.document.body,
           )
         : null}
+      <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
+        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions. RSI has not approved overlays or Game.log readers, and no tool can promise an account will never be banned.
+      </p>
     </div>
   );
 }
@@ -1259,6 +1342,18 @@ declare global {
     showDirectoryPicker?: (options?: { mode?: "read" | "readwrite" }) => Promise<FileSystemDirectoryHandle>;
     documentPictureInPicture?: {
       requestWindow: (options?: { width?: number; height?: number }) => Promise<Window>;
+    };
+    lodestar?: {
+      desktop: true;
+      watchLog: () => Promise<{ path: string } | null>;
+      chooseLog: () => Promise<{ path: string } | null>;
+      stopWatch: () => Promise<null>;
+      openOverlay: () => Promise<boolean>;
+      getWatchStatus: () => Promise<{ path: string } | null>;
+      getLogSnapshot: () => Promise<{ path: string; text: string } | null>;
+      onLogChunk: (
+        callback: (chunk: { path: string; text: string; reset: boolean }) => void,
+      ) => () => void;
     };
   }
 }
