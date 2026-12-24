@@ -1,0 +1,278 @@
+"use client";
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { ExternalLink, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { COMMUNITY_TOOLS, type ToolCategory } from "@/lib/tools";
+
+const FAVORITES_KEY = "chartroom.tools.v1";
+const CATEGORIES: ToolCategory[] = ["Ships", "Trade", "Shopping", "Missions", "Reference"];
+
+type TradeMatch = { id: number; name: string; code: string; illegal: boolean };
+type TradeQuote = {
+  terminal: string;
+  place: string;
+  system: string | null;
+  priceBuy: number;
+  priceSell: number;
+  scuBuy: number;
+  scuSell: number;
+};
+type TradeLookup = {
+  commodity: TradeMatch;
+  buys: TradeQuote[];
+  sells: TradeQuote[];
+  reportedVersion: string | null;
+};
+
+export function ToolsPanel() {
+  const [filter, setFilter] = useState("");
+  const favorites = useSyncExternalStore(subscribeFavorites, readFavorites, emptyFavorites);
+  const [tradeQuery, setTradeQuery] = useState("Gold");
+  const [matches, setMatches] = useState<TradeMatch[]>([]);
+  const [lookup, setLookup] = useState<TradeLookup | null>(null);
+  const [tradeError, setTradeError] = useState<string | null>(null);
+  const [tradeLoading, setTradeLoading] = useState(false);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      void runTrade(tradeQuery, {
+        setMatches,
+        setLookup,
+        setTradeError,
+        setTradeLoading,
+      });
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [tradeQuery]);
+
+  const visible = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    const tools = needle
+      ? COMMUNITY_TOOLS.filter(
+          (tool) =>
+            tool.name.toLowerCase().includes(needle) ||
+            tool.summary.toLowerCase().includes(needle) ||
+            tool.category.toLowerCase().includes(needle),
+        )
+      : COMMUNITY_TOOLS;
+    return [...tools].sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
+  }, [filter, favorites]);
+
+  function toggleFavorite(id: string) {
+    const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
+    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("chartroom-favorites"));
+  }
+
+  return (
+    <section className="mt-4 space-y-4">
+      <div>
+        <h2 className="text-sm font-medium">Community tools</h2>
+        <p className="mt-1 text-xs leading-5 text-cyan-50/60">
+          These open in a new tab. Chartroom does not sign in to them or copy their pages.
+        </p>
+        <Input
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder="Filter tools"
+          className="mt-2 border-cyan-200/20 bg-white/5"
+          aria-label="Filter community tools"
+        />
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-cyan-200/20 p-3 text-sm text-cyan-50/60">
+          No tool matches that filter.
+        </p>
+      ) : (
+        CATEGORIES.map((category) => {
+          const tools = visible.filter((tool) => tool.category === category);
+          if (tools.length === 0) return null;
+          return (
+            <div key={category}>
+              <p className="mb-1 font-mono text-[10px] tracking-[0.16em] text-cyan-200/60 uppercase">{category}</p>
+              <ul className="space-y-2">
+                {tools.map((tool) => {
+                  const pinned = favorites.includes(tool.id);
+                  return (
+                    <li key={tool.id} className="flex items-start gap-2 rounded-lg border border-cyan-200/15 p-2.5">
+                      <div className="min-w-0 flex-1">
+                        <a
+                          href={tool.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-sm font-medium text-cyan-50 hover:underline"
+                        >
+                          {tool.name}
+                          <ExternalLink className="size-3" />
+                        </a>
+                        <p className="text-xs text-cyan-50/60">{tool.summary}</p>
+                      </div>
+                      <Button
+                        size="icon-xs"
+                        variant={pinned ? "default" : "ghost"}
+                        aria-label={pinned ? `Unpin ${tool.name}` : `Pin ${tool.name}`}
+                        onClick={() => toggleFavorite(tool.id)}
+                      >
+                        <Star />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })
+      )}
+
+      <div className="rounded-xl border border-cyan-200/20 bg-white/[0.03] p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-medium">UEX prices</h3>
+          <a href="https://uexcorp.space/" target="_blank" rel="noreferrer" className="text-[11px] text-cyan-100/70 hover:underline">
+            Open UEX
+          </a>
+        </div>
+        <p className="mt-1 text-xs text-cyan-50/60">
+          Community-reported buy and sell prices. Check the terminal in game before you commit cargo.
+        </p>
+        <Input
+          value={tradeQuery}
+          onChange={(event) => setTradeQuery(event.target.value)}
+          placeholder="Commodity, such as Gold or Quantainium"
+          className="mt-2 border-cyan-200/20 bg-white/5"
+          aria-label="Commodity price search"
+        />
+        {tradeLoading ? <p className="mt-2 text-xs text-cyan-50/60">Reading UEX prices…</p> : null}
+        {tradeError ? <p className="mt-2 text-xs text-amber-100">{tradeError}</p> : null}
+        {!tradeLoading && !tradeError && tradeQuery.trim() && !lookup ? (
+          <p className="mt-2 text-xs text-cyan-50/60">No UEX commodity matches that name.</p>
+        ) : null}
+        {matches.length > 1 ? (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {matches.map((match) => (
+              <Button key={match.id} size="xs" variant="outline" onClick={() => setTradeQuery(match.name)}>
+                {match.name}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {lookup ? (
+          <div className="mt-3 space-y-3">
+            <p className="text-xs text-cyan-50/70">
+              {lookup.commodity.name}
+              {lookup.commodity.illegal ? " · Illegal" : ""}
+              {lookup.reportedVersion ? ` · UEX data marked ${lookup.reportedVersion}` : ""}
+            </p>
+            <QuoteList title="Best places to sell" quotes={lookup.sells} priceKey="priceSell" empty="No sell prices reported." />
+            <QuoteList title="Cheapest places to buy" quotes={lookup.buys} priceKey="priceBuy" empty="No buy prices reported." />
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function QuoteList({
+  title,
+  quotes,
+  priceKey,
+  empty,
+}: {
+  title: string;
+  quotes: TradeQuote[];
+  priceKey: "priceBuy" | "priceSell";
+  empty: string;
+}) {
+  return (
+    <div>
+      <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-100/60 uppercase">{title}</p>
+      {quotes.length === 0 ? (
+        <p className="mt-1 text-xs text-cyan-50/55">{empty}</p>
+      ) : (
+        <ul className="mt-1 space-y-1">
+          {quotes.map((quote) => (
+            <li key={`${title}-${quote.terminal}`} className="flex items-start justify-between gap-2 text-xs">
+              <span>
+                {quote.place}
+                <span className="block text-cyan-50/50">
+                  {[quote.system, quote.terminal].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+              <span className="font-mono text-cyan-100">{formatAuec(quote[priceKey])}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function formatAuec(value: number): string {
+  return `${Math.round(value).toLocaleString("en-US")} aUEC`;
+}
+
+const EMPTY_FAVORITES: string[] = [];
+let favoriteCacheRaw = "";
+let favoriteCacheValue: string[] = EMPTY_FAVORITES;
+
+function emptyFavorites(): string[] {
+  return EMPTY_FAVORITES;
+}
+
+function readFavorites(): string[] {
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_KEY) ?? "[]";
+    if (raw === favoriteCacheRaw) return favoriteCacheValue;
+    const parsed = JSON.parse(raw) as unknown;
+    favoriteCacheRaw = raw;
+    favoriteCacheValue = Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : EMPTY_FAVORITES;
+    return favoriteCacheValue;
+  } catch {
+    return EMPTY_FAVORITES;
+  }
+}
+
+function subscribeFavorites(onStoreChange: () => void) {
+  window.addEventListener("chartroom-favorites", onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener("chartroom-favorites", onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+
+async function runTrade(
+  query: string,
+  setters: {
+    setMatches: (matches: TradeMatch[]) => void;
+    setLookup: (lookup: TradeLookup | null) => void;
+    setTradeError: (error: string | null) => void;
+    setTradeLoading: (loading: boolean) => void;
+  },
+) {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    setters.setMatches([]);
+    setters.setLookup(null);
+    setters.setTradeError(null);
+    return;
+  }
+  setters.setTradeLoading(true);
+  setters.setTradeError(null);
+  try {
+    const response = await fetch(
+      `/api/trade?q=${encodeURIComponent(trimmed)}&commodity=${encodeURIComponent(trimmed)}`,
+    );
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error ?? "UEX prices unavailable");
+    setters.setMatches(payload.matches ?? []);
+    setters.setLookup(payload.lookup ?? null);
+  } catch (error) {
+    setters.setLookup(null);
+    setters.setTradeError(error instanceof Error ? error.message : "UEX prices unavailable");
+  } finally {
+    setters.setTradeLoading(false);
+  }
+}
