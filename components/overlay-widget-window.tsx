@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { LodestarMark } from "@/components/lodestar-mark";
 import { WidgetBody } from "@/components/overlay-stage";
 import { syncOverlayWindows } from "@/components/sync-overlay-windows";
@@ -64,9 +64,11 @@ export function OverlayWidgetWindow({ id }: { id: string }) {
   const card = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number; originX: number; originY: number } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.add("overlay-desktop");
     document.body.classList.add("overlay-desktop");
+    document.documentElement.style.background = "transparent";
+    document.body.style.background = "transparent";
   }, []);
 
   useEffect(() => {

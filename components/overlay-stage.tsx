@@ -73,6 +73,10 @@ export function OverlayStage() {
   useEffect(() => {
     document.documentElement.classList.toggle("overlay-desktop", desktop);
     document.body.classList.toggle("overlay-desktop", desktop);
+    if (desktop) {
+      document.documentElement.style.background = "transparent";
+      document.body.style.background = "transparent";
+    }
     return () => {
       document.documentElement.classList.remove("overlay-desktop");
       document.body.classList.remove("overlay-desktop");

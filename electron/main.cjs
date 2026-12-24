@@ -355,13 +355,13 @@ function syncWidgetWindows(widgets) {
       fullscreenable: false,
       thickFrame: false,
       title: "Lodestar widget",
-      backgroundColor: "#081016",
+      backgroundColor: "#00000000",
       alwaysOnTop: true,
       icon: path.join(__dirname, "icon.png"),
       webPreferences: windowPreferences(),
     });
     keepAbove(window);
-    window.setBackgroundColor("#081016");
+    window.setBackgroundColor("#00000000");
     attachNavigation(window);
     window.webContents.on("did-finish-load", () => flushChunks(window));
     window.on("closed", () => {
@@ -423,10 +423,11 @@ function showMainWindow() {
   }
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.setAlwaysOnTop(true, "screen-saver");
   mainWindow.show();
+  mainWindow.setAlwaysOnTop(true, "screen-saver");
   mainWindow.moveTop();
   mainWindow.focus();
+  if (!mainWindow.isVisible()) mainWindow.show();
 }
 
 function createTray() {
