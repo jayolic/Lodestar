@@ -1,0 +1,22 @@
+export type TelemetrySnapshot = {
+  connected: boolean;
+  localOnly: boolean;
+  error: string | null;
+  updatedAt: string | null;
+  gameState: string | null;
+  player: string | null;
+  location: string | null;
+  jurisdiction: string | null;
+  crimeStat: number | null;
+  health: number | null;
+  oxygen: number | null;
+  trackedContract: string | null;
+  trackedObjective: string | null;
+  vehicle: string | null;
+  speed: number | null;
+  shield: number | null;
+  hull: number | null;
+  quantum: string | null;
+  quantumDestination: string | null;
+  landed: boolean | null;
+};
