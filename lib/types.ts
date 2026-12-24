@@ -141,6 +141,7 @@ export type AcceptedContract = {
   source: "log" | "manual" | "sample";
   status: "active" | "complete" | "failed";
   missionUuids: string[];
+  logMissionId?: string | null;
 };
 
 export type OwnedBlueprint = {

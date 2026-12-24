@@ -23,10 +23,11 @@ import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
 import { usePlayerFix } from "@/components/use-player-fix";
+import { applyLogEvents } from "@/lib/contracts";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
 import { EMPTY_WATCH, readLogAdvance, type LogWatchCursor } from "@/lib/log-watch";
 import { resolvePlayerBody } from "@/lib/locate";
-import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
+import { displayTitle, normalizeName } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
 import { loadState, ownedKeys, saveState, upsertOwned } from "@/lib/storage";
@@ -76,12 +77,17 @@ export function LodestarApp() {
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<MissionSummary[]>([]);
   const [missionTotal, setMissionTotal] = useState(0);
+  const [missionPage, setMissionPage] = useState(1);
+  const [missionLastPage, setMissionLastPage] = useState(1);
+  const [missionLocation, setMissionLocation] = useState<string | null>(null);
   const [missionError, setMissionError] = useState<string | null>(null);
   const [missionLoading, setMissionLoading] = useState(false);
   const [openMission, setOpenMission] = useState<MissionDetail | null>(null);
 
   const [blueprints, setBlueprints] = useState<BlueprintSummary[]>([]);
   const [blueprintTotal, setBlueprintTotal] = useState(0);
+  const [blueprintPage, setBlueprintPage] = useState(1);
+  const [blueprintLastPage, setBlueprintLastPage] = useState(1);
   const [blueprintError, setBlueprintError] = useState<string | null>(null);
   const [blueprintLoading, setBlueprintLoading] = useState(false);
   const [openBlueprint, setOpenBlueprint] = useState<BlueprintDetail | null>(null);
@@ -123,7 +129,11 @@ export function LodestarApp() {
 
   useEffect(() => {
     if (!hydrated) return;
-    saveState({ owned, contracts, showUnreleased });
+    saveState({
+      owned: owned.filter((item) => item.source !== "sample"),
+      contracts: contracts.filter((item) => item.source !== "sample"),
+      showUnreleased,
+    });
   }, [owned, contracts, showUnreleased, hydrated]);
 
   useEffect(() => {
@@ -201,37 +211,45 @@ export function LodestarApp() {
     };
   }, [selectedBody]);
 
-  const loadMissions = useCallback(async (text: string, system: MapMode) => {
+  const loadMissions = useCallback(async (text: string, system: MapMode, page: number, location: string | null) => {
     setMissionLoading(true);
     setMissionError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
     if (system !== "galaxy") params.set("system", system[0].toUpperCase() + system.slice(1));
+    if (location) params.set("location", location);
+    if (showUnreleased) params.set("unreleased", "1");
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/missions?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Mission search failed");
       setMissions(payload.missions ?? []);
       setMissionTotal(payload.total ?? 0);
+      setMissionPage(payload.page ?? page);
+      setMissionLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setMissions([]);
       setMissionError(error instanceof Error ? error.message : "Mission search failed");
     } finally {
       setMissionLoading(false);
     }
-  }, []);
+  }, [showUnreleased]);
 
-  const loadBlueprints = useCallback(async (text: string) => {
+  const loadBlueprints = useCallback(async (text: string, page: number) => {
     setBlueprintLoading(true);
     setBlueprintError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/blueprints?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Blueprint search failed");
       setBlueprints(payload.blueprints ?? []);
       setBlueprintTotal(payload.total ?? 0);
+      setBlueprintPage(payload.page ?? page);
+      setBlueprintLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setBlueprints([]);
       setBlueprintError(error instanceof Error ? error.message : "Blueprint search failed");
@@ -241,12 +259,17 @@ export function LodestarApp() {
   }, []);
 
   useEffect(() => {
+    setMissionPage(1);
+    setBlueprintPage(1);
+  }, [query, mapMode, panel]);
+
+  useEffect(() => {
     const handle = window.setTimeout(() => {
-      if (panel === "contracts") void loadMissions(query, mapMode);
-      if (panel === "blueprints") void loadBlueprints(query);
+      if (panel === "contracts") void loadMissions(query, mapMode, missionPage, missionLocation);
+      if (panel === "blueprints") void loadBlueprints(query, blueprintPage);
     }, 250);
     return () => window.clearTimeout(handle);
-  }, [panel, query, mapMode, loadMissions, loadBlueprints]);
+  }, [panel, query, mapMode, missionPage, missionLocation, blueprintPage, showUnreleased, loadMissions, loadBlueprints]);
 
   const resolveContract = useCallback(async (contract: AcceptedContract) => {
     if (details[contract.id] || matchErrors[contract.id]) return;
@@ -312,7 +335,7 @@ export function LodestarApp() {
     if (!desktop) return;
     let cancelled = false;
     const stop = desktop.onLogChunk((chunk) => {
-      if (chunk.reset) return;
+      if (!chunk.text) return;
       const events = parseGameLog(chunk.text);
       if (events.length > 0) applyEvents(events, "log");
     });
@@ -366,39 +389,7 @@ export function LodestarApp() {
   );
 
   function applyEvents(events: LogEvent[], source: AcceptedContract["source"]) {
-    setContracts((current) => {
-      let next = [...current];
-      for (const event of events) {
-        if (event.type === "contract_accepted") {
-          const existing = next.find(
-            (item) => item.status === "active" && titlesMatch(item.title, event.title),
-          );
-          if (!existing) {
-            next = [
-              {
-                id: crypto.randomUUID(),
-                title: event.title,
-                acceptedAt: event.at ?? new Date().toISOString(),
-                source,
-                status: "active",
-                missionUuids: [],
-              },
-              ...next,
-            ];
-          }
-        }
-        if (event.type === "contract_complete" || event.type === "contract_failed") {
-          next = next.map((item) =>
-            item.status === "active" &&
-            titlesMatch(item.title, event.title) &&
-            (source !== "sample" || item.source === "sample")
-              ? { ...item, status: event.type === "contract_complete" ? "complete" : "failed" }
-              : item,
-          );
-        }
-      }
-      return next.slice(0, 40);
-    });
+    setContracts((current) => applyLogEvents(current, events, source));
 
     setOwned((current) => {
       let next = current;
@@ -502,6 +493,7 @@ export function LodestarApp() {
       source: "manual",
       status: "active",
       missionUuids: [mission.uuid],
+      logMissionId: null,
     };
     setContracts((current) => [contract, ...current]);
     setPanel("contracts");
@@ -690,7 +682,12 @@ export function LodestarApp() {
           <Input
             ref={searchRef}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setMissionLocation(null);
+              setMissionPage(1);
+              setBlueprintPage(1);
+            }}
             placeholder="Search contracts, blueprints, places"
             className="border-cyan-200/20 bg-white/5 pl-8 text-sm"
             aria-label="Search"
@@ -744,6 +741,8 @@ export function LodestarApp() {
                 variant={mapMode === system.id ? "default" : "outline"}
                 onClick={() => {
                   setMapMode(system.id);
+                  setMissionLocation(null);
+                  setMissionPage(1);
                   setSelectedBody(null);
                 }}
               >
@@ -778,6 +777,8 @@ export function LodestarApp() {
               playerLabel={playerFix?.label ?? null}
               onSelectSystem={(system) => {
                 setMapMode(system);
+                setMissionLocation(null);
+                setMissionPage(1);
                 setSelectedBody(null);
               }}
               onSelectBody={setSelectedBody}
@@ -840,16 +841,8 @@ export function LodestarApp() {
                     setPanel("contracts");
                     setMobilePane("tools");
                     setQuery("");
-                    void fetch(`/api/missions?location=${selectedBody.uuid}`)
-                      .then(async (response) => {
-                        const payload = await response.json();
-                        if (!response.ok) throw new Error(payload.error ?? "Mission search failed");
-                        setMissions(payload.missions ?? []);
-                        setMissionTotal(payload.total ?? 0);
-                      })
-                      .catch((error: unknown) => {
-                        setMissionError(error instanceof Error ? error.message : "Mission search failed");
-                      });
+                    setMissionPage(1);
+                    setMissionLocation(selectedBody.uuid);
                   }}
                 >
                   {location.missionCount} contracts here
@@ -930,7 +923,7 @@ export function LodestarApp() {
                 <p className="mb-2 text-xs text-cyan-50/55">
                   {missionLoading
                     ? "Searching…"
-                    : `Showing ${visibleMissions.length} of ${missionTotal} blueprint contracts`}
+                    : `Showing ${visibleMissions.length} of ${missionTotal} blueprint contracts · page ${missionPage} of ${missionLastPage}`}
                 </p>
                 {missionError ? <p className="text-sm text-amber-100">{missionError}</p> : null}
                 {!missionLoading && !missionError && visibleMissions.length === 0 ? (
@@ -940,7 +933,7 @@ export function LodestarApp() {
                 ) : null}
                 <ul className="space-y-2">
                   {visibleMissions.map((mission) => (
-                    <li key={mission.uuid} className="rounded-lg border border-cyan-200/15 bg-white/[0.03] p-2.5">
+                    <li key={`${mission.uuid}:${mission.debugName ?? mission.title}`} className="rounded-lg border border-cyan-200/15 bg-white/[0.03] p-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <button className="min-w-0 flex-1 text-left" onClick={() => void openMissionDetail(mission.uuid)}>
                           <p className="text-sm font-medium">{displayTitle(mission.title)}</p>
@@ -963,6 +956,16 @@ export function LodestarApp() {
                     </li>
                   ))}
                 </ul>
+                {missionLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button size="xs" variant="outline" disabled={missionPage <= 1} onClick={() => setMissionPage((page) => Math.max(1, page - 1))}>
+                      Previous
+                    </Button>
+                    <Button size="xs" variant="outline" disabled={missionPage >= missionLastPage} onClick={() => setMissionPage((page) => page + 1)}>
+                      Next
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
@@ -970,7 +973,9 @@ export function LodestarApp() {
               <section className="mt-4">
                 <h2 className="mb-2 text-sm font-medium">Blueprint catalog</h2>
                 <p className="mb-2 text-xs text-cyan-50/55">
-                  {blueprintLoading ? "Searching…" : `${blueprints.length} shown · ${blueprintTotal} in the catalog`}
+                  {blueprintLoading
+                    ? "Searching…"
+                    : `${blueprints.length} shown · ${blueprintTotal} in the catalog · page ${blueprintPage} of ${blueprintLastPage}`}
                 </p>
                 {blueprintError ? <p className="text-sm text-amber-100">{blueprintError}</p> : null}
                 {!blueprintLoading && !blueprintError && blueprints.length === 0 ? (
@@ -998,6 +1003,16 @@ export function LodestarApp() {
                     );
                   })}
                 </ul>
+                {blueprintLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button size="xs" variant="outline" disabled={blueprintPage <= 1} onClick={() => setBlueprintPage((page) => Math.max(1, page - 1))}>
+                      Previous
+                    </Button>
+                    <Button size="xs" variant="outline" disabled={blueprintPage >= blueprintLastPage} onClick={() => setBlueprintPage((page) => page + 1)}>
+                      Next
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
@@ -1082,7 +1097,9 @@ export function LodestarApp() {
                     onClick={() => {
                       if (window.lodestar) void window.lodestar.stopWatch();
                       if (watchTimer.current) window.clearInterval(watchTimer.current);
-                      fileHandle.current = null;
+                      watchTimer.current = null;
+                      directoryHandle.current = null;
+                      watchCursor.current = { ...EMPTY_WATCH };
                       setLogStatus({
                         mode: "idle",
                         label: "No log linked",
@@ -1253,7 +1270,7 @@ function AcceptedList({
                     <p className="text-xs text-cyan-50/70">Several contracts share this title. Pick the one you accepted.</p>
                     {matches.map((mission) => (
                       <button
-                        key={mission.uuid}
+                        key={`${mission.uuid}:${mission.debugName ?? mission.title}`}
                         className="block w-full rounded-md border border-cyan-200/15 px-2 py-1 text-left text-xs"
                         onClick={() => onPick(contract.id, mission)}
                       >

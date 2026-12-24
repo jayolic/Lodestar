@@ -104,6 +104,20 @@ test("reads the latest place from Game.log and puts it on the starmap", () => {
   assert.equal(resolvePlayerBody(getSystemMap("stanton").bodies, city)?.name, "microTech");
 });
 
+test("duplicate snapshot rows do not appear twice in contract search", () => {
+  const found = searchMissions({ query: "REFUEL REQUEST", system: "Stanton", page: 1 });
+  const keys = found.missions.map((mission) => `${mission.uuid}:${mission.debugName ?? ""}`);
+  assert.equal(keys.length, new Set(keys).size);
+});
+
+test("contract search hides unreleased missions unless asked", () => {
+  const hidden = searchMissions({ system: "Stanton", page: 1 });
+  const shown = searchMissions({ system: "Stanton", includeUnreleased: true, page: 1 });
+  assert.equal(hidden.total, 306);
+  assert.equal(shown.total, 346);
+  assert.equal(hidden.missions.every((mission) => mission.released && !mission.notForRelease), true);
+});
+
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {
   const state = defaultOverlayState();
   assert.equal(state.widgets.find((widget) => widget.id === "contracts")?.visible, true);

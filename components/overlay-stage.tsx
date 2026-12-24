@@ -261,6 +261,17 @@ function ContractsWidget({ contracts, owned }: { contracts: AcceptedContract[]; 
     async function load() {
       const next: Record<string, MissionDetail[]> = {};
       for (const contract of active) {
+        if (contract.missionUuids.length > 0) {
+          const missions = await Promise.all(
+            contract.missionUuids.map(async (uuid) => {
+              const response = await fetch(`/api/missions/${uuid}`);
+              const payload = await response.json();
+              return response.ok ? (payload.mission as MissionDetail) : null;
+            }),
+          );
+          next[contract.id] = missions.filter((mission): mission is MissionDetail => Boolean(mission));
+          continue;
+        }
         const response = await fetch(`/api/match?title=${encodeURIComponent(contract.title)}`);
         const payload = await response.json();
         if (response.ok) next[contract.id] = payload.missions ?? [];
