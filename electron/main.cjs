@@ -1,0 +1,323 @@
+const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const http = require("node:http");
+const net = require("node:net");
+const path = require("node:path");
+
+const CHANNELS = ["LIVE", "HOTFIX", "PTU", "EPTU", "TECH-PREVIEW"];
+
+let mainWindow = null;
+let overlayWindow = null;
+let serverProcess = null;
+let serverUrl = null;
+let watchPath = null;
+let watchOffset = 0;
+let watchTimer = null;
+let watchText = "";
+let pendingChunks = [];
+
+function standaloneDir() {
+  if (app.isPackaged) return path.join(process.resourcesPath, "standalone");
+  return path.join(__dirname, "..", "desktop-standalone");
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      server.close(() => resolve(port));
+    });
+    server.on("error", reject);
+  });
+}
+
+function waitForServer(url, timeoutMs = 30000) {
+  const started = Date.now();
+  return new Promise((resolve, reject) => {
+    const tick = () => {
+      const request = http.get(url, (response) => {
+        response.resume();
+        if (response.statusCode && response.statusCode < 500) {
+          resolve();
+          return;
+        }
+        retry();
+      });
+      request.on("error", retry);
+    };
+    const retry = () => {
+      if (Date.now() - started > timeoutMs) {
+        reject(new Error("Lodestar could not start its local server."));
+        return;
+      }
+      setTimeout(tick, 250);
+    };
+    tick();
+  });
+}
+
+async function startServer() {
+  if (process.env.LODESTAR_DEV_URL) {
+    serverUrl = process.env.LODESTAR_DEV_URL;
+    await waitForServer(serverUrl);
+    return;
+  }
+
+  const dir = standaloneDir();
+  const serverJs = path.join(dir, "server.js");
+  if (!fs.existsSync(serverJs)) {
+    throw new Error("Lodestar server files are missing from this install.");
+  }
+
+  const port = await freePort();
+  serverUrl = `http://127.0.0.1:${port}`;
+  serverProcess = spawn(process.execPath, [serverJs], {
+    cwd: dir,
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: "1",
+      PORT: String(port),
+      HOSTNAME: "127.0.0.1",
+      NODE_ENV: "production",
+    },
+    stdio: "pipe",
+  });
+  serverProcess.on("exit", (code) => {
+    if (code && mainWindow && !mainWindow.isDestroyed()) {
+      dialog.showErrorBox("Lodestar stopped", "The local Lodestar server exited unexpectedly.");
+    }
+  });
+  await waitForServer(serverUrl);
+}
+
+function candidateLogs() {
+  const found = [];
+  if (process.env.LODESTAR_GAME_LOG) found.push(process.env.LODESTAR_GAME_LOG);
+  if (process.platform === "win32") {
+    const roots = [process.env.ProgramFiles, "C:\\Program Files"].filter(Boolean);
+    for (const root of roots) {
+      for (const channel of CHANNELS) {
+        found.push(path.join(root, "Roberts Space Industries", "StarCitizen", channel, "Game.log"));
+      }
+    }
+  }
+  return [...new Set(found)];
+}
+
+function findDefaultLog() {
+  return candidateLogs().find((file) => fs.existsSync(file)) ?? null;
+}
+
+function sendChunk(chunk) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("log-chunk", chunk);
+    return;
+  }
+  pendingChunks.push(chunk);
+}
+
+function flushChunks() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  for (const chunk of pendingChunks) mainWindow.webContents.send("log-chunk", chunk);
+  pendingChunks = [];
+}
+
+function readWatch() {
+  if (!watchPath) return;
+  let stat;
+  try {
+    stat = fs.statSync(watchPath);
+  } catch {
+    return;
+  }
+  if (stat.size < watchOffset) {
+    watchOffset = 0;
+    watchText = "";
+    sendChunk({ path: watchPath, text: "", reset: true });
+  }
+  if (stat.size === watchOffset) return;
+  const length = stat.size - watchOffset;
+  const buffer = Buffer.alloc(length);
+  const fd = fs.openSync(watchPath, "r");
+  try {
+    fs.readSync(fd, buffer, 0, length, watchOffset);
+  } finally {
+    fs.closeSync(fd);
+  }
+  watchOffset = stat.size;
+  const text = buffer.toString("utf8");
+  watchText += text;
+  sendChunk({ path: watchPath, text, reset: false });
+}
+
+function stopWatch() {
+  if (watchTimer) clearInterval(watchTimer);
+  watchTimer = null;
+  watchPath = null;
+  watchOffset = 0;
+  watchText = "";
+}
+
+function startWatch(filePath) {
+  stopWatch();
+  watchPath = filePath;
+  watchOffset = 0;
+  readWatch();
+  watchTimer = setInterval(readWatch, 1500);
+  return { path: filePath };
+}
+
+function windowPreferences() {
+  return {
+    preload: path.join(__dirname, "preload.cjs"),
+    contextIsolation: true,
+    nodeIntegration: false,
+    sandbox: true,
+  };
+}
+
+function attachNavigation(window) {
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://") || url.startsWith("http://")) {
+      void shell.openExternal(url);
+    }
+    return { action: "deny" };
+  });
+  window.webContents.on("will-navigate", (event, url) => {
+    if (!serverUrl || !url.startsWith(serverUrl)) event.preventDefault();
+  });
+}
+
+function createMainWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1440,
+    height: 920,
+    minWidth: 980,
+    minHeight: 680,
+    title: "Lodestar",
+    backgroundColor: "#070b10",
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, "icon.png"),
+    webPreferences: windowPreferences(),
+  });
+  attachNavigation(mainWindow);
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+    if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.close();
+  });
+  mainWindow.webContents.on("did-finish-load", () => flushChunks());
+  mainWindow.on("page-title-updated", (event) => {
+    event.preventDefault();
+    mainWindow?.setTitle("Lodestar");
+  });
+  void mainWindow.loadURL(serverUrl);
+}
+
+function openOverlay() {
+  if (!serverUrl) return;
+  if (overlayWindow && !overlayWindow.isDestroyed()) {
+    overlayWindow.show();
+    overlayWindow.focus();
+    return;
+  }
+  overlayWindow = new BrowserWindow({
+    width: 400,
+    height: 740,
+    minWidth: 320,
+    minHeight: 420,
+    title: "Lodestar overlay",
+    backgroundColor: "#070b10",
+    autoHideMenuBar: true,
+    alwaysOnTop: true,
+    icon: path.join(__dirname, "icon.png"),
+    webPreferences: windowPreferences(),
+  });
+  try {
+    overlayWindow.setAlwaysOnTop(true, "screen-saver");
+  } catch {
+    overlayWindow.setAlwaysOnTop(true);
+  }
+  attachNavigation(overlayWindow);
+  overlayWindow.on("closed", () => {
+    overlayWindow = null;
+  });
+  overlayWindow.on("page-title-updated", (event) => {
+    event.preventDefault();
+    overlayWindow?.setTitle("Lodestar overlay");
+  });
+  void overlayWindow.loadURL(`${serverUrl}/overlay`);
+}
+
+function registerIpc() {
+  ipcMain.handle("watch-status", () => (watchPath ? { path: watchPath } : null));
+  ipcMain.handle("log-snapshot", () => (watchPath ? { path: watchPath, text: watchText } : null));
+  ipcMain.handle("stop-watch", () => {
+    stopWatch();
+    return null;
+  });
+  ipcMain.handle("open-overlay", () => {
+    openOverlay();
+    return Boolean(overlayWindow);
+  });
+  ipcMain.handle("watch-log", async () => {
+    const existing = findDefaultLog();
+    if (existing) return startWatch(existing);
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: "Choose the Star Citizen folder that contains Game.log",
+      properties: ["openDirectory"],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return null;
+    const gameLog = path.join(picked.filePaths[0], "Game.log");
+    if (!fs.existsSync(gameLog)) {
+      dialog.showErrorBox("Game.log not found", "That folder does not contain Game.log.");
+      return null;
+    }
+    return startWatch(gameLog);
+  });
+  ipcMain.handle("choose-log", async () => {
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: "Open Game.log",
+      properties: ["openFile"],
+      filters: [{ name: "Game.log", extensions: ["log", "txt"] }],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return null;
+    return startWatch(picked.filePaths[0]);
+  });
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(async () => {
+    registerIpc();
+    try {
+      await startServer();
+    } catch (error) {
+      dialog.showErrorBox("Lodestar could not start", error instanceof Error ? error.message : String(error));
+      app.quit();
+      return;
+    }
+    createMainWindow();
+  });
+
+  app.on("window-all-closed", () => {
+    stopWatch();
+    if (serverProcess) serverProcess.kill();
+    app.quit();
+  });
+
+  app.on("before-quit", () => {
+    stopWatch();
+    if (serverProcess) serverProcess.kill();
+  });
+}

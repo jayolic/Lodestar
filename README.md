@@ -1,29 +1,43 @@
 # Lodestar
 
-Lodestar is a personal Star Citizen companion for Alpha 5.0. It keeps a starmap, blueprint catalog, and the drop odds for contracts you have accepted in one place. An overlay window can sit above the game so you do not have to alt-tab for the odds.
+Lodestar is a personal Star Citizen desktop companion for Alpha 5.0. Download it, run it on the same computer as the game, and keep a starmap, blueprint catalog, and the drop odds for accepted contracts beside Star Citizen. An overlay window stays above the game so you do not have to alt-tab for the odds.
 
-It is an independent fan tool. It is not affiliated with Cloud Imperium Games or Roberts Space Industries, and it is not Stelliverse.
+It is an independent fan tool. It is not affiliated with Cloud Imperium Games or Roberts Space Industries, and it is not Stelliverse. RSI does not endorse this app, and using it cannot be guaranteed to keep an account safe.
 
 ## What it shows
 
 - A starmap of the galaxy view plus Stanton, Pyro, and Nyx, with planets, moons, stations, jump gates, and optional outposts.
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
-- Your owned blueprints, stored in this browser.
+- Your owned blueprints, stored on this computer.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
 
-## Use it with the game
+## Install and run
+
+On Windows, build `Lodestar-0.1.0-windows.zip` with the steps below, extract it, and run `Lodestar.exe`.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 
 `Roberts Space Industries\StarCitizen\LIVE\Game.log`
 
-In Chrome or Edge, open **Game.log** and choose **Watch LIVE folder**. Lodestar reads that file and nothing else. Contract accepts, completions, and `Received Blueprint` lines update the companion. The log never leaves your computer.
+Choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads that file while the app is open. If the game is installed somewhere else, pick that folder. Contract accepts, completions, and `Received Blueprint` lines update the companion. The log never leaves your computer.
 
-You can also open a single `Game.log`, or track a contract by hand from the list. **Load sample session** plays a short pretend log against the 5.0 contract data.
+You can also track a contract by hand from the list. **Load sample session** plays a short pretend log against the 5.0 contract data.
 
-**Overlay** opens a small always-on-top window in Chrome or Edge. Use borderless windowed mode. A browser cannot draw over exclusive fullscreen. **Compact** keeps the accepted-contract odds readable on a second screen.
+**Overlay** opens a small always-on-top window. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
+
+## Roberts Space Industries terms
+
+Lodestar is built to stay inside the published RSI rules. It does not automate gameplay, send macros, inject into the game process, read game memory, change game files, or ask for an RSI account password.
+
+Ship telemetry uses the official Telemetry API on `127.0.0.1:2942`. That API is published for companion apps. Lodestar only reads the stream. It does not call `TriggerGameAction` or `ListTriggerableActions`. Leave Game Telemetry Actions off.
+
+Game.log reading and the always-on-top overlay are separate from that API. RSI Support has said third-party overlays and companion tools are not endorsed or sanctioned, and the Fandom FAQ says unauthorized tools can lead to account action. Those parts are optional. You can use the starmap, contract list, and manual tracking without them.
+
+The contract and starmap snapshot was extracted from Star Citizen game data. RSI owns that content. This app is free and non-commercial.
+
+No one can promise that an RSI account will never be banned. RSI decides enforcement under its Terms of Service.
 
 ## Ship telemetry
 
@@ -35,7 +49,7 @@ Telemetry is off until you connect it.
 4. Run Lodestar on that same computer and open **Ship**.
 5. Paste the passphrase and choose Connect.
 
-The hosted page cannot see the game on your computer. Telemetry works only while this app is running locally, because the game listens on `127.0.0.1:2942`. Lodestar reads the stream and does not trigger game actions.
+Telemetry works only while Lodestar is running on the same computer as Star Citizen, because the game listens on `127.0.0.1:2942`. Lodestar reads the stream and does not trigger game actions.
 
 ## Data
 
@@ -43,19 +57,20 @@ Mission pools, drop chances, blueprints, and starmap positions come from the Alp
 
 Commodity prices come from the [UEX Corp API](https://uexcorp.space/api/documentation/). Those numbers are player reports. Other community tools open on their own sites.
 
-## Run locally
+## Build from source
 
 ```bash
 npm install
-npm run dev
+npm run desktop
 ```
 
-The dev server listens on [http://127.0.0.1:43147](http://127.0.0.1:43147).
+`npm run desktop` opens the Lodestar window. To make the Windows download:
 
 ```bash
-npm run build
-npm start
+npm run dist:win
 ```
+
+The zip is written to `dist/Lodestar-0.1.0-windows.zip`.
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`.
 

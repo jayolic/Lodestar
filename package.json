@@ -2,10 +2,17 @@
   "name": "lodestar",
   "version": "0.1.0",
   "private": true,
+  "author": "Lodestar",
+  "description": "Personal Star Citizen companion with a starmap, blueprint drop odds, and a while-flying overlay.",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 43147",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 43147",
+    "desktop": "node scripts/desktop-dev.mjs",
+    "desktop:pack": "next build && node scripts/prepare-standalone.mjs",
+    "dist:win": "npm run desktop:pack && electron-builder --win zip --x64",
+    "dist:linux": "npm run desktop:pack && electron-builder --linux dir --x64",
     "lint": "eslint",
     "test": "tsx --test tests/lodestar.test.ts",
     "data": "node scripts/build-patch-data.mjs"
@@ -28,10 +35,45 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "build": {
+    "appId": "app.lodestar.companion",
+    "productName": "Lodestar",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json",
+      "README.md"
+    ],
+    "extraResources": [
+      {
+        "from": "desktop-standalone",
+        "to": "standalone"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "electron/icon.png",
+      "target": [
+        "zip"
+      ],
+      "artifactName": "Lodestar-${version}-windows.zip"
+    },
+    "linux": {
+      "icon": "electron/icon.png",
+      "target": [
+        "dir"
+      ],
+      "category": "Game"
+    }
   }
 }
