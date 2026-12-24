@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, globalShortcut, ipcMain, screen, shell } = require("electron");
+const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -8,10 +8,11 @@ const path = require("node:path");
 const CHANNELS = ["LIVE", "HOTFIX", "PTU", "EPTU", "TECH-PREVIEW"];
 
 const OVERLAY_HOTKEY = "F6";
+const MAIN_HOTKEY = "F7";
 
 let mainWindow = null;
-let overlayWindow = null;
 let overlayConsole = null;
+const widgetWindows = new Map();
 let serverProcess = null;
 let serverLog = "";
 let serverUrl = null;
@@ -21,6 +22,9 @@ let watchTimer = null;
 let watchText = "";
 let pendingChunks = [];
 let quitting = false;
+let watchPaused = false;
+let findTimer = null;
+let tray = null;
 
 function standaloneDir() {
   if (app.isPackaged) return path.join(process.resourcesPath, "standalone");
@@ -116,33 +120,89 @@ async function startServer() {
 function candidateLogs() {
   const found = [];
   if (process.env.LODESTAR_GAME_LOG) found.push(process.env.LODESTAR_GAME_LOG);
+  const roots = new Set();
   if (process.platform === "win32") {
-    const roots = [process.env.ProgramFiles, "C:\\Program Files"].filter(Boolean);
-    for (const root of roots) {
-      for (const channel of CHANNELS) {
-        found.push(path.join(root, "Roberts Space Industries", "StarCitizen", channel, "Game.log"));
-      }
+    for (const root of [process.env.ProgramFiles, process.env["ProgramFiles(x86)"], "C:\\Program Files"]) {
+      if (root) roots.add(root);
+    }
+    for (let code = 65; code <= 90; code += 1) {
+      const drive = `${String.fromCharCode(code)}:\\`;
+      roots.add(drive);
+      roots.add(path.join(drive, "Program Files"));
+      roots.add(path.join(drive, "Program Files (x86)"));
+      roots.add(path.join(drive, "Games"));
+    }
+  }
+  for (const root of roots) {
+    for (const channel of CHANNELS) {
+      found.push(path.join(root, "Roberts Space Industries", "StarCitizen", channel, "Game.log"));
     }
   }
   return [...new Set(found)];
 }
 
 function findDefaultLog() {
-  return candidateLogs().find((file) => fs.existsSync(file)) ?? null;
+  let best = null;
+  let bestTime = -1;
+  for (const file of candidateLogs()) {
+    try {
+      const stat = fs.statSync(file);
+      if (stat.mtimeMs >= bestTime) {
+        best = file;
+        bestTime = stat.mtimeMs;
+      }
+    } catch {
+      // The channel folder is not on this drive.
+    }
+  }
+  return best;
+}
+
+function windowsReady() {
+  return [mainWindow, overlayConsole, ...widgetWindows.values()].filter((window) => window && !window.isDestroyed());
 }
 
 function sendChunk(chunk) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("log-chunk", chunk);
+  const windows = windowsReady();
+  if (windows.length === 0) {
+    pendingChunks.push(chunk);
     return;
   }
-  pendingChunks.push(chunk);
+  for (const window of windows) window.webContents.send("log-chunk", chunk);
 }
 
-function flushChunks() {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  for (const chunk of pendingChunks) mainWindow.webContents.send("log-chunk", chunk);
+function flushChunks(window) {
+  if (!window || window.isDestroyed()) return;
+  for (const chunk of pendingChunks) window.webContents.send("log-chunk", chunk);
   pendingChunks = [];
+}
+
+function watchNewestLog() {
+  if (watchPaused) return null;
+  const existing = findDefaultLog();
+  if (!existing) return null;
+  if (watchPath === existing) return { path: existing };
+  return startWatch(existing);
+}
+
+function startAutoWatch() {
+  watchNewestLog();
+  if (findTimer) return;
+  findTimer = setInterval(() => {
+    if (watchPaused) return;
+    if (watchPath && fs.existsSync(watchPath)) {
+      const newest = findDefaultLog();
+      if (newest && newest !== watchPath) {
+        try {
+          if (fs.statSync(newest).mtimeMs > fs.statSync(watchPath).mtimeMs) startWatch(newest);
+        } catch {
+          // Keep the current log if the newer path disappeared.
+        }
+      }
+      return;
+    }
+    watchNewestLog();
+  }, 4000);
 }
 
 function readWatch() {
@@ -182,6 +242,7 @@ function stopWatch() {
 }
 
 function startWatch(filePath) {
+  watchPaused = false;
   stopWatch();
   watchPath = filePath;
   watchOffset = 0;
@@ -196,6 +257,7 @@ function windowPreferences() {
     contextIsolation: true,
     nodeIntegration: false,
     sandbox: true,
+    backgroundThrottling: false,
   };
 }
 
@@ -232,7 +294,15 @@ function createMainWindow() {
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
-  mainWindow.webContents.on("did-finish-load", () => flushChunks());
+  mainWindow.webContents.on("did-finish-load", () => flushChunks(mainWindow));
+  mainWindow.on("hide", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.setAlwaysOnTop(false);
+  });
+  mainWindow.on("blur", () => {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isFocused()) return;
+    mainWindow.setAlwaysOnTop(false);
+  });
   mainWindow.on("page-title-updated", (event) => {
     event.preventDefault();
     mainWindow?.setTitle("Lodestar");
@@ -248,42 +318,67 @@ function keepAbove(window) {
   }
 }
 
-function openOverlayStage() {
-  if (!serverUrl) return;
-  if (overlayWindow && !overlayWindow.isDestroyed()) {
-    overlayWindow.show();
-    return;
-  }
+function widgetHeight(id) {
+  const window = widgetWindows.get(id);
+  if (!window || window.isDestroyed()) return 220;
+  return window.getBounds().height;
+}
+
+function syncWidgetWindows(widgets) {
+  if (!serverUrl || !Array.isArray(widgets)) return;
   const area = screen.getPrimaryDisplay().bounds;
-  overlayWindow = new BrowserWindow({
-    x: area.x,
-    y: area.y,
-    width: area.width,
-    height: area.height,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    skipTaskbar: true,
-    hasShadow: false,
-    fullscreenable: false,
-    title: "Lodestar overlay",
-    backgroundColor: "#00000000",
-    alwaysOnTop: true,
-    icon: path.join(__dirname, "icon.png"),
-    webPreferences: windowPreferences(),
-  });
-  keepAbove(overlayWindow);
-  overlayWindow.setIgnoreMouseEvents(true, { forward: true });
-  attachNavigation(overlayWindow);
-  overlayWindow.on("closed", () => {
-    overlayWindow = null;
-  });
-  void overlayWindow.loadURL(`${serverUrl}/overlay`);
+  const seen = new Set();
+  for (const widget of widgets) {
+    if (!widget || widget.visible !== true || typeof widget.id !== "string") continue;
+    seen.add(widget.id);
+    const width = Math.max(180, Math.round(Number(widget.width) || 280));
+    const x = area.x + Math.round(Number(widget.x) || 0);
+    const y = area.y + Math.round(Number(widget.y) || 0);
+    const existing = widgetWindows.get(widget.id);
+    if (existing && !existing.isDestroyed()) {
+      const height = widget.minimized === true ? 44 : Math.max(44, widgetHeight(widget.id));
+      existing.setBounds({ x, y, width, height });
+      existing.showInactive();
+      continue;
+    }
+    const height = widget.minimized === true ? 44 : 220;
+    const window = new BrowserWindow({
+      x,
+      y,
+      width,
+      height,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      skipTaskbar: true,
+      hasShadow: false,
+      fullscreenable: false,
+      thickFrame: false,
+      title: "Lodestar widget",
+      backgroundColor: "#081016",
+      alwaysOnTop: true,
+      icon: path.join(__dirname, "icon.png"),
+      webPreferences: windowPreferences(),
+    });
+    keepAbove(window);
+    window.setBackgroundColor("#081016");
+    attachNavigation(window);
+    window.webContents.on("did-finish-load", () => flushChunks(window));
+    window.on("closed", () => {
+      if (widgetWindows.get(widget.id) === window) widgetWindows.delete(widget.id);
+    });
+    widgetWindows.set(widget.id, window);
+    void window.loadURL(`${serverUrl}/overlay/widget?id=${encodeURIComponent(widget.id)}`);
+  }
+  for (const [id, window] of widgetWindows) {
+    if (seen.has(id)) continue;
+    if (!window.isDestroyed()) window.close();
+    widgetWindows.delete(id);
+  }
 }
 
 function openOverlayConsole() {
   if (!serverUrl) return;
-  openOverlayStage();
   if (overlayConsole && !overlayConsole.isDestroyed()) {
     overlayConsole.show();
     overlayConsole.focus();
@@ -303,6 +398,7 @@ function openOverlayConsole() {
   });
   keepAbove(overlayConsole);
   attachNavigation(overlayConsole);
+  overlayConsole.webContents.on("did-finish-load", () => flushChunks(overlayConsole));
   overlayConsole.on("closed", () => {
     overlayConsole = null;
   });
@@ -324,17 +420,42 @@ function toggleOverlayConsole() {
 function showMainWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) {
     createMainWindow();
-    return;
   }
+  if (!mainWindow || mainWindow.isDestroyed()) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.setAlwaysOnTop(true, "screen-saver");
   mainWindow.show();
+  mainWindow.moveTop();
   mainWindow.focus();
+}
+
+function createTray() {
+  if (tray) return;
+  const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png"));
+  tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
+  tray.setToolTip("Lodestar");
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Open Lodestar", click: () => showMainWindow() },
+      { label: "Overlay editor", click: () => openOverlayConsole() },
+      { type: "separator" },
+      {
+        label: "Quit Lodestar",
+        click: () => {
+          quitting = true;
+          app.quit();
+        },
+      },
+    ]),
+  );
+  tray.on("click", () => showMainWindow());
 }
 
 function registerIpc() {
   ipcMain.handle("watch-status", () => (watchPath ? { path: watchPath } : null));
   ipcMain.handle("log-snapshot", () => (watchPath ? { path: watchPath, text: watchText } : null));
   ipcMain.handle("stop-watch", () => {
+    watchPaused = true;
     stopWatch();
     return null;
   });
@@ -351,9 +472,22 @@ function registerIpc() {
     app.quit();
     return true;
   });
-  ipcMain.handle("overlay-interactive", (_event, interactive) => {
-    if (!overlayWindow || overlayWindow.isDestroyed()) return false;
-    overlayWindow.setIgnoreMouseEvents(!interactive, { forward: true });
+  ipcMain.handle("sync-overlay-windows", (_event, widgets) => {
+    syncWidgetWindows(widgets);
+    return true;
+  });
+  ipcMain.handle("move-overlay-window", (_event, payload) => {
+    const window = widgetWindows.get(payload?.id);
+    if (!window || window.isDestroyed()) return false;
+    window.setPosition(Math.round(payload.x), Math.round(payload.y));
+    return true;
+  });
+  ipcMain.handle("resize-overlay-window", (_event, payload) => {
+    const window = widgetWindows.get(payload?.id);
+    if (!window || window.isDestroyed()) return false;
+    const bounds = window.getBounds();
+    const height = Math.max(44, Math.min(720, Math.round(payload.height)));
+    window.setBounds({ ...bounds, height });
     return true;
   });
   ipcMain.handle("watch-log", async () => {
@@ -400,13 +534,21 @@ if (!gotLock) {
       return;
     }
     createMainWindow();
+    createTray();
+    startAutoWatch();
     const registered = globalShortcut.register(OVERLAY_HOTKEY, () => toggleOverlayConsole());
     if (!registered) {
       dialog.showErrorBox("Overlay hotkey unavailable", "F6 is already used by another app. Open the overlay from the Lodestar window.");
     }
+    const mainRegistered = globalShortcut.register(MAIN_HOTKEY, () => showMainWindow());
+    if (!mainRegistered) {
+      dialog.showErrorBox("Main window hotkey unavailable", "F7 is already used by another app. Use Open main window in the overlay editor, or the Lodestar tray icon.");
+    }
   });
 
   app.on("window-all-closed", () => {
+    if (findTimer) clearInterval(findTimer);
+    findTimer = null;
     stopWatch();
     globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
@@ -415,6 +557,8 @@ if (!gotLock) {
 
   app.on("before-quit", () => {
     quitting = true;
+    if (findTimer) clearInterval(findTimer);
+    findTimer = null;
     stopWatch();
     globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
