@@ -1,5 +1,5 @@
 {
-  "name": "chartroom",
+  "name": "lodestar",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 43147",
     "lint": "eslint",
-    "test": "tsx --test tests/chartroom.test.ts",
+    "test": "tsx --test tests/lodestar.test.ts",
     "data": "node scripts/build-patch-data.mjs"
   },
   "dependencies": {

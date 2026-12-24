@@ -1,6 +1,6 @@
-# Chartroom
+# Lodestar
 
-Chartroom is a personal Star Citizen companion for Alpha 5.0. It keeps a starmap, blueprint catalog, and the drop odds for contracts you have accepted in one place. An overlay window can sit above the game so you do not have to alt-tab for the odds.
+Lodestar is a personal Star Citizen companion for Alpha 5.0. It keeps a starmap, blueprint catalog, and the drop odds for contracts you have accepted in one place. An overlay window can sit above the game so you do not have to alt-tab for the odds.
 
 It is an independent fan tool. It is not affiliated with Cloud Imperium Games or Roberts Space Industries, and it is not Stelliverse.
 
@@ -19,7 +19,7 @@ Star Citizen writes `Game.log` in the channel folder, usually:
 
 `Roberts Space Industries\StarCitizen\LIVE\Game.log`
 
-In Chrome or Edge, open **Game.log** and choose **Watch LIVE folder**. Chartroom reads that file and nothing else. Contract accepts, completions, and `Received Blueprint` lines update the companion. The log never leaves your computer.
+In Chrome or Edge, open **Game.log** and choose **Watch LIVE folder**. Lodestar reads that file and nothing else. Contract accepts, completions, and `Received Blueprint` lines update the companion. The log never leaves your computer.
 
 You can also open a single `Game.log`, or track a contract by hand from the list. **Load sample session** plays a short pretend log against the 5.0 contract data.
 
@@ -32,10 +32,10 @@ Telemetry is off until you connect it.
 1. In Star Citizen, open Options, then Comms, FOIP, VR & Head Tracking.
 2. Set Game Telemetry to Yes. Leave Game Telemetry Actions off.
 3. Copy the Game Telemetry Passphrase.
-4. Run Chartroom on that same computer and open **Ship**.
+4. Run Lodestar on that same computer and open **Ship**.
 5. Paste the passphrase and choose Connect.
 
-The hosted page cannot see the game on your computer. Telemetry works only while this app is running locally, because the game listens on `127.0.0.1:2942`. Chartroom reads the stream and does not trigger game actions.
+The hosted page cannot see the game on your computer. Telemetry works only while this app is running locally, because the game listens on `127.0.0.1:2942`. Lodestar reads the stream and does not trigger game actions.
 
 ## Data
 

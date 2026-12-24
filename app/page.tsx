@@ -1,5 +1,5 @@
-import { ChartroomApp } from "@/components/chartroom-app";
+import { LodestarApp } from "@/components/lodestar-app";
 
 export default function Home() {
-  return <ChartroomApp />;
+  return <LodestarApp />;
 }
