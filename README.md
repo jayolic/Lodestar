@@ -15,9 +15,9 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.1](https://github.com/jayolic/Lodestar/releases/tag/v0.1.1), extract `Lodestar-0.1.1-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+On Windows, download [Lodestar 0.1.2](https://github.com/jayolic/Lodestar/releases/tag/v0.1.2), extract `Lodestar-0.1.2-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
 
-Press **Ctrl+Shift+L** to open the overlay editor. From that panel you can show, hide, or minimize each widget, lock the layout, and watch Game.log without opening the main window. Drag a widget by its title. Closing the main window keeps Lodestar running for the overlay. Use **Quit Lodestar** in the overlay editor to exit.
+Press **F6** to open the overlay editor. From that panel you can show, hide, or minimize each widget, lock the layout, and watch Game.log without opening the main window. Drag a widget by its title. Closing the main window keeps Lodestar running for the overlay. Use **Quit Lodestar** in the overlay editor to exit.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 
@@ -72,7 +72,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.1-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.1).
+The zip is written to `dist/Lodestar-0.1.2-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.2).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`.
 

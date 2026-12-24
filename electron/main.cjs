@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const CHANNELS = ["LIVE", "HOTFIX", "PTU", "EPTU", "TECH-PREVIEW"];
 
-const OVERLAY_HOTKEY = "CommandOrControl+Shift+L";
+const OVERLAY_HOTKEY = "F6";
 
 let mainWindow = null;
 let overlayWindow = null;
@@ -402,7 +402,7 @@ if (!gotLock) {
     createMainWindow();
     const registered = globalShortcut.register(OVERLAY_HOTKEY, () => toggleOverlayConsole());
     if (!registered) {
-      dialog.showErrorBox("Overlay hotkey unavailable", "Ctrl+Shift+L is already used by another app. Open the overlay from the Lodestar window.");
+      dialog.showErrorBox("Overlay hotkey unavailable", "F6 is already used by another app. Open the overlay from the Lodestar window.");
     }
   });
 

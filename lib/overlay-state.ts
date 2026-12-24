@@ -1,7 +1,7 @@
 import { COMMUNITY_TOOLS } from "@/lib/tools";
 
 export const OVERLAY_KEY = "lodestar.overlay.v1";
-export const OVERLAY_HOTKEY = "Ctrl+Shift+L";
+export const OVERLAY_HOTKEY = "F6";
 
 export type OverlayWidget = {
   id: string;

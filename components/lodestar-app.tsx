@@ -661,7 +661,7 @@ export function LodestarApp() {
             <PictureInPicture2 />
             Overlay
           </Button>
-          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">Ctrl+Shift+L</span>
+          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">F6</span>
           <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
             {compact ? "Full deck" : "Compact"}
           </Button>
