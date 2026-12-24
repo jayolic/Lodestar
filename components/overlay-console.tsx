@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { LodestarMark } from "@/components/lodestar-mark";
+import { syncOverlayWindows } from "@/components/sync-overlay-windows";
 import {
   OVERLAY_HOTKEY,
   defaultOverlayState,
@@ -34,10 +35,30 @@ function subscribe(onStoreChange: () => void) {
 
 export function OverlayConsole() {
   const overlay = useSyncExternalStore(subscribe, readClientOverlay, () => SERVER_OVERLAY);
-  const [logNote, setLogNote] = useState("Game.log is not being watched from this panel yet.");
+  const [logNote, setLogNote] = useState("Looking for Game.log…");
+
+  useEffect(() => {
+    let cancelled = false;
+    async function refresh() {
+      const status = await window.lodestar?.getWatchStatus?.();
+      if (cancelled) return;
+      setLogNote(status ? `Reading ${status.path}` : "Game.log was not found yet. Start Star Citizen, or open the log from the main window.");
+    }
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 2000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    syncOverlayWindows(overlay.widgets);
+  }, [overlay]);
 
   function update(next: OverlayState) {
     saveOverlayState(next);
+    syncOverlayWindows(next.widgets);
   }
 
   return (
@@ -50,7 +71,7 @@ export function OverlayConsole() {
         </div>
       </div>
       <p className="mt-3 text-sm leading-6 text-cyan-50/70">
-        {OVERLAY_HOTKEY} opens this panel while you fly. Turn widgets on, drag them by the title, or hide them completely. The main Lodestar window can stay closed.
+        {OVERLAY_HOTKEY} opens this panel while you fly. F7 opens the main Lodestar window. Each widget is its own small window, so the desktop stays usable around them.
       </p>
 
       <section className="mt-4 rounded-2xl border border-cyan-100/15 bg-white/[0.03] p-3">
@@ -80,16 +101,6 @@ export function OverlayConsole() {
             onClick={() => update(defaultOverlayState())}
           >
             Reset layout
-          </button>
-          <button
-            className="rounded-full border border-cyan-100/20 px-3 py-1 text-xs"
-            onClick={() => {
-              void window.lodestar?.watchLog().then((result) => {
-                setLogNote(result ? `Watching ${result.path}` : "No Game.log was selected.");
-              });
-            }}
-          >
-            Watch Game.log
           </button>
           <button
             className="rounded-full border border-cyan-100/20 px-3 py-1 text-xs"

@@ -22,7 +22,9 @@ import { OverlayHud } from "@/components/overlay-hud";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
+import { usePlayerFix } from "@/components/use-player-fix";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
+import { resolvePlayerBody } from "@/lib/locate";
 import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
@@ -67,6 +69,7 @@ export function LodestarApp() {
   const [selectedBody, setSelectedBody] = useState<MapBody | null>(null);
   const [location, setLocation] = useState<LocationDetail | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const playerFix = usePlayerFix();
 
   const [panel, setPanel] = useState<Panel>("contracts");
   const [query, setQuery] = useState("");
@@ -91,8 +94,8 @@ export function LodestarApp() {
 
   const [logStatus, setLogStatus] = useState<LogStatus>({
     mode: "idle",
-    label: "No log linked",
-    detail: "Lodestar watches Game.log from the Star Citizen install folder.",
+    label: "Looking for Game.log",
+    detail: "Lodestar reads Game.log automatically when Star Citizen has written it.",
   });
   const [compact, setCompact] = useState(false);
   const [mobilePane, setMobilePane] = useState<"map" | "tools">("tools");
@@ -120,6 +123,17 @@ export function LodestarApp() {
     if (!hydrated) return;
     saveState({ owned, contracts, showUnreleased });
   }, [owned, contracts, showUnreleased, hydrated]);
+
+  useEffect(() => {
+    function reload() {
+      const saved = loadState();
+      setOwned(saved.owned);
+      setContracts(saved.contracts);
+      setShowUnreleased(saved.showUnreleased);
+    }
+    window.addEventListener("storage", reload);
+    return () => window.removeEventListener("storage", reload);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -306,13 +320,36 @@ export function LodestarApp() {
       if (events.length > 0) applyEvents(events, "log");
       setLogStatus({
         mode: "watching",
-        label: "Watching Game.log",
+        label: "Reading Game.log",
         detail: snapshot.path,
       });
     });
+    const statusTimer = window.setInterval(() => {
+      void desktop.getWatchStatus().then((status) => {
+        if (cancelled) return;
+        if (status) {
+          setLogStatus({
+            mode: "watching",
+            label: "Reading Game.log",
+            detail: status.path,
+          });
+          return;
+        }
+        setLogStatus((current) =>
+          current.mode === "watching"
+            ? {
+                mode: "idle",
+                label: "Looking for Game.log",
+                detail: "Lodestar reads Game.log automatically when Star Citizen has written it.",
+              }
+            : current,
+        );
+      });
+    }, 2000);
     return () => {
       cancelled = true;
       stop();
+      window.clearInterval(statusTimer);
     };
   }, []);
 
@@ -657,11 +694,16 @@ export function LodestarApp() {
           <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 sm:inline">
             {owned.length} owned
           </span>
+          {playerFix ? (
+            <span className="hidden rounded-full border border-amber-200/30 px-2 py-1 text-amber-100 md:inline">
+              You · {playerFix.label}
+            </span>
+          ) : null}
           <Button size="sm" variant="outline" onClick={() => void openOverlay()}>
             <PictureInPicture2 />
             Overlay
           </Button>
-          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">F6</span>
+          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">F6 overlay · F7 main</span>
           <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
             {compact ? "Full deck" : "Compact"}
           </Button>
@@ -717,6 +759,14 @@ export function LodestarApp() {
               selectedUuid={selectedBody?.uuid ?? null}
               highlightNames={highlightNames}
               showOutposts={showOutposts}
+              playerUuid={
+                mapMode === "galaxy"
+                  ? (playerFix?.system ?? null)
+                  : playerFix?.system === mapMode
+                    ? (resolvePlayerBody(systemMap?.bodies ?? [], playerFix)?.uuid ?? null)
+                    : null
+              }
+              playerLabel={playerFix?.label ?? null}
               onSelectSystem={(system) => {
                 setMapMode(system);
                 setSelectedBody(null);
@@ -1027,7 +1077,7 @@ export function LodestarApp() {
                       setLogStatus({
                         mode: "idle",
                         label: "No log linked",
-                        detail: "Lodestar watches Game.log from the Star Citizen install folder.",
+                        detail: "Lodestar looks for Game.log and reads it automatically.",
                       });
                     }}
                   >
@@ -1042,7 +1092,7 @@ export function LodestarApp() {
                   </Button>
                 </div>
                 <p className="text-xs leading-5 text-cyan-50/55">
-                  Default path: Roberts Space Industries\StarCitizen\LIVE\Game.log. Watching starts only after you choose Watch LIVE folder or Open Game.log.
+                  Lodestar finds Game.log on its own, including installs outside Program Files. Use Watch LIVE folder or Open Game.log only if the file is somewhere else.
                 </p>
                 {logStatus.mode === "sample" ? (
                   <p className="text-xs text-amber-100">Sample session is pretend log text, matched against the 5.0 contract data.</p>
@@ -1356,6 +1406,11 @@ declare global {
       openOverlay: () => Promise<boolean>;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;
+      syncOverlayWindows?: (
+        widgets: { id: string; visible: boolean; minimized: boolean; x: number; y: number; width: number }[],
+      ) => Promise<boolean>;
+      moveOverlayWindow?: (id: string, x: number, y: number) => Promise<boolean>;
+      resizeOverlayWindow?: (id: string, height: number) => Promise<boolean>;
       setOverlayInteractive?: (interactive: boolean) => Promise<boolean>;
       getWatchStatus: () => Promise<{ path: string } | null>;
       getLogSnapshot: () => Promise<{ path: string; text: string } | null>;
