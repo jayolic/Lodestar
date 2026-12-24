@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,13 +22,14 @@ jobs:
       - run: npm ci
       - run: npm run dist:win
       - name: Publish the Windows download
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.0 >/dev/null 2>&1; then
-            gh release upload v0.1.0 dist/Lodestar-0.1.0-windows.zip --clobber
+          if gh release view v0.1.1 >/dev/null 2>&1; then
+            gh release upload v0.1.1 dist/Lodestar-0.1.1-windows.zip --clobber
           else
-            gh release create v0.1.0 dist/Lodestar-0.1.0-windows.zip \
-              --title "Lodestar 0.1.0" \
-              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.0-windows.zip, extract it, and run Lodestar.exe. This repository is private, so the download works only while you are signed in to GitHub as the repository owner. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
+            gh release create v0.1.1 dist/Lodestar-0.1.1-windows.zip \
+              --title "Lodestar 0.1.1" \
+              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.1-windows.zip, extract it, and run Lodestar.exe. Press Ctrl+Shift+L to open the overlay editor. This repository is private, so the download works only while you are signed in to GitHub as the repository owner. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
           fi
