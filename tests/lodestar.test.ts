@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { displayTitle, titlesMatch } from "../lib/names";
 import { parseGameLog } from "../lib/gamelog";
+import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
+import { getSystemMap } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
 import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
@@ -81,6 +83,25 @@ test("placeholder contract titles match the resolved Game.log title", () => {
 test("a Stanton search still finds contracts whose system is not in the name", () => {
   const found = searchMissions({ query: "Carefully Clear Site", system: "Stanton", page: 1 });
   assert.equal(found.missions[0]?.title, "Carefully Clear Site");
+});
+
+test("reads the latest place from Game.log and puts it on the starmap", () => {
+  const text = `
+<2026-12-24T18:01:00.000Z> [Notice] Player entered zone OOC_Stanton_4_microTech [Team_CoreGameplayFeatures][Zones]
+<2026-12-24T18:04:11.120Z> [Notice] <RequestLocationInventory> Player[Pilot] requested inventory for Location[Stanton4_NewBabbage]
+<2026-12-24T18:10:00.000Z> [Notice] Player entered zone OOC_Stanton_2b_Daymar [Team_CoreGameplayFeatures][Zones]
+`.trim();
+  const fix = latestPlayerFix(text);
+  assert.equal(fix?.label, "Daymar");
+  assert.equal(fix?.system, "stanton");
+  const body = resolvePlayerBody(getSystemMap("stanton").bodies, fix);
+  assert.equal(body?.name, "Daymar");
+
+  const city = latestPlayerFix(
+    '<2026-12-24T18:04:11.120Z> [Notice] Player[Pilot] requested inventory for Location[Stanton4_NewBabbage]',
+  );
+  assert.equal(city?.label, "New Babbage");
+  assert.equal(resolvePlayerBody(getSystemMap("stanton").bodies, city)?.name, "microTech");
 });
 
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {

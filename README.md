@@ -6,7 +6,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## What it shows
 
-- A starmap of the galaxy view plus Stanton, Pyro, and Nyx, with planets, moons, stations, jump gates, and optional outposts.
+- A starmap of the galaxy view plus Stanton, Pyro, and Nyx, with planets, moons, stations, jump gates, and optional outposts. Your own position follows Game.log, and ship telemetry when that is connected.
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
 - Your owned blueprints, stored on this computer.
@@ -15,15 +15,15 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.2](https://github.com/jayolic/Lodestar/releases/tag/v0.1.2), extract `Lodestar-0.1.2-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+On Windows, download [Lodestar 0.1.3](https://github.com/jayolic/Lodestar/releases/tag/v0.1.3), extract `Lodestar-0.1.3-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
 
-Press **F6** to open the overlay editor. From that panel you can show, hide, or minimize each widget, lock the layout, and watch Game.log without opening the main window. Drag a widget by its title. Closing the main window keeps Lodestar running for the overlay. Use **Quit Lodestar** in the overlay editor to exit.
+Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 
 `Roberts Space Industries\StarCitizen\LIVE\Game.log`
 
-Choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads that file while the app is open. If the game is installed somewhere else, pick that folder. Contract accepts, completions, and `Received Blueprint` lines update the companion. The log never leaves your computer.
+Lodestar finds that file and reads it automatically, including installs on other drives. If the file is somewhere else, choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, and the place you are in update the companion. The log never leaves your computer.
 
 You can also track a contract by hand from the list. **Load sample session** plays a short pretend log against the 5.0 contract data.
 
@@ -72,7 +72,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.2-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.2).
+The zip is written to `dist/Lodestar-0.1.3-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.3).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`.
 
