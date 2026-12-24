@@ -97,7 +97,7 @@ export function OverlayHud({
       <p className="font-mono text-[10px] tracking-[0.22em] text-cyan-200/70 uppercase">While flying</p>
       <h1 className="text-lg font-semibold">Lodestar overlay</h1>
       <p className="mt-1 text-xs leading-5 text-cyan-50/60">
-        Keep this window above the game in borderless mode. Exclusive fullscreen hides every overlay.
+        Keep this window above the game in borderless mode. Exclusive fullscreen hides every overlay. This window does not attach to the game. RSI has not approved overlays.
       </p>
 
       <section className="mt-3 rounded-xl border border-cyan-200/20 p-3">

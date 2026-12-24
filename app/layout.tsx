@@ -19,9 +19,10 @@ const oxanium = Oxanium({
 });
 
 export const metadata: Metadata = {
-  title: "Lodestar — Star Citizen overlay",
+  title: "Lodestar — Star Citizen companion",
   description:
-    "A personal Star Citizen 5.0 companion with a starmap, blueprint drop odds, optional ship telemetry, and a while-flying overlay.",
+    "A personal Star Citizen 5.0 companion with a starmap, blueprint drop odds, optional ship telemetry, and movable overlay widgets.",
+  icons: { icon: "/lodestar-mark.svg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -3,6 +3,7 @@ import test from "node:test";
 import { displayTitle, titlesMatch } from "../lib/names";
 import { parseGameLog } from "../lib/gamelog";
 import { missionOdds } from "../lib/odds";
+import { defaultOverlayState } from "../lib/overlay-state";
 import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
 import { SAMPLE_GAME_LOG } from "../lib/sample-log";
 import type { BlueprintPool } from "../lib/types";
@@ -80,4 +81,12 @@ test("placeholder contract titles match the resolved Game.log title", () => {
 test("a Stanton search still finds contracts whose system is not in the name", () => {
   const found = searchMissions({ query: "Carefully Clear Site", system: "Stanton", page: 1 });
   assert.equal(found.missions[0]?.title, "Carefully Clear Site");
+});
+
+test("overlay starts with contract and ship widgets, and one widget per tool", () => {
+  const state = defaultOverlayState();
+  assert.equal(state.widgets.find((widget) => widget.id === "contracts")?.visible, true);
+  assert.equal(state.widgets.find((widget) => widget.id === "ship")?.visible, true);
+  assert.equal(state.widgets.some((widget) => widget.id === "tool:erkul"), true);
+  assert.equal(state.widgets.find((widget) => widget.id === "tool:uex")?.visible, false);
 });

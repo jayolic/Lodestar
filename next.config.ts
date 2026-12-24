@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  output: "standalone",
   cacheComponents: true,
   serverExternalPackages: ["@grpc/grpc-js", "@grpc/proto-loader"],
   partialPrefetching: true,

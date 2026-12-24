@@ -1,5 +1,5 @@
-import { OverlayHud } from "@/components/overlay-hud";
+import { OverlayStage } from "@/components/overlay-stage";
 
 export default function OverlayPage() {
-  return <OverlayHud />;
+  return <OverlayStage />;
 }
