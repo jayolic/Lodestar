@@ -15,7 +15,9 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.0](https://github.com/jayolic/Lodestar/releases/tag/v0.1.0), extract `Lodestar-0.1.0-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+On Windows, download [Lodestar 0.1.1](https://github.com/jayolic/Lodestar/releases/tag/v0.1.1), extract `Lodestar-0.1.1-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+
+Press **Ctrl+Shift+L** to open the overlay editor. From that panel you can show, hide, or minimize each widget, lock the layout, and watch Game.log without opening the main window. Drag a widget by its title. Closing the main window keeps Lodestar running for the overlay. Use **Quit Lodestar** in the overlay editor to exit.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 
@@ -25,7 +27,7 @@ Choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads that file
 
 You can also track a contract by hand from the list. **Load sample session** plays a short pretend log against the 5.0 contract data.
 
-**Overlay** opens a small always-on-top window. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
+**Overlay** opens the widget editor and places the enabled widgets above the game. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
 
 ## Roberts Space Industries terms
 
@@ -70,7 +72,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.0-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.0).
+The zip is written to `dist/Lodestar-0.1.1-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.1).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`.
 

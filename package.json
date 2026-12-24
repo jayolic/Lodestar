@@ -1,6 +1,6 @@
 {
   "name": "lodestar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "author": "Lodestar",
   "description": "Personal Star Citizen companion with a starmap, blueprint drop odds, and a while-flying overlay.",
@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 43147",
     "desktop": "node scripts/desktop-dev.mjs",
-    "desktop:pack": "next build && node scripts/prepare-standalone.mjs",
+    "desktop:pack": "node scripts/make-icon.mjs && next build && node scripts/prepare-standalone.mjs",
     "dist:win": "npm run desktop:pack && electron-builder --win zip --x64",
     "dist:linux": "npm run desktop:pack && electron-builder --linux dir --x64",
     "lint": "eslint",
@@ -61,10 +61,12 @@
       }
     ],
     "asar": true,
+    "icon": "electron/icon.png",
     "win": {
       "target": [
         "zip"
       ],
+      "icon": "electron/icon.png",
       "artifactName": "Lodestar-${version}-windows.zip"
     },
     "linux": {
