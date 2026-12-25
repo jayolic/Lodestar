@@ -3,7 +3,7 @@ import { CockpitRoute } from "@/components/cockpit-panel";
 
 export default function CockpitPage() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-4">
+    <main className="lodestar-shell flex min-h-dvh flex-col px-2 py-2">
       <Suspense fallback={null}>
         <CockpitRoute />
       </Suspense>

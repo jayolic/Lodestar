@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { LodestarMark } from "@/components/lodestar-mark";
 import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
+import { LinkedAnchor } from "@/components/linked-tool";
 import { SpotifyWidget } from "@/components/spotify-widget";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { usePlayerFix } from "@/components/use-player-fix";
@@ -246,14 +247,13 @@ export function WidgetBody({
   return (
     <div>
       <p className="text-xs leading-5 text-cyan-50/70">{tool.summary}</p>
-      <a
+      <LinkedAnchor
         className="mt-2 inline-flex rounded-full bg-cyan-200 px-3 py-1 text-xs font-medium text-[#071016]"
         href={tool.href}
-        target="_blank"
-        rel="noreferrer"
+        name={tool.name}
       >
         Open {tool.name}
-      </a>
+      </LinkedAnchor>
     </div>
   );
 }

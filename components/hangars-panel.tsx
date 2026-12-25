@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { LinkedAnchor } from "@/components/linked-tool";
 import { Switch } from "@/components/ui/switch";
 import { saveHangarAlert, useHangarAlertEnabled } from "@/components/hangar-alert";
 import { useLocale } from "@/components/locale-provider";
@@ -134,16 +135,15 @@ export function HangarsPanel() {
 
       <div className="flex flex-col gap-2">
         {(payload?.guides ?? []).map((guide) => (
-          <a
+          <LinkedAnchor
             key={guide.href}
             href={guide.href}
-            target="_blank"
-            rel="noreferrer"
+            name={guide.href.includes("Contested") ? t("contestedGuide") : t("hangarGuide")}
             className="inline-flex items-center gap-2 text-sm text-cyan-100 underline-offset-2 hover:underline"
           >
             <ExternalLink className="size-3.5" />
             {guide.href.includes("Contested") ? t("contestedGuide") : t("hangarGuide")}
-          </a>
+          </LinkedAnchor>
         ))}
       </div>
     </section>

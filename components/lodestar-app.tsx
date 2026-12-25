@@ -38,6 +38,8 @@ import { UpdatePrompt } from "@/components/update-prompt";
 import { HangarsPanel } from "@/components/hangars-panel";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { CockpitPanel } from "@/components/cockpit-panel";
+import { LinkedAnchor } from "@/components/linked-tool";
+import { ShipViewer } from "@/components/ship-viewer";
 import { ToolsPanel } from "@/components/tools-panel";
 import { TradePanel, type RankedRoute } from "@/components/trade-panel";
 import { listenWidgetVisibility } from "@/components/sync-overlay-windows";
@@ -155,6 +157,7 @@ export function LodestarApp() {
   const playerFix = usePlayerFix();
 
   const [panel, setPanel] = useState<Panel>("contracts");
+  const [deckPanel, setDeckPanel] = useState<Panel>("contracts");
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<MissionSummary[]>([]);
   const [missionTotal, setMissionTotal] = useState(0);
@@ -865,6 +868,18 @@ export function LodestarApp() {
       }
     : { mode: "idle", label: t("logOff"), detail: t("logOffDetail") };
 
+  if (panel === "cockpit") {
+    return (
+      <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-hidden px-2 py-2 text-[#e7eef3]">
+        <CockpitPanel
+          onLeaveDeck={() => {
+            setPanel(deckPanel === "cockpit" ? "contracts" : deckPanel);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-x-hidden text-[#e7eef3]">
       <header className="flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-2 md:px-4">
@@ -872,7 +887,7 @@ export function LodestarApp() {
           <LodestarMark className="size-8" />
           <div>
             <p className="sc-label text-cyan-200/70">Star Citizen 5.0</p>
-            <h1 className="text-lg leading-none font-semibold tracking-[0.16em] uppercase">Lodestar</h1>
+            <h1 className="text-lg leading-none font-semibold tracking-[0.16em] uppercase">Lodestar // Systems</h1>
           </div>
         </div>
         <div className="relative min-w-[220px] flex-1 md:max-w-md">
@@ -960,6 +975,10 @@ export function LodestarApp() {
             size="sm"
             variant={panel === id ? "default" : "outline"}
             onClick={() => {
+              if (id === "cockpit") {
+                setDeckPanel(panel);
+                setMapOpen(false);
+              }
               setPanel(id);
               setOpenMission(null);
               setOpenBlueprint(null);
@@ -995,6 +1014,10 @@ export function LodestarApp() {
               variant={panel === id ? "default" : "ghost"}
               className="justify-start"
               onClick={() => {
+                if (id === "cockpit") {
+                  setDeckPanel(panel);
+                  setMapOpen(false);
+                }
                 setPanel(id);
                 setStatusOpen(false);
                 setOpenMission(null);
@@ -1171,30 +1194,19 @@ export function LodestarApp() {
                 <p className="mt-2 text-xs leading-5 text-cyan-50/70">{location.amenities.slice(0, 8).join(" · ")}</p>
               ) : null}
               <div className="mt-2 flex flex-wrap gap-2">
-                <a
+                <LinkedAnchor
                   className="text-xs text-cyan-100 underline-offset-2 hover:underline"
                   href={`https://starcitizen.tools/${encodeURIComponent(selectedBody.name)}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  name={t("wiki")}
                 >
                   {t("wiki")}
-                </a>
-                <a
-                  className="text-xs text-cyan-100 underline-offset-2 hover:underline"
-                  href="https://verseguide.com/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                </LinkedAnchor>
+                <LinkedAnchor className="text-xs text-cyan-100 underline-offset-2 hover:underline" href="https://verseguide.com/" name="VerseGuide">
                   VerseGuide
-                </a>
-                <a
-                  className="text-xs text-cyan-100 underline-offset-2 hover:underline"
-                  href="https://uexcorp.space/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                </LinkedAnchor>
+                <LinkedAnchor className="text-xs text-cyan-100 underline-offset-2 hover:underline" href="https://uexcorp.space/" name="UEX">
                   UEX
-                </a>
+                </LinkedAnchor>
               </div>
               {location?.missionCount ? (
                 <Button
@@ -1492,11 +1504,21 @@ export function LodestarApp() {
                     </Button>
                   ) : null}
                 </div>
+                {telemetry?.vehicle ? (
+                  <div className="min-h-[420px]">
+                    <ShipViewer
+                      vehicle={telemetry.vehicle}
+                      manufacturer={telemetry.vehicleManufacturer}
+                      role={telemetry.vehicleClass}
+                      className={telemetry.vehicleClass}
+                      vehicleType={telemetry.vehicleType}
+                    />
+                  </div>
+                ) : null}
                 <TelemetryReadout snapshot={telemetry ?? emptyTelemetry()} />
               </section>
             ) : null}
 
-            {panel === "cockpit" ? <CockpitPanel /> : null}
 
             <input
               id="lodestar-log-file"
@@ -1788,15 +1810,15 @@ function BlueprintSheet({
         {[blueprint.typeLabel, blueprint.craftTimeLabel].filter(Boolean).join(" · ")}
       </p>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        <a className="text-cyan-100 hover:underline" href={toolSearchUrl("cstone", blueprint.name)} target="_blank" rel="noreferrer">
+        <LinkedAnchor className="text-cyan-100 hover:underline" href={toolSearchUrl("cstone", blueprint.name)} name="CStone">
           {t("findCstone")}
-        </a>
-        <a className="text-cyan-100 hover:underline" href={toolSearchUrl("scmdb", blueprint.name)} target="_blank" rel="noreferrer">
+        </LinkedAnchor>
+        <LinkedAnchor className="text-cyan-100 hover:underline" href={toolSearchUrl("scmdb", blueprint.name)} name="SCMDB">
           SCMDB
-        </a>
-        <a className="text-cyan-100 hover:underline" href="https://erkul.games/" target="_blank" rel="noreferrer">
+        </LinkedAnchor>
+        <LinkedAnchor className="text-cyan-100 hover:underline" href="https://erkul.games/" name="Erkul">
           Erkul
-        </a>
+        </LinkedAnchor>
       </div>
       <ul className="mt-2 space-y-1 text-xs text-cyan-50/75">
         {blueprint.ingredients.map((ingredient) => (
@@ -1887,6 +1909,7 @@ declare global {
       resumeWatch?: () => Promise<{ path: string } | null>;
       openOverlay: () => Promise<boolean>;
       openExternal?: (url: string) => Promise<boolean>;
+      openToolWindow?: (url: string, title?: string) => Promise<boolean>;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;
       checkUpdate?: () => Promise<{

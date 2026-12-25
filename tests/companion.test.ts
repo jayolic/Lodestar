@@ -3,7 +3,11 @@ import test from "node:test";
 import { getRecipe, listRecipes, qualityEffect, shoppingList } from "../lib/craft";
 import { loadOrder } from "../lib/hauling";
 import { reputationLadders } from "../lib/ladders";
-import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp } from "../lib/mining";
+import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp, signatureTable } from "../lib/mining";
+import { embedModeFor } from "../lib/linked-tools";
+import { defaultCockpitLayout, parseCockpitLayout, toggleHidden } from "../lib/cockpit-layout";
+import { listCargoShips } from "../lib/ships";
+import { matchCatalogShip, resolveShipVisual, shipModelReport } from "../lib/ship-visual";
 import { shopPlaceLabel } from "../lib/shop-label";
 import { cockpitAlerts, demoTelemetry } from "../lib/cockpit-alerts";
 import { normalizeGameKey } from "../lib/game-keys";
@@ -143,6 +147,35 @@ test("cockpit alerts name a missile warning and a low hull", () => {
   assert.equal(alerts.some((alert) => alert.id === "hull"), true);
   assert.equal(normalizeGameKey("n"), "N");
   assert.equal(normalizeGameKey("mouse1"), null);
+});
+
+test("ship viewer maps telemetry names to official RSI pages", () => {
+  assert.equal(matchCatalogShip("Drake Cutlass Black")?.name, "Drake Cutlass Black");
+  assert.equal(resolveShipVisual("Cutlass Black").hull, "cargo");
+  const cutlass = resolveShipVisual("Drake Cutlass Black");
+  const aurora = resolveShipVisual("RSI Aurora Mk II");
+  assert.equal(cutlass.model, "rsi-holoviewer");
+  assert.equal(aurora.model, "rsi-holoviewer");
+  assert.equal(cutlass.pageUrl, "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Black");
+  assert.equal(aurora.pageUrl, "https://robertsspaceindustries.com/en/pledge/ships/aurora-mk-ii/Aurora-Mk-II");
+  assert.notEqual(cutlass.pageUrl, aurora.pageUrl);
+  const report = shipModelReport();
+  assert.equal(report.standIns.length, 0);
+  assert.equal(report.realModels.includes("Drake Cutlass Black"), true);
+  assert.equal(report.realModels.length > 100, true);
+  assert.equal(listCargoShips().length > 121, true);
+});
+
+test("linked tools name sites that block embedding", () => {
+  assert.equal(embedModeFor("https://hardpoint.io/"), "iframe");
+  assert.equal(embedModeFor("https://hangar.link/"), "iframe");
+  assert.equal(embedModeFor("https://erkul.games/"), "blocked");
+  assert.equal(embedModeFor("https://starcitizen.tools/"), "blocked");
+  assert.equal(embedModeFor("https://robertsspaceindustries.com/"), "blocked");
+  assert.equal(signatureTable().some((row) => row.ore === "Quantainium" && row.signature === 3170), true);
+  const layout = parseCockpitLayout({ hiddenFlight: ["power"], locked: true });
+  assert.deepEqual(toggleHidden(layout.hiddenFlight, "power"), []);
+  assert.equal(defaultCockpitLayout().locked, false);
 });
 
 test("overlay state keeps click-through off by default and stores widget hotkeys", () => {

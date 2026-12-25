@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("lodestar", {
   openOverlay: () => ipcRenderer.invoke("open-overlay"),
   pressKey: (key) => ipcRenderer.invoke("press-key", key),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
+  openToolWindow: (url, title) => ipcRenderer.invoke("open-tool-window", url, title),
   showMain: () => ipcRenderer.invoke("show-main"),
   quitApp: () => ipcRenderer.invoke("quit-app"),
   checkUpdate: () => ipcRenderer.invoke("check-update"),
