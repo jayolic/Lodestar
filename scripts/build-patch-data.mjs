@@ -45,6 +45,14 @@ function rankLabel(standing) {
   return match ? `Rank ${match[1]}` : null;
 }
 
+function reputationGroup(contract, contracts) {
+  if (typeof contract.contractor === "string" && contract.contractor.trim()) return contract.contractor;
+  const faction = contract.standing?.faction;
+  if (typeof faction !== "string" || !faction) return null;
+  const named = contracts.find((item) => item.standing?.faction === faction && typeof item.contractor === "string" && item.contractor.trim());
+  return named?.contractor ?? null;
+}
+
 function craftLabel(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   if (seconds < 60) return `${seconds}s`;
@@ -152,8 +160,8 @@ for (const mission of blueprintsDump.missions) {
     uuid: contract.id,
     title,
     debugName: mission.contract,
-    giver: contract.contractor ?? null,
-    faction: contract.contractor ?? null,
+    giver: reputationGroup(contract, contractsDump.contracts),
+    faction: reputationGroup(contract, contractsDump.contracts),
     systems,
     legality: contract.illegal ? "Illegal" : "Legal",
     illegal: contract.illegal === true,

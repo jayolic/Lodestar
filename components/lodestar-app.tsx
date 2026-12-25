@@ -36,6 +36,7 @@ import { usePlayerFix } from "@/components/use-player-fix";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
 import { resolvePlayerBody } from "@/lib/locate";
 import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
+import { reputationRequirement } from "@/lib/reputation";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
 import {
@@ -1261,9 +1262,9 @@ export function LodestarApp() {
                         </div>
                         <p className="mt-1 text-xs text-cyan-50/70">
                           {t("blueprintCount", { count: mission.blueprintCount })}
-                          {mission.standing ? ` · ${mission.standing}` : ""}
                           {mission.illegal ? ` · ${t("illegal")}` : ""}
                         </p>
+                        <p className="mt-1 text-xs text-cyan-50/70">{reputationLine(mission, t)}</p>
                       </div>
                     </li>
                   ))}
@@ -1549,6 +1550,15 @@ function OddsBlock({
   );
 }
 
+function reputationLine(
+  mission: { standing: string | null; faction: string | null; giver: string | null },
+  t: (key: "reputationRequired" | "reputationNone", vars?: Record<string, string | number>) => string,
+) {
+  const requirement = reputationRequirement(mission.standing, mission.faction ?? mission.giver);
+  if (!requirement) return t("reputationNone");
+  return t("reputationRequired", requirement);
+}
+
 function MissionSheet({
   mission,
   ownedKeys,
@@ -1577,10 +1587,11 @@ function MissionSheet({
         </Button>
       </div>
       <p className="mt-1 text-xs text-cyan-50/65">
-        {[mission.giver, mission.standing, mission.legality, mission.timeToCompleteMinutes ? t("minutes", { count: mission.timeToCompleteMinutes }) : null]
+        {[mission.giver, mission.legality, mission.timeToCompleteMinutes ? t("minutes", { count: mission.timeToCompleteMinutes }) : null]
           .filter(Boolean)
           .join(" · ")}
       </p>
+      <p className="mt-1 text-xs text-cyan-50/75">{reputationLine(mission, t)}</p>
       {mission.description ? <p className="mt-2 line-clamp-5 text-xs leading-5 text-cyan-50/75">{mission.description}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="xs" onClick={onTrack}>
