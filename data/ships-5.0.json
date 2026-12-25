@@ -1,0 +1,564 @@
+{
+  "build": "5.0.205.51942",
+  "source": "Alpha 5.0 game files, capabilities.cargo_scu",
+  "ships": [
+    {
+      "name": "Aegis Avenger Titan",
+      "cargoScu": 8,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Aegis Avenger Titan Renegade",
+      "cargoScu": 8,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Aegis Idris-M",
+      "cargoScu": 1326,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Frigate"
+    },
+    {
+      "name": "Aegis Idris-P",
+      "cargoScu": 1374,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Frigate"
+    },
+    {
+      "name": "Aegis Idris-P Wikelo War Special",
+      "cargoScu": 1374,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Frigate"
+    },
+    {
+      "name": "Aegis Reclaimer",
+      "cargoScu": 420,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Heavy Salvage"
+    },
+    {
+      "name": "Aegis Reclaimer Teach's Special",
+      "cargoScu": 420,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Heavy Salvage"
+    },
+    {
+      "name": "Aegis Redeemer",
+      "cargoScu": 2,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Gunship"
+    },
+    {
+      "name": "Anvil Asgard",
+      "cargoScu": 180,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Dropship"
+    },
+    {
+      "name": "Anvil Asgard Wikelo War Special",
+      "cargoScu": 180,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Dropship"
+    },
+    {
+      "name": "Anvil C8 Pisces",
+      "cargoScu": 4,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Pathfinder"
+    },
+    {
+      "name": "Anvil C8X Pisces Expedition",
+      "cargoScu": 4,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Pathfinder"
+    },
+    {
+      "name": "Anvil Carrack",
+      "cargoScu": 456,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Expedition"
+    },
+    {
+      "name": "Anvil Carrack Expedition",
+      "cargoScu": 456,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Expedition"
+    },
+    {
+      "name": "Anvil Liberator",
+      "cargoScu": 400,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Light Carrier"
+    },
+    {
+      "name": "Anvil Paladin",
+      "cargoScu": 4,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Gunship"
+    },
+    {
+      "name": "Anvil Valkyrie",
+      "cargoScu": 90,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Dropship"
+    },
+    {
+      "name": "Anvil Valkyrie Liberator",
+      "cargoScu": 90,
+      "manufacturer": "Anvil Aerospace",
+      "role": "Dropship"
+    },
+    {
+      "name": "Argo MPUV Cargo",
+      "cargoScu": 4,
+      "manufacturer": "Argo Astronautics",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Argo RAFT",
+      "cargoScu": 192,
+      "manufacturer": "Argo Astronautics",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Argo RAFT Wikelo Work Special",
+      "cargoScu": 192,
+      "manufacturer": "Argo Astronautics",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Black Kite",
+      "cargoScu": 420,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Heavy Salvage"
+    },
+    {
+      "name": "Corsair PYAM Exec",
+      "cargoScu": 72,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Expedition"
+    },
+    {
+      "name": "Crusader A2 Hercules Starlifter",
+      "cargoScu": 216,
+      "manufacturer": "Crusader Industries",
+      "role": "Heavy Bomber"
+    },
+    {
+      "name": "Crusader A2 Hercules Starlifter Wikelo War Special",
+      "cargoScu": 216,
+      "manufacturer": "Crusader Industries",
+      "role": "Heavy Bomber"
+    },
+    {
+      "name": "Crusader C1 Spirit",
+      "cargoScu": 64,
+      "manufacturer": "Crusader Industries",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Crusader C1 Spirit Wikelo Special",
+      "cargoScu": 64,
+      "manufacturer": "Crusader Industries",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Crusader C2 Hercules Starlifter",
+      "cargoScu": 696,
+      "manufacturer": "Crusader Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Crusader M2 Hercules Starlifter",
+      "cargoScu": 522,
+      "manufacturer": "Crusader Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Crusader Mercury Star Runner",
+      "cargoScu": 114,
+      "manufacturer": "Crusader Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Cutlass Black PYAM Exec",
+      "cargoScu": 46,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Light Freight / Medium Fighter"
+    },
+    {
+      "name": "Drake Caterpillar",
+      "cargoScu": 576,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Drake Caterpillar Pirate",
+      "cargoScu": 576,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Drake Clipper",
+      "cargoScu": 12,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Generalist"
+    },
+    {
+      "name": "Drake Clipper Wikelo War Special",
+      "cargoScu": 12,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Generalist"
+    },
+    {
+      "name": "Drake Corsair",
+      "cargoScu": 72,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Expedition"
+    },
+    {
+      "name": "Drake Cutlass Black",
+      "cargoScu": 46,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Light Freight / Medium Fighter"
+    },
+    {
+      "name": "Drake Cutlass Blue",
+      "cargoScu": 12,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Interdiction"
+    },
+    {
+      "name": "Drake Cutlass Red",
+      "cargoScu": 12,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Medical"
+    },
+    {
+      "name": "Drake Cutter",
+      "cargoScu": 4,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Starter / Pathfinder"
+    },
+    {
+      "name": "Drake Cutter Rambler",
+      "cargoScu": 2,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Expedition"
+    },
+    {
+      "name": "Drake Cutter Scout",
+      "cargoScu": 2,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Pathfinder"
+    },
+    {
+      "name": "Drake Golem OX",
+      "cargoScu": 64,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Drake Ironclad",
+      "cargoScu": 2200,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Heavy Freight"
+    },
+    {
+      "name": "Drake Ironclad Assault",
+      "cargoScu": 1440,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Heavy Dropship"
+    },
+    {
+      "name": "Drake Ironclad Assault Wikelo War Special",
+      "cargoScu": 1440,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Heavy Dropship"
+    },
+    {
+      "name": "Drake Ironclad Wikelo Work Special",
+      "cargoScu": 2200,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Heavy Freight"
+    },
+    {
+      "name": "Drake Vulture",
+      "cargoScu": 12,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Light Salvage"
+    },
+    {
+      "name": "Drake Vulture Teach's Special",
+      "cargoScu": 12,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Light Salvage"
+    },
+    {
+      "name": "Gatac Railen",
+      "cargoScu": 640,
+      "manufacturer": "Gatac Manufacture",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "Gatac Tyilui",
+      "cargoScu": 96,
+      "manufacturer": "Gatac Manufacture",
+      "role": "Snub Carrier"
+    },
+    {
+      "name": "Grey's Shiv",
+      "cargoScu": 32,
+      "manufacturer": "Grey's Market",
+      "role": "Heavy Fighter"
+    },
+    {
+      "name": "KRF Inmate Transport",
+      "cargoScu": 576,
+      "manufacturer": "Drake Interplanetary",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "MISC Freelancer",
+      "cargoScu": 66,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Light Freight"
+    },
+    {
+      "name": "MISC Freelancer DUR",
+      "cargoScu": 36,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Expedition"
+    },
+    {
+      "name": "MISC Freelancer MAX",
+      "cargoScu": 120,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "MISC Freelancer MIS",
+      "cargoScu": 36,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Gunship"
+    },
+    {
+      "name": "MISC Hull A",
+      "cargoScu": 64,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Light Freight"
+    },
+    {
+      "name": "MISC Hull B",
+      "cargoScu": 512,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "MISC Hull C",
+      "cargoScu": 4608,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Heavy Freight"
+    },
+    {
+      "name": "MISC Reliant Kore",
+      "cargoScu": 6,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Starter / Light Freight"
+    },
+    {
+      "name": "MISC Reliant Tana",
+      "cargoScu": 1,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Light Fighter"
+    },
+    {
+      "name": "MISC Starfarer",
+      "cargoScu": 291,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Heavy Refueling"
+    },
+    {
+      "name": "MISC Starfarer Gemini",
+      "cargoScu": 291,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Heavy Refueling"
+    },
+    {
+      "name": "MISC Starfarer Teach's Special",
+      "cargoScu": 291,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Heavy Refueling"
+    },
+    {
+      "name": "MISC Starlancer MAX",
+      "cargoScu": 96,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "MISC Starlancer MAX Wikelo Work Special",
+      "cargoScu": 96,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "MISC Starlancer TAC",
+      "cargoScu": 96,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Gunship"
+    },
+    {
+      "name": "MISC Starlancer TAC Wikelo War Special",
+      "cargoScu": 96,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Gunship"
+    },
+    {
+      "name": "Origin 100i",
+      "cargoScu": 2,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Starter / Pathfinder"
+    },
+    {
+      "name": "Origin 125a",
+      "cargoScu": 2,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Light Fighter"
+    },
+    {
+      "name": "Origin 300i",
+      "cargoScu": 8,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Luxury Touring"
+    },
+    {
+      "name": "Origin 315p",
+      "cargoScu": 12,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Pathfinder"
+    },
+    {
+      "name": "Origin 325a",
+      "cargoScu": 4,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Interceptor"
+    },
+    {
+      "name": "Origin 350r",
+      "cargoScu": 4,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Racing"
+    },
+    {
+      "name": "Origin 600i",
+      "cargoScu": 44,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Expedition"
+    },
+    {
+      "name": "Origin 600i Executive Edition",
+      "cargoScu": 44,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Expedition"
+    },
+    {
+      "name": "Origin 600i Touring",
+      "cargoScu": 20,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Luxury Touring"
+    },
+    {
+      "name": "Origin 890 Jump",
+      "cargoScu": 100,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Luxury Touring"
+    },
+    {
+      "name": "Pride of Arliss",
+      "cargoScu": 420,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Heavy Salvage"
+    },
+    {
+      "name": "RSI Apollo Medivac",
+      "cargoScu": 32,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medical"
+    },
+    {
+      "name": "RSI Apollo Triage",
+      "cargoScu": 32,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medical"
+    },
+    {
+      "name": "RSI Apollo Triage Wikelo Sneak Special",
+      "cargoScu": 32,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medical"
+    },
+    {
+      "name": "RSI Constellation Mk IV Taurus",
+      "cargoScu": 6,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "RSI Constellation Mk IV Taurus Wikelo War Special",
+      "cargoScu": 6,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "RSI Galaxy",
+      "cargoScu": 64,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Modular"
+    },
+    {
+      "name": "RSI Hermes",
+      "cargoScu": 288,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "RSI Polaris",
+      "cargoScu": 576,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Corvette"
+    },
+    {
+      "name": "RSI Polaris Wikelo Special",
+      "cargoScu": 576,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Corvette"
+    },
+    {
+      "name": "RSI Zeus Mk II CL",
+      "cargoScu": 128,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "RSI Zeus Mk II CL Wikelo Work Special",
+      "cargoScu": 128,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medium Freight"
+    },
+    {
+      "name": "RSI Zeus Mk II ES",
+      "cargoScu": 32,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Expedition"
+    },
+    {
+      "name": "RSI Zeus Mk II ES Wikelo Work Special",
+      "cargoScu": 32,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Expedition"
+    }
+  ]
+}
