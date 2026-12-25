@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useLocale } from "@/components/locale-provider";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { displayTitle } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
@@ -38,6 +39,7 @@ export function OverlayHud({
   owned?: OwnedBlueprint[];
   details?: Record<string, MissionDetail[]>;
 }) {
+  const { t } = useLocale();
   const saved = useSyncExternalStore(subscribe, readSaved, () => EMPTY);
   const savedContracts = contracts ?? saved.contracts;
   const savedOwned = owned ?? saved.owned;
@@ -94,16 +96,16 @@ export function OverlayHud({
       className="min-h-dvh bg-[#070b10] p-3 text-[#e7eef3]"
       style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
     >
-      <p className="font-mono text-[10px] tracking-[0.22em] text-cyan-200/70 uppercase">While flying</p>
-      <h1 className="text-lg font-semibold">Lodestar overlay</h1>
+      <p className="font-mono text-[10px] tracking-[0.22em] text-cyan-200/70 uppercase">{t("whileFlying")}</p>
+      <h1 className="text-lg font-semibold">{t("overlayTitle")}</h1>
       <p className="mt-1 text-xs leading-5 text-cyan-50/60">
-        Keep this window above the game in borderless mode. Exclusive fullscreen hides every overlay. This window does not attach to the game. RSI has not approved overlays.
+        {t("overlayHelp")}
       </p>
 
       <section className="mt-3 rounded-xl border border-cyan-200/20 p-3">
-        <h2 className="text-sm font-medium">Accepted contracts</h2>
+        <h2 className="text-sm font-medium">{t("acceptedContracts")}</h2>
         {active.length === 0 ? (
-          <p className="mt-2 text-sm text-cyan-50/65">No contract is pinned yet.</p>
+          <p className="mt-2 text-sm text-cyan-50/65">{t("noContractYet")}</p>
         ) : (
           <ul className="mt-2 space-y-3">
             {active.map((contract) => {
@@ -117,13 +119,13 @@ export function OverlayHud({
                   <p className="text-sm font-medium">{displayTitle(contract.title)}</p>
                   {odds ? (
                     <p className="text-xs text-cyan-50/70">
-                      {odds.missingCount} still needed · any new blueprint {formatChance(odds.anyNewChance)}
+                      {t("stillNeeded", { count: odds.missingCount, chance: formatChance(odds.anyNewChance) })}
                     </p>
                   ) : (
                     <p className="text-xs text-cyan-50/55">
                       {matches.length > 1
-                        ? "Several contracts share this title. Pick one in the main window."
-                        : "Looking up drop odds…"}
+                        ? t("pickInMain")
+                        : t("lookingOdds")}
                     </p>
                   )}
                   {odds?.pools[0]?.items
@@ -142,7 +144,7 @@ export function OverlayHud({
       </section>
 
       <section className="mt-3 rounded-xl border border-cyan-200/20 p-3">
-        <h2 className="mb-2 text-sm font-medium">Ship telemetry</h2>
+        <h2 className="mb-2 text-sm font-medium">{t("shipTelemetry")}</h2>
         <TelemetryReadout snapshot={telemetry} />
       </section>
     </div>

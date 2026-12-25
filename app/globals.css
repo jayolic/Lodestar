@@ -133,3 +133,140 @@
     background: transparent !important;
   }
 }
+
+html {
+  font-family: var(--font-sans), "WenQuanYi Micro Hei", "Noto Sans", "Segoe UI", sans-serif;
+}
+
+.lodestar-shell {
+  overflow-wrap: anywhere;
+}
+
+.lodestar-shell button,
+.lodestar-shell [data-slot="button"] {
+  white-space: normal;
+  height: auto;
+  min-height: 1.75rem;
+}
+
+/* UI color presets recolor the cyan chrome. */
+html[data-ui-color="amber"] {
+  --primary: #f0c36a;
+  --ring: #f0c36a;
+}
+html[data-ui-color="amber"] .bg-cyan-200 { background-color: rgb(245 196 92); }
+html[data-ui-color="amber"] .bg-cyan-200\/10 { background-color: rgb(245 196 92 / 10%); }
+html[data-ui-color="amber"] .bg-cyan-200\/15 { background-color: rgb(245 196 92 / 15%); }
+html[data-ui-color="amber"] .bg-cyan-200\/\[0\.04\] { background-color: rgb(245 196 92 / 0.04); }
+html[data-ui-color="amber"] .border-cyan-100 { border-color: rgb(253 230 168); }
+html[data-ui-color="amber"] .border-cyan-100\/10 { border-color: rgb(253 230 168 / 10%); }
+html[data-ui-color="amber"] .border-cyan-100\/15 { border-color: rgb(253 230 168 / 15%); }
+html[data-ui-color="amber"] .border-cyan-100\/20 { border-color: rgb(253 230 168 / 20%); }
+html[data-ui-color="amber"] .border-cyan-200 { border-color: rgb(245 196 92); }
+html[data-ui-color="amber"] .border-cyan-200\/10 { border-color: rgb(245 196 92 / 10%); }
+html[data-ui-color="amber"] .border-cyan-200\/15 { border-color: rgb(245 196 92 / 15%); }
+html[data-ui-color="amber"] .border-cyan-200\/20 { border-color: rgb(245 196 92 / 20%); }
+html[data-ui-color="amber"] .border-cyan-200\/25 { border-color: rgb(245 196 92 / 25%); }
+html[data-ui-color="amber"] .border-cyan-200\/50 { border-color: rgb(245 196 92 / 50%); }
+html[data-ui-color="amber"] .hover\:bg-cyan-200\/10:hover { background-color: rgb(245 196 92 / 10%); }
+html[data-ui-color="amber"] .text-cyan-100 { color: rgb(253 230 168); }
+html[data-ui-color="amber"] .text-cyan-100\/45 { color: rgb(253 230 168 / 45%); }
+html[data-ui-color="amber"] .text-cyan-100\/50 { color: rgb(253 230 168 / 50%); }
+html[data-ui-color="amber"] .text-cyan-100\/60 { color: rgb(253 230 168 / 60%); }
+html[data-ui-color="amber"] .text-cyan-100\/70 { color: rgb(253 230 168 / 70%); }
+html[data-ui-color="amber"] .text-cyan-100\/80 { color: rgb(253 230 168 / 80%); }
+html[data-ui-color="amber"] .text-cyan-200 { color: rgb(245 196 92); }
+html[data-ui-color="amber"] .text-cyan-200\/55 { color: rgb(245 196 92 / 55%); }
+html[data-ui-color="amber"] .text-cyan-200\/60 { color: rgb(245 196 92 / 60%); }
+html[data-ui-color="amber"] .text-cyan-200\/70 { color: rgb(245 196 92 / 70%); }
+html[data-ui-color="amber"] .text-cyan-50 { color: rgb(255 244 214); }
+html[data-ui-color="amber"] .text-cyan-50\/40 { color: rgb(255 244 214 / 40%); }
+html[data-ui-color="amber"] .text-cyan-50\/45 { color: rgb(255 244 214 / 45%); }
+html[data-ui-color="amber"] .text-cyan-50\/50 { color: rgb(255 244 214 / 50%); }
+html[data-ui-color="amber"] .text-cyan-50\/55 { color: rgb(255 244 214 / 55%); }
+html[data-ui-color="amber"] .text-cyan-50\/60 { color: rgb(255 244 214 / 60%); }
+html[data-ui-color="amber"] .text-cyan-50\/65 { color: rgb(255 244 214 / 65%); }
+html[data-ui-color="amber"] .text-cyan-50\/70 { color: rgb(255 244 214 / 70%); }
+html[data-ui-color="amber"] .text-cyan-50\/75 { color: rgb(255 244 214 / 75%); }
+html[data-ui-color="amber"] .text-cyan-50\/80 { color: rgb(255 244 214 / 80%); }
+html[data-ui-color="amber"] .text-cyan-50\/85 { color: rgb(255 244 214 / 85%); }
+html[data-ui-color="green"] {
+  --primary: #7dcea0;
+  --ring: #7dcea0;
+}
+html[data-ui-color="green"] .bg-cyan-200 { background-color: rgb(110 210 150); }
+html[data-ui-color="green"] .bg-cyan-200\/10 { background-color: rgb(110 210 150 / 10%); }
+html[data-ui-color="green"] .bg-cyan-200\/15 { background-color: rgb(110 210 150 / 15%); }
+html[data-ui-color="green"] .bg-cyan-200\/\[0\.04\] { background-color: rgb(110 210 150 / 0.04); }
+html[data-ui-color="green"] .border-cyan-100 { border-color: rgb(187 247 208); }
+html[data-ui-color="green"] .border-cyan-100\/10 { border-color: rgb(187 247 208 / 10%); }
+html[data-ui-color="green"] .border-cyan-100\/15 { border-color: rgb(187 247 208 / 15%); }
+html[data-ui-color="green"] .border-cyan-100\/20 { border-color: rgb(187 247 208 / 20%); }
+html[data-ui-color="green"] .border-cyan-200 { border-color: rgb(110 210 150); }
+html[data-ui-color="green"] .border-cyan-200\/10 { border-color: rgb(110 210 150 / 10%); }
+html[data-ui-color="green"] .border-cyan-200\/15 { border-color: rgb(110 210 150 / 15%); }
+html[data-ui-color="green"] .border-cyan-200\/20 { border-color: rgb(110 210 150 / 20%); }
+html[data-ui-color="green"] .border-cyan-200\/25 { border-color: rgb(110 210 150 / 25%); }
+html[data-ui-color="green"] .border-cyan-200\/50 { border-color: rgb(110 210 150 / 50%); }
+html[data-ui-color="green"] .hover\:bg-cyan-200\/10:hover { background-color: rgb(110 210 150 / 10%); }
+html[data-ui-color="green"] .text-cyan-100 { color: rgb(187 247 208); }
+html[data-ui-color="green"] .text-cyan-100\/45 { color: rgb(187 247 208 / 45%); }
+html[data-ui-color="green"] .text-cyan-100\/50 { color: rgb(187 247 208 / 50%); }
+html[data-ui-color="green"] .text-cyan-100\/60 { color: rgb(187 247 208 / 60%); }
+html[data-ui-color="green"] .text-cyan-100\/70 { color: rgb(187 247 208 / 70%); }
+html[data-ui-color="green"] .text-cyan-100\/80 { color: rgb(187 247 208 / 80%); }
+html[data-ui-color="green"] .text-cyan-200 { color: rgb(110 210 150); }
+html[data-ui-color="green"] .text-cyan-200\/55 { color: rgb(110 210 150 / 55%); }
+html[data-ui-color="green"] .text-cyan-200\/60 { color: rgb(110 210 150 / 60%); }
+html[data-ui-color="green"] .text-cyan-200\/70 { color: rgb(110 210 150 / 70%); }
+html[data-ui-color="green"] .text-cyan-50 { color: rgb(220 252 231); }
+html[data-ui-color="green"] .text-cyan-50\/40 { color: rgb(220 252 231 / 40%); }
+html[data-ui-color="green"] .text-cyan-50\/45 { color: rgb(220 252 231 / 45%); }
+html[data-ui-color="green"] .text-cyan-50\/50 { color: rgb(220 252 231 / 50%); }
+html[data-ui-color="green"] .text-cyan-50\/55 { color: rgb(220 252 231 / 55%); }
+html[data-ui-color="green"] .text-cyan-50\/60 { color: rgb(220 252 231 / 60%); }
+html[data-ui-color="green"] .text-cyan-50\/65 { color: rgb(220 252 231 / 65%); }
+html[data-ui-color="green"] .text-cyan-50\/70 { color: rgb(220 252 231 / 70%); }
+html[data-ui-color="green"] .text-cyan-50\/75 { color: rgb(220 252 231 / 75%); }
+html[data-ui-color="green"] .text-cyan-50\/80 { color: rgb(220 252 231 / 80%); }
+html[data-ui-color="green"] .text-cyan-50\/85 { color: rgb(220 252 231 / 85%); }
+html[data-ui-color="violet"] {
+  --primary: #c4b5fd;
+  --ring: #c4b5fd;
+}
+html[data-ui-color="violet"] .bg-cyan-200 { background-color: rgb(196 181 253); }
+html[data-ui-color="violet"] .bg-cyan-200\/10 { background-color: rgb(196 181 253 / 10%); }
+html[data-ui-color="violet"] .bg-cyan-200\/15 { background-color: rgb(196 181 253 / 15%); }
+html[data-ui-color="violet"] .bg-cyan-200\/\[0\.04\] { background-color: rgb(196 181 253 / 0.04); }
+html[data-ui-color="violet"] .border-cyan-100 { border-color: rgb(221 214 254); }
+html[data-ui-color="violet"] .border-cyan-100\/10 { border-color: rgb(221 214 254 / 10%); }
+html[data-ui-color="violet"] .border-cyan-100\/15 { border-color: rgb(221 214 254 / 15%); }
+html[data-ui-color="violet"] .border-cyan-100\/20 { border-color: rgb(221 214 254 / 20%); }
+html[data-ui-color="violet"] .border-cyan-200 { border-color: rgb(196 181 253); }
+html[data-ui-color="violet"] .border-cyan-200\/10 { border-color: rgb(196 181 253 / 10%); }
+html[data-ui-color="violet"] .border-cyan-200\/15 { border-color: rgb(196 181 253 / 15%); }
+html[data-ui-color="violet"] .border-cyan-200\/20 { border-color: rgb(196 181 253 / 20%); }
+html[data-ui-color="violet"] .border-cyan-200\/25 { border-color: rgb(196 181 253 / 25%); }
+html[data-ui-color="violet"] .border-cyan-200\/50 { border-color: rgb(196 181 253 / 50%); }
+html[data-ui-color="violet"] .hover\:bg-cyan-200\/10:hover { background-color: rgb(196 181 253 / 10%); }
+html[data-ui-color="violet"] .text-cyan-100 { color: rgb(221 214 254); }
+html[data-ui-color="violet"] .text-cyan-100\/45 { color: rgb(221 214 254 / 45%); }
+html[data-ui-color="violet"] .text-cyan-100\/50 { color: rgb(221 214 254 / 50%); }
+html[data-ui-color="violet"] .text-cyan-100\/60 { color: rgb(221 214 254 / 60%); }
+html[data-ui-color="violet"] .text-cyan-100\/70 { color: rgb(221 214 254 / 70%); }
+html[data-ui-color="violet"] .text-cyan-100\/80 { color: rgb(221 214 254 / 80%); }
+html[data-ui-color="violet"] .text-cyan-200 { color: rgb(196 181 253); }
+html[data-ui-color="violet"] .text-cyan-200\/55 { color: rgb(196 181 253 / 55%); }
+html[data-ui-color="violet"] .text-cyan-200\/60 { color: rgb(196 181 253 / 60%); }
+html[data-ui-color="violet"] .text-cyan-200\/70 { color: rgb(196 181 253 / 70%); }
+html[data-ui-color="violet"] .text-cyan-50 { color: rgb(237 233 254); }
+html[data-ui-color="violet"] .text-cyan-50\/40 { color: rgb(237 233 254 / 40%); }
+html[data-ui-color="violet"] .text-cyan-50\/45 { color: rgb(237 233 254 / 45%); }
+html[data-ui-color="violet"] .text-cyan-50\/50 { color: rgb(237 233 254 / 50%); }
+html[data-ui-color="violet"] .text-cyan-50\/55 { color: rgb(237 233 254 / 55%); }
+html[data-ui-color="violet"] .text-cyan-50\/60 { color: rgb(237 233 254 / 60%); }
+html[data-ui-color="violet"] .text-cyan-50\/65 { color: rgb(237 233 254 / 65%); }
+html[data-ui-color="violet"] .text-cyan-50\/70 { color: rgb(237 233 254 / 70%); }
+html[data-ui-color="violet"] .text-cyan-50\/75 { color: rgb(237 233 254 / 75%); }
+html[data-ui-color="violet"] .text-cyan-50\/80 { color: rgb(237 233 254 / 80%); }
+html[data-ui-color="violet"] .text-cyan-50\/85 { color: rgb(237 233 254 / 85%); }

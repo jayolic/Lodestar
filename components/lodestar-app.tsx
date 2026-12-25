@@ -5,13 +5,13 @@ import { createPortal } from "react-dom";
 import {
   Coins,
   Crosshair,
-  FolderOpen,
   Map as MapIcon,
   Orbit,
   PictureInPicture2,
   Radio,
   ScrollText,
   Search,
+  Settings,
   Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LodestarMark } from "@/components/lodestar-mark";
+import { useLocale } from "@/components/locale-provider";
+import { SettingsPanel } from "@/components/settings-panel";
 import { OverlayHud } from "@/components/overlay-hud";
 import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
@@ -33,9 +35,16 @@ import { resolvePlayerBody } from "@/lib/locate";
 import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
+import {
+  DEFAULT_SETTINGS,
+  applySettings,
+  loadSettings,
+  saveSettings,
+  type AppSettings,
+} from "@/lib/settings";
 import { loadState, ownedKeys, saveState, upsertOwned } from "@/lib/storage";
 import { toolSearchUrl } from "@/lib/tools";
-import type { TelemetrySnapshot } from "@/lib/telemetry-types";
+import { emptyTelemetry, type TelemetrySnapshot } from "@/lib/telemetry-types";
 import type {
   AcceptedContract,
   BlueprintDetail,
@@ -53,7 +62,7 @@ import type {
   SystemMap,
 } from "@/lib/types";
 
-type Panel = "contracts" | "blueprints" | "trade" | "tools" | "log" | "ship";
+type Panel = "contracts" | "blueprints" | "trade" | "tools" | "ship" | "settings";
 type MapMode = "galaxy" | StarSystemId;
 
 const SYSTEMS: { id: MapMode; label: string }[] = [
@@ -64,6 +73,7 @@ const SYSTEMS: { id: MapMode; label: string }[] = [
 ];
 
 export function LodestarApp() {
+  const { t } = useLocale();
   const [version, setVersion] = useState<GameVersion | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<MapMode>("stanton");
@@ -102,11 +112,13 @@ export function LodestarApp() {
   const [details, setDetails] = useState<Record<string, MissionDetail[]>>({});
   const [matchErrors, setMatchErrors] = useState<Record<string, string>>({});
 
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [logStatus, setLogStatus] = useState<LogStatus>({
     mode: "idle",
     label: "Looking for Game.log",
     detail: "Lodestar reads Game.log automatically when Star Citizen has written it.",
   });
+  const readGameLog = useRef(true);
   const [compact, setCompact] = useState(false);
   const [mobilePane, setMobilePane] = useState<"map" | "tools">("tools");
   const [telemetryOn, setTelemetryOn] = useState(false);
@@ -126,8 +138,16 @@ export function LodestarApp() {
     setOwned(saved.owned);
     setContracts(saved.contracts);
     setShowUnreleased(saved.showUnreleased);
+    const stored = loadSettings();
+    setSettings(stored);
+    readGameLog.current = stored.readGameLog;
+    applySettings(stored);
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    readGameLog.current = settings.readGameLog;
+  }, [settings.readGameLog]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -320,12 +340,15 @@ export function LodestarApp() {
     if (!desktop) return;
     let cancelled = false;
     const stop = desktop.onLogChunk((chunk) => {
-      if (chunk.reset) return;
+      if (!readGameLog.current || chunk.reset) return;
       const events = parseGameLog(chunk.text);
       if (events.length > 0) applyEvents(events, "log");
     });
+    if (!readGameLog.current) {
+      void desktop.stopWatch();
+    }
     void desktop.getLogSnapshot().then((snapshot) => {
-      if (cancelled || !snapshot) return;
+      if (cancelled || !snapshot || !readGameLog.current) return;
       const events = parseGameLog(snapshot.text);
       if (events.length > 0) applyEvents(events, "log");
       setLogStatus({
@@ -336,7 +359,7 @@ export function LodestarApp() {
     });
     const statusTimer = window.setInterval(() => {
       void desktop.getWatchStatus().then((status) => {
-        if (cancelled) return;
+        if (cancelled || !readGameLog.current) return;
         if (status) {
           setLogStatus({
             mode: "watching",
@@ -374,6 +397,7 @@ export function LodestarApp() {
   );
 
   function applyEvents(events: LogEvent[], source: AcceptedContract["source"]) {
+    if (source === "log" && !readGameLog.current) return;
     setContracts((current) => {
       let next = [...current];
       for (const event of events) {
@@ -434,6 +458,7 @@ export function LodestarApp() {
   }
 
   async function watchLiveFolder() {
+    if (!readGameLog.current) return;
     if (window.lodestar) {
       const result = await window.lodestar.watchLog();
       if (!result) return;
@@ -479,6 +504,7 @@ export function LodestarApp() {
   }
 
   async function pollLog() {
+    if (!readGameLog.current) return;
     const handle = fileHandle.current;
     if (!handle) return;
     const file = await handle.getFile();
@@ -566,28 +592,7 @@ export function LodestarApp() {
         if (!cancelled) setTelemetry(payload);
       } catch {
         if (!cancelled) {
-          setTelemetry({
-            connected: false,
-            localOnly: true,
-            error: "Could not reach the telemetry reader.",
-            updatedAt: null,
-            gameState: null,
-            player: null,
-            location: null,
-            jurisdiction: null,
-            crimeStat: null,
-            health: null,
-            oxygen: null,
-            trackedContract: null,
-            trackedObjective: null,
-            vehicle: null,
-            speed: null,
-            shield: null,
-            hull: null,
-            quantum: null,
-            quantumDestination: null,
-            landed: null,
-          });
+          setTelemetry(emptyTelemetry({ error: "Could not reach the telemetry reader." }));
         }
       }
     }
@@ -609,32 +614,16 @@ export function LodestarApp() {
       });
       const payload = (await response.json()) as TelemetrySnapshot & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? "Could not connect telemetry");
+      window.localStorage.setItem("lodestar.telemetry.passphrase", passphrase);
       setTelemetry(payload);
       setTelemetryOn(true);
     } catch (error) {
       setTelemetryOn(false);
-      setTelemetry({
-        connected: false,
-        localOnly: true,
-        error: error instanceof Error ? error.message : "Could not connect telemetry",
-        updatedAt: null,
-        gameState: null,
-        player: null,
-        location: null,
-        jurisdiction: null,
-        crimeStat: null,
-        health: null,
-        oxygen: null,
-        trackedContract: null,
-        trackedObjective: null,
-        vehicle: null,
-        speed: null,
-        shield: null,
-        hull: null,
-        quantum: null,
-        quantumDestination: null,
-        landed: null,
-      });
+      setTelemetry(
+        emptyTelemetry({
+          error: error instanceof Error ? error.message : "Could not connect telemetry",
+        }),
+      );
     } finally {
       setTelemetryBusy(false);
     }
@@ -642,10 +631,31 @@ export function LodestarApp() {
 
   async function disconnectShip() {
     await fetch("/api/telemetry", { method: "DELETE" });
+    window.localStorage.removeItem("lodestar.telemetry.passphrase");
     setTelemetryOn(false);
     setTelemetry(null);
     setPassphrase("");
   }
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const saved = window.localStorage.getItem("lodestar.telemetry.passphrase") ?? "";
+    if (!saved) return;
+    setPassphrase(saved);
+    void fetch("/api/telemetry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passphrase: saved }),
+    })
+      .then(async (response) => {
+        const payload = (await response.json()) as TelemetrySnapshot;
+        setTelemetry(payload);
+        setTelemetryOn(true);
+      })
+      .catch(() => {
+        setTelemetry(emptyTelemetry({ error: "Could not connect telemetry" }));
+      });
+  }, [hydrated]);
 
   async function openOverlay() {
     if (window.lodestar) {
@@ -714,8 +724,64 @@ export function LodestarApp() {
     else if (sellSystem) setMapMode(sellSystem);
   }, []);
 
+  function changeSettings(next: AppSettings) {
+    const normalized = { ...next };
+    setSettings(normalized);
+    saveSettings(normalized);
+    applySettings(normalized);
+    readGameLog.current = normalized.readGameLog;
+    if (!normalized.readGameLog) {
+      if (window.lodestar) void window.lodestar.stopWatch();
+      if (watchTimer.current) window.clearInterval(watchTimer.current);
+      watchTimer.current = null;
+      fileHandle.current = null;
+      setLogStatus({
+        mode: "idle",
+        label: t("logOff"),
+        detail: t("logOffDetail"),
+      });
+      return;
+    }
+    if (settings.readGameLog) return;
+    if (window.lodestar?.resumeWatch) {
+      void window.lodestar.resumeWatch().then((result) => {
+        setLogStatus(
+          result
+            ? { mode: "watching", label: t("readingLog"), detail: result.path }
+            : { mode: "idle", label: t("lookingForLog"), detail: t("lookingForLogDetail") },
+        );
+      });
+      return;
+    }
+    setLogStatus({
+      mode: "idle",
+      label: t("lookingForLog"),
+      detail: t("lookingForLogDetail"),
+    });
+  }
+
+  const visibleLogStatus: LogStatus = settings.readGameLog
+    ? {
+        ...logStatus,
+        label:
+          logStatus.mode === "watching"
+            ? t("readingLog")
+            : logStatus.mode === "sample"
+              ? t("sampleSession")
+              : logStatus.label === "Looking for Game.log" || logStatus.mode === "idle"
+                ? logStatus.mode === "idle"
+                  ? t("lookingForLog")
+                  : logStatus.label
+                : logStatus.label,
+        detail:
+          logStatus.mode === "idle" && (logStatus.detail?.includes("Game.log") ?? false)
+            ? t("lookingForLogDetail")
+            : logStatus.detail,
+      }
+    : { mode: "idle", label: t("logOff"), detail: t("logOffDetail") };
+
   return (
-    <div className="flex h-dvh max-w-full flex-col overflow-x-hidden bg-[#070b10] text-[#e7eef3]">
+    <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-x-hidden bg-[#070b10] text-[#e7eef3]">
       <header className="flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-2 md:px-4">
         <div className="mr-auto flex items-center gap-2.5">
           <LodestarMark className="size-9" />
@@ -730,30 +796,37 @@ export function LodestarApp() {
             ref={searchRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search contracts, blueprints, places"
+            placeholder={t("searchPlaceholder")}
             className="border-cyan-200/20 bg-white/5 pl-8 text-sm"
-            aria-label="Search"
+            aria-label={t("search")}
           />
         </div>
         <div className="flex items-center gap-2 text-xs text-cyan-50/70">
           <span className="rounded-full border border-cyan-200/20 px-2 py-1 font-mono">
-            {version ? version.code : bootError ? "Data offline" : "Loading patch"}
+            {version ? version.code : bootError ? t("dataOffline") : t("loadingPatch")}
           </span>
           <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 sm:inline">
-            {owned.length} owned
+            {t("ownedCount", { count: owned.length })}
+          </span>
+          <span className="hidden max-w-[16rem] truncate rounded-full border border-cyan-200/20 px-2 py-1 md:inline" title={visibleLogStatus.detail ?? undefined}>
+            {visibleLogStatus.label}
           </span>
           {playerFix ? (
             <span className="hidden rounded-full border border-amber-200/30 px-2 py-1 text-amber-100 md:inline">
-              You · {playerFix.label}
+              {t("youAt", { place: playerFix.label })}
             </span>
           ) : null}
           <Button size="sm" variant="outline" onClick={() => void openOverlay()}>
             <PictureInPicture2 />
-            Overlay
+            {t("overlay")}
           </Button>
-          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">F6 overlay · F7 main</span>
+          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">{t("overlayHint")}</span>
           <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
-            {compact ? "Full deck" : "Compact"}
+            {compact ? t("fullDeck") : t("compact")}
+          </Button>
+          <Button size="sm" variant={panel === "settings" ? "default" : "outline"} onClick={() => { setPanel("settings"); setMobilePane("tools"); }}>
+            <Settings />
+            {t("settings")}
           </Button>
           {mapOpen ? null : (
             <Button
@@ -764,7 +837,7 @@ export function LodestarApp() {
               }}
             >
               <MapIcon />
-              Show map
+              {t("showMap")}
             </Button>
           )}
         </div>
@@ -772,17 +845,17 @@ export function LodestarApp() {
 
       {bootError ? (
         <div className="border-b border-amber-300/30 bg-amber-300/10 px-4 py-2 text-sm text-amber-100">
-          5.0 data is unavailable: {bootError}.
+          {t("dataUnavailable", { error: bootError })}
         </div>
       ) : null}
 
       {mapOpen ? (
         <div className="flex gap-2 border-b border-cyan-200/10 px-3 py-2 md:hidden">
           <Button size="sm" variant={mobilePane === "map" ? "default" : "outline"} onClick={() => setMobilePane("map")}>
-            <MapIcon /> Map
+            <MapIcon /> {t("map")}
           </Button>
           <Button size="sm" variant={mobilePane === "tools" ? "default" : "outline"} onClick={() => setMobilePane("tools")}>
-            <ScrollText /> Contracts
+            <ScrollText /> {t("contracts")}
           </Button>
         </div>
       ) : null}
@@ -810,7 +883,7 @@ export function LodestarApp() {
                   setMenuParent(null);
                 }}
               >
-                {system.label}
+                {t(system.id)}
               </Button>
             ))}
           </div>
@@ -824,16 +897,16 @@ export function LodestarApp() {
               }}
             >
               <MapIcon />
-              Hide map
+              {t("hideMap")}
             </Button>
             <label className="flex items-center gap-2 rounded-full border border-cyan-200/15 bg-[#070b10]/80 px-2 py-1 text-[11px]">
               <Switch size="sm" checked={showOutposts} onCheckedChange={setShowOutposts} />
-              Outposts
+              {t("outposts")}
             </label>
           </div>
 
           {mapLoading ? (
-            <div className="flex h-full items-center justify-center text-sm text-cyan-50/60">Plotting the starmap…</div>
+            <div className="flex h-full items-center justify-center text-sm text-cyan-50/60">{t("plotting")}</div>
           ) : mapError ? (
             <div className="flex h-full items-center justify-center px-6 text-center text-sm text-amber-100">{mapError}</div>
           ) : (
@@ -872,7 +945,7 @@ export function LodestarApp() {
             <div className="absolute top-12 left-3 z-10 flex items-center gap-2 rounded-full border border-cyan-200/20 bg-[#070b10]/90 px-3 py-1 text-xs">
               <span>{selectedBody.name}</span>
               <Button size="xs" variant="outline" onClick={() => setMenuBody(selectedBody)}>
-                Locations
+                {t("locations")}
               </Button>
               <Button
                 size="xs"
@@ -882,7 +955,7 @@ export function LodestarApp() {
                   setMenuParent(null);
                 }}
               >
-                Clear
+                {t("clear")}
               </Button>
             </div>
           ) : null}
@@ -939,7 +1012,7 @@ export function LodestarApp() {
                         setMenuParent(null);
                       }}
                     >
-                      Back
+                      {t("back")}
                     </Button>
                   ) : null}
                   <Button
@@ -950,7 +1023,7 @@ export function LodestarApp() {
                       setMenuParent(null);
                     }}
                   >
-                    Close
+                    {t("close")}
                   </Button>
                 </div>
               </div>
@@ -966,7 +1039,7 @@ export function LodestarApp() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Wiki
+                  {t("wiki")}
                 </a>
                 <a
                   className="text-xs text-cyan-100 underline-offset-2 hover:underline"
@@ -1006,7 +1079,7 @@ export function LodestarApp() {
                       });
                   }}
                 >
-                  {location.missionCount} contracts here
+                  {t("contractsHere", { count: location.missionCount })}
                 </Button>
               ) : null}
             </div>
@@ -1021,17 +1094,16 @@ export function LodestarApp() {
           <div className="flex flex-wrap items-center gap-1 border-b border-cyan-200/10 px-3 py-2">
             {(
               [
-                ["contracts", "Contracts", Crosshair],
-                ["blueprints", "Blueprints", Orbit],
-                ["trade", "Trade", Coins],
-                ["tools", "Tools", Wrench],
-                ["log", "Game.log", FolderOpen],
-                ["ship", "Ship", Radio],
+                ["contracts", "contracts", Crosshair],
+                ["blueprints", "blueprints", Orbit],
+                ["trade", "trade", Coins],
+                ["tools", "tools", Wrench],
+                ["ship", "ship", Radio],
               ] as const
             ).map(([id, label, Icon]) => (
               <Button key={id} size="sm" variant={panel === id ? "default" : "ghost"} onClick={() => setPanel(id)}>
                 <Icon />
-                {label}
+                {t(label)}
               </Button>
             ))}
           </div>
@@ -1085,24 +1157,48 @@ export function LodestarApp() {
               />
             ) : null}
 
+            {panel === "settings" ? (
+              <SettingsPanel
+                settings={settings}
+                logStatus={visibleLogStatus}
+                onChange={changeSettings}
+                onWatchFolder={() => void watchLiveFolder()}
+                onOpenLog={() => {
+                  if (window.lodestar) {
+                    void window.lodestar.chooseLog().then((result) => {
+                      if (!result) return;
+                      setLogStatus({
+                        mode: "watching",
+                        label: t("readingLog"),
+                        detail: result.path,
+                      });
+                    });
+                    return;
+                  }
+                  document.getElementById("lodestar-log-file")?.click();
+                }}
+                onLoadSample={() => void ingestText(SAMPLE_GAME_LOG, "sample", t("sampleSession"))}
+              />
+            ) : null}
+
             {panel === "contracts" && !compact ? (
               <section className="mt-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-medium">Blueprint contracts</h2>
+                  <h2 className="text-sm font-medium">{t("blueprintContracts")}</h2>
                   <label className="flex items-center gap-2 text-[11px] text-cyan-50/70">
                     <Switch size="sm" checked={showUnreleased} onCheckedChange={setShowUnreleased} />
-                    Unreleased
+                    {t("unreleased")}
                   </label>
                 </div>
                 <p className="mb-2 text-xs text-cyan-50/55">
                   {missionLoading
-                    ? "Searching…"
-                    : `Showing ${visibleMissions.length} of ${missionTotal} blueprint contracts`}
+                    ? t("searching")
+                    : t("showingContracts", { shown: visibleMissions.length, total: missionTotal })}
                 </p>
                 {missionError ? <p className="text-sm text-amber-100">{missionError}</p> : null}
                 {!missionLoading && !missionError && visibleMissions.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-cyan-200/20 p-3 text-sm text-cyan-50/60">
-                    No blueprint contracts match that search. Try a giver such as Headhunters, or a blueprint name.
+                    {t("noContracts")}
                   </p>
                 ) : null}
                 <ul className="space-y-2">
@@ -1130,13 +1226,13 @@ export function LodestarApp() {
                               pinMission(mission);
                             }}
                           >
-                            Track
+                            {t("track")}
                           </Button>
                         </div>
                         <p className="mt-1 text-xs text-cyan-50/70">
-                          {mission.blueprintCount} blueprints
+                          {t("blueprintCount", { count: mission.blueprintCount })}
                           {mission.standing ? ` · ${mission.standing}` : ""}
-                          {mission.illegal ? " · Illegal" : ""}
+                          {mission.illegal ? ` · ${t("illegal")}` : ""}
                         </p>
                       </div>
                     </li>
@@ -1147,14 +1243,14 @@ export function LodestarApp() {
 
             {panel === "blueprints" ? (
               <section className="mt-4">
-                <h2 className="mb-2 text-sm font-medium">Blueprint catalog</h2>
+                <h2 className="mb-2 text-sm font-medium">{t("blueprintCatalog")}</h2>
                 <p className="mb-2 text-xs text-cyan-50/55">
-                  {blueprintLoading ? "Searching…" : `${blueprints.length} shown · ${blueprintTotal} in the catalog`}
+                  {blueprintLoading ? t("searching") : t("catalogCount", { shown: blueprints.length, total: blueprintTotal })}
                 </p>
                 {blueprintError ? <p className="text-sm text-amber-100">{blueprintError}</p> : null}
                 {!blueprintLoading && !blueprintError && blueprints.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-cyan-200/20 p-3 text-sm text-cyan-50/60">
-                    No blueprints match that name.
+                    {t("noBlueprints")}
                   </p>
                 ) : null}
                 <ul className="space-y-2">
@@ -1169,7 +1265,7 @@ export function LodestarApp() {
                           <button className="min-w-0 flex-1 text-left" onClick={() => void openBlueprintDetail(blueprint.uuid)}>
                             <p className="text-sm">{blueprint.name}</p>
                             <p className="text-xs text-cyan-50/60">
-                              {[blueprint.typeLabel, blueprint.craftTimeLabel, `${blueprint.missionCount} contracts`]
+                              {[blueprint.typeLabel, blueprint.craftTimeLabel, t("contractsCount", { count: blueprint.missionCount })]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </p>
@@ -1182,7 +1278,7 @@ export function LodestarApp() {
                               toggleOwned(blueprint.name);
                             }}
                           >
-                            {isOwned ? "Owned" : "Need"}
+                            {isOwned ? t("owned") : t("need")}
                           </Button>
                         </div>
                       </li>
@@ -1198,12 +1294,15 @@ export function LodestarApp() {
 
             {panel === "ship" ? (
               <section className="mt-4 space-y-3">
-                <h2 className="text-sm font-medium">Ship telemetry</h2>
+                <h2 className="text-sm font-medium">{t("shipTelemetry")}</h2>
                 <p className="text-sm leading-6 text-cyan-50/70">
-                  Optional and read-only. This uses the Telemetry API Roberts Space Industries publishes for companion apps. Lodestar never sends actions to the game, and Game Telemetry Actions should stay off. Turn on Game Telemetry in Options, then Comms, FOIP, VR and Head Tracking, and paste the telemetry passphrase here. Do not paste your RSI account password. This works when Lodestar is running on the same computer as Star Citizen.
+                  {t("shipHelp")}
+                </p>
+                <p className="rounded-lg border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-sm text-amber-100">
+                  {t("passphraseRequired")}
                 </p>
                 <label className="block text-xs text-cyan-50/70">
-                  Telemetry passphrase
+                  {t("passphrase")}
                   <Input
                     type="password"
                     value={passphrase}
@@ -1214,93 +1313,27 @@ export function LodestarApp() {
                 </label>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" disabled={telemetryBusy || passphrase.length === 0} onClick={() => void connectShip()}>
-                    {telemetryBusy ? "Connecting…" : "Connect"}
+                    {telemetryBusy ? t("connecting") : t("connect")}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => void disconnectShip()}>
-                    Disconnect
+                    {t("disconnect")}
                   </Button>
                 </div>
-                <TelemetryReadout snapshot={telemetry} />
+                <TelemetryReadout snapshot={telemetry ?? emptyTelemetry()} />
               </section>
             ) : null}
 
-            {panel === "log" ? (
-              <section className="mt-4 space-y-3">
-                <h2 className="text-sm font-medium">Read your session</h2>
-                <p className="text-sm leading-6 text-cyan-50/70">
-                  Lodestar can read the Game.log Star Citizen already writes. It only reads that file. It does not change game files, and the log stays on your computer. Roberts Space Industries has not approved Game.log readers or overlays, so use this at your own risk.
-                </p>
-                <div className="rounded-lg border border-cyan-200/15 p-3">
-                  <p className="text-sm">{logStatus.label}</p>
-                  {logStatus.detail ? <p className="mt-1 text-xs text-cyan-50/60">{logStatus.detail}</p> : null}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => void watchLiveFolder()}>
-                    Watch LIVE folder
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      if (window.lodestar) {
-                        void window.lodestar.chooseLog().then((result) => {
-                          if (!result) return;
-                          setLogStatus({
-                            mode: "watching",
-                            label: "Watching Game.log",
-                            detail: result.path,
-                          });
-                        });
-                        return;
-                      }
-                      document.getElementById("lodestar-log-file")?.click();
-                    }}
-                  >
-                    Open Game.log
-                  </Button>
-                  <input
-                    id="lodestar-log-file"
-                    type="file"
-                    accept=".log,text/plain"
-                    className="sr-only"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      void file.text().then((text) => ingestText(text, "log", file.name));
-                    }}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      if (window.lodestar) void window.lodestar.stopWatch();
-                      if (watchTimer.current) window.clearInterval(watchTimer.current);
-                      fileHandle.current = null;
-                      setLogStatus({
-                        mode: "idle",
-                        label: "No log linked",
-                        detail: "Lodestar looks for Game.log and reads it automatically.",
-                      });
-                    }}
-                  >
-                    Stop watching
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void ingestText(SAMPLE_GAME_LOG, "sample", "Sample session")}
-                  >
-                    Load sample session
-                  </Button>
-                </div>
-                <p className="text-xs leading-5 text-cyan-50/55">
-                  Lodestar finds Game.log on its own, including installs outside Program Files. Use Watch LIVE folder or Open Game.log only if the file is somewhere else.
-                </p>
-                {logStatus.mode === "sample" ? (
-                  <p className="text-xs text-amber-100">Sample session is pretend log text, matched against the 5.0 contract data.</p>
-                ) : null}
-              </section>
-            ) : null}
+            <input
+              id="lodestar-log-file"
+              type="file"
+              accept=".log,text/plain"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file || !readGameLog.current) return;
+                void file.text().then((text) => ingestText(text, "log", file.name));
+              }}
+            />
 
           </div>
         </aside>
@@ -1312,7 +1345,7 @@ export function LodestarApp() {
           )
         : null}
       <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
-        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions.
+        {t("footer")}
       </p>
     </div>
   );
@@ -1337,15 +1370,16 @@ function AcceptedList({
   onToggleOwned: (name: string) => void;
   onDismiss: (id: string) => void;
 }) {
+  const { t } = useLocale();
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-medium">Accepted contracts</h2>
-        <span className="font-mono text-[10px] tracking-[0.16em] text-cyan-200/60 uppercase">{contracts.length} active</span>
+        <h2 className="text-sm font-medium">{t("acceptedContracts")}</h2>
+        <span className="font-mono text-[10px] tracking-[0.16em] text-cyan-200/60 uppercase">{t("activeCount", { count: contracts.length })}</span>
       </div>
       {contracts.length === 0 ? (
         <p className="rounded-lg border border-dashed border-cyan-200/20 p-3 text-sm text-cyan-50/65">
-          No contract is pinned. Accept one in game with Game.log linked, track one from the list, or load the sample session.
+          {t("noPinned")}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -1360,20 +1394,20 @@ function AcceptedList({
                   <div>
                     <p className="text-sm font-medium">{displayTitle(contract.title)}</p>
                     <p className="text-[11px] text-cyan-50/55">
-                      {contract.source === "sample" ? "Sample session" : contract.source === "log" ? "From Game.log" : "Pinned"}
+                      {contract.source === "sample" ? t("sampleSession") : contract.source === "log" ? t("fromLog") : t("pinned")}
                     </p>
                   </div>
                   <Button size="xs" variant="ghost" onClick={() => onDismiss(contract.id)}>
-                    Dismiss
+                    {t("dismiss")}
                   </Button>
                 </div>
                 {matchErrors[contract.id] ? <p className="mt-2 text-xs text-amber-100">{matchErrors[contract.id]}</p> : null}
                 {!chosen && !matchErrors[contract.id] && matches.length === 0 ? (
-                  <p className="mt-2 text-xs text-cyan-50/60">Matching this contract to its blueprint pool…</p>
+                  <p className="mt-2 text-xs text-cyan-50/60">{t("matchingPool")}</p>
                 ) : null}
                 {!chosen && matches.length > 1 ? (
                   <div className="mt-2 space-y-1">
-                    <p className="text-xs text-cyan-50/70">Several contracts share this title. Pick the one you accepted.</p>
+                    <p className="text-xs text-cyan-50/70">{t("severalTitles")}</p>
                     {matches.map((mission) => (
                       <button
                         key={mission.uuid}
@@ -1406,6 +1440,7 @@ function OddsBlock({
   onToggleOwned: (name: string) => void;
   onOpen: () => void;
 }) {
+  const { t } = useLocale();
   const odds = missionOdds(mission.pools, ownedKeys);
   return (
     <div className="mt-2">
@@ -1413,19 +1448,19 @@ function OddsBlock({
         {[mission.giver, mission.systems.join(", "), mission.missionType].filter(Boolean).join(" · ")}
       </button>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        <Badge variant="secondary">Any new {formatChance(odds.anyNewChance)}</Badge>
-        <Badge variant="outline">{odds.missingCount} still missing</Badge>
-        <Badge variant="outline">Expect {odds.expectedNew.toFixed(2)} new</Badge>
+        <Badge variant="secondary">{t("anyNew", { chance: formatChance(odds.anyNewChance) })}</Badge>
+        <Badge variant="outline">{t("stillMissing", { count: odds.missingCount })}</Badge>
+        <Badge variant="outline">{t("expectNew", { count: odds.expectedNew.toFixed(2) })}</Badge>
       </div>
       <div className="mt-2 space-y-2">
         {odds.pools.every((pool) => pool.items.length === 0) ? (
-          <p className="text-xs text-cyan-50/60">No blueprints are listed for this contract.</p>
+          <p className="text-xs text-cyan-50/60">{t("noBlueprintsForContract")}</p>
         ) : null}
         {odds.pools.map((pool, index) => (
           <div key={pool.poolUuid}>
             <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-100/60 uppercase">
-              Pool {index + 1} · rolls {formatChance(pool.rollChance)}
-              {pool.missingCount > 0 ? ` · ${formatChance(pool.rollChance / pool.missingCount)} each missing` : " · pool complete"}
+              {t("poolRolls", { index: index + 1, chance: formatChance(pool.rollChance) })}
+              {pool.missingCount > 0 ? ` · ${t("eachMissing", { chance: formatChance(pool.rollChance / pool.missingCount) })}` : ` · ${t("poolComplete")}`}
             </p>
             <ul className="mt-1 space-y-0.5">
               {pool.items.map((item) => (
@@ -1433,7 +1468,7 @@ function OddsBlock({
                   <button className={item.owned ? "text-cyan-50/40 line-through" : "text-cyan-50"} onClick={() => onToggleOwned(item.name)}>
                     {item.name}
                   </button>
-                  <span className="font-mono text-cyan-100/80">{item.owned ? "Owned" : formatChance(item.chance)}</span>
+                  <span className="font-mono text-cyan-100/80">{item.owned ? t("owned") : formatChance(item.chance)}</span>
                 </li>
               ))}
             </ul>
@@ -1459,30 +1494,31 @@ function MissionSheet({
   onToggleOwned: (name: string) => void;
   onShowMap: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="mb-4 rounded-xl border border-cyan-200/20 bg-[#0d161d] p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.18em] text-cyan-200/60 uppercase">Contract</p>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-cyan-200/60 uppercase">{t("contract")}</p>
           <h3 className="text-base font-medium">{displayTitle(mission.title)}</h3>
         </div>
         <Button size="xs" variant="ghost" onClick={onClose}>
-          Close
+          {t("close")}
         </Button>
       </div>
       <p className="mt-1 text-xs text-cyan-50/65">
-        {[mission.giver, mission.standing, mission.legality, mission.timeToCompleteMinutes ? `${mission.timeToCompleteMinutes} min` : null]
+        {[mission.giver, mission.standing, mission.legality, mission.timeToCompleteMinutes ? t("minutes", { count: mission.timeToCompleteMinutes }) : null]
           .filter(Boolean)
           .join(" · ")}
       </p>
       {mission.description ? <p className="mt-2 line-clamp-5 text-xs leading-5 text-cyan-50/75">{mission.description}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="xs" onClick={onTrack}>
-          Track odds
+          {t("trackOdds")}
         </Button>
         {mission.locations.length > 0 ? (
           <Button size="xs" variant="outline" onClick={onShowMap}>
-            Show on map
+            {t("showOnMap")}
           </Button>
         ) : null}
       </div>
@@ -1493,7 +1529,7 @@ function MissionSheet({
         <OddsBlock mission={mission} ownedKeys={ownedKeys} onToggleOwned={onToggleOwned} onOpen={() => undefined} />
       </div>
       <p className="mt-2 text-[11px] leading-4 text-cyan-50/50">
-        Odds use the 5.0 pool roll and equal weight among blueprints you do not own. Click a name to mark it owned.
+        {t("oddsHelp")}
       </p>
     </div>
   );
@@ -1508,15 +1544,16 @@ function BlueprintSheet({
   onClose: () => void;
   onOpenMission: (title: string) => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="mb-4 rounded-xl border border-cyan-200/20 bg-[#0d161d] p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.18em] text-cyan-200/60 uppercase">Blueprint</p>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-cyan-200/60 uppercase">{t("blueprint")}</p>
           <h3 className="text-base font-medium">{blueprint.name}</h3>
         </div>
         <Button size="xs" variant="ghost" onClick={onClose}>
-          Close
+          {t("close")}
         </Button>
       </div>
       <p className="mt-1 text-xs text-cyan-50/65">
@@ -1524,7 +1561,7 @@ function BlueprintSheet({
       </p>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
         <a className="text-cyan-100 hover:underline" href={toolSearchUrl("cstone", blueprint.name)} target="_blank" rel="noreferrer">
-          Find in CStone
+          {t("findCstone")}
         </a>
         <a className="text-cyan-100 hover:underline" href={toolSearchUrl("scmdb", blueprint.name)} target="_blank" rel="noreferrer">
           SCMDB
@@ -1543,7 +1580,7 @@ function BlueprintSheet({
       </ul>
       <div className="mt-3 space-y-1">
         {blueprint.missions.length === 0 ? (
-          <p className="text-xs text-cyan-50/60">No contracts are listed for this blueprint.</p>
+          <p className="text-xs text-cyan-50/60">{t("noContractsForBlueprint")}</p>
         ) : (
           blueprint.missions.map((mission) => (
             <button
@@ -1553,7 +1590,7 @@ function BlueprintSheet({
             >
               {displayTitle(mission.title)}
               {mission.debugName ? ` · ${mission.debugName}` : ""}
-              {mission.chance != null ? ` · pool rolls ${formatChance(mission.chance)}` : ""}
+              {mission.chance != null ? ` · ${t("poolRollsShort", { chance: formatChance(mission.chance) })}` : ""}
             </button>
           ))
         )}
@@ -1618,6 +1655,7 @@ declare global {
       watchLog: () => Promise<{ path: string } | null>;
       chooseLog: () => Promise<{ path: string } | null>;
       stopWatch: () => Promise<null>;
+      resumeWatch?: () => Promise<{ path: string } | null>;
       openOverlay: () => Promise<boolean>;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;

@@ -1,14 +1,16 @@
 "use client";
 
+import { useLocale } from "@/components/locale-provider";
 import { bodyImageSrc } from "@/lib/body-images";
+import type { MessageKey } from "@/lib/messages";
 import type { MapPlace } from "@/lib/types";
 
-const GROUPS: { label: string; types: string[] }[] = [
-  { label: "Cities", types: ["LandingZone"] },
-  { label: "Stations", types: ["Manmade", "Jump"] },
-  { label: "Moons", types: ["Moon"] },
-  { label: "Outposts", types: ["Outpost"] },
-  { label: "Other", types: [] },
+const GROUPS: { label: MessageKey; types: string[] }[] = [
+  { label: "cities", types: ["LandingZone"] },
+  { label: "stations", types: ["Manmade", "Jump"] },
+  { label: "moons", types: ["Moon"] },
+  { label: "outposts", types: ["Outpost"] },
+  { label: "other", types: [] },
 ];
 
 export function BodyLocations({
@@ -34,6 +36,7 @@ export function BodyLocations({
   onClose: () => void;
   onBack?: () => void;
 }) {
+  const { t } = useLocale();
   const image = bodyImageSrc(name);
   const grouped = GROUPS.map((group) => ({
     ...group,
@@ -61,23 +64,23 @@ export function BodyLocations({
         <div className="flex shrink-0 gap-1">
           {onBack ? (
             <button type="button" className="rounded-md px-2 py-1 text-xs text-cyan-100/80 hover:bg-white/5" onClick={onBack}>
-              Back
+              {t("back")}
             </button>
           ) : null}
           <button type="button" className="rounded-md px-2 py-1 text-xs text-cyan-100/80 hover:bg-white/5" onClick={onClose}>
-            Close
+            {t("close")}
           </button>
         </div>
       </div>
       {error ? <p className="mt-2 text-xs text-amber-100">{error}</p> : null}
-      {loading ? <p className="mt-2 text-xs text-cyan-50/60">Loading locations…</p> : null}
+      {loading ? <p className="mt-2 text-xs text-cyan-50/60">{t("loadingLocations")}</p> : null}
       {!loading && places.length === 0 ? (
-        <p className="mt-2 text-xs text-cyan-50/60">No locations on this body are listed in the 5.0 catalog.</p>
+        <p className="mt-2 text-xs text-cyan-50/60">{t("noLocations")}</p>
       ) : null}
       {grouped.map((group) => (
         <div key={group.label} className="mt-3">
           <p className="font-mono text-[10px] tracking-[0.16em] text-cyan-200/55 uppercase">
-            {group.label} · {group.items.length}
+            {t(group.label)} · {group.items.length}
           </p>
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
             {group.items.map((place) => (
@@ -95,7 +98,7 @@ export function BodyLocations({
         </div>
       ))}
       <p className="mt-3 text-[10px] leading-4 text-cyan-100/45">
-        Planet images from the Star Citizen Wiki, via api.star-citizen.wiki. Map positions and locations are from the 5.0 game files.
+        {t("locationCredit")}
       </p>
     </div>
   );

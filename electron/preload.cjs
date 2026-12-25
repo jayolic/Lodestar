@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("lodestar", {
   watchLog: () => ipcRenderer.invoke("watch-log"),
   chooseLog: () => ipcRenderer.invoke("choose-log"),
   stopWatch: () => ipcRenderer.invoke("stop-watch"),
+  resumeWatch: () => ipcRenderer.invoke("resume-watch"),
   openOverlay: () => ipcRenderer.invoke("open-overlay"),
   showMain: () => ipcRenderer.invoke("show-main"),
   quitApp: () => ipcRenderer.invoke("quit-app"),

@@ -460,6 +460,10 @@ function registerIpc() {
     stopWatch();
     return null;
   });
+  ipcMain.handle("resume-watch", () => {
+    watchPaused = false;
+    return watchNewestLog();
+  });
   ipcMain.handle("open-overlay", () => {
     openOverlayConsole();
     return Boolean(overlayConsole);

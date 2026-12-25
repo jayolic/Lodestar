@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ExternalLink, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useLocale } from "@/components/locale-provider";
 import { COMMUNITY_TOOLS, type ToolCategory } from "@/lib/tools";
+import type { MessageKey } from "@/lib/messages";
 
 const FAVORITES_KEY = "lodestar.tools.v1";
 const LEGACY_FAVORITES_KEY = "chartroom.tools.v1";
@@ -27,7 +29,16 @@ type TradeLookup = {
   reportedVersion: string | null;
 };
 
+const CATEGORY_KEYS: Record<ToolCategory, MessageKey> = {
+  Ships: "categoryShips",
+  Trade: "categoryTrade",
+  Shopping: "categoryShopping",
+  Missions: "categoryMissions",
+  Reference: "categoryReference",
+};
+
 export function ToolsPanel() {
+  const { t } = useLocale();
   const [filter, setFilter] = useState("");
   const favorites = useSyncExternalStore(subscribeFavorites, readFavorites, emptyFavorites);
   const [tradeQuery, setTradeQuery] = useState("Gold");
@@ -70,22 +81,22 @@ export function ToolsPanel() {
   return (
     <section className="mt-4 space-y-4">
       <div>
-        <h2 className="text-sm font-medium">Community tools</h2>
+        <h2 className="text-sm font-medium">{t("communityTools")}</h2>
         <p className="mt-1 text-xs leading-5 text-cyan-50/60">
-          These open in a new tab. Lodestar does not sign in to them or copy their pages.
+          {t("toolsHelp")}
         </p>
         <Input
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter tools"
+          placeholder={t("filterTools")}
           className="mt-2 border-cyan-200/20 bg-white/5"
-          aria-label="Filter community tools"
+          aria-label={t("filterToolsAria")}
         />
       </div>
 
       {visible.length === 0 ? (
         <p className="rounded-lg border border-dashed border-cyan-200/20 p-3 text-sm text-cyan-50/60">
-          No tool matches that filter.
+          {t("noTool")}
         </p>
       ) : (
         CATEGORIES.map((category) => {
@@ -93,7 +104,7 @@ export function ToolsPanel() {
           if (tools.length === 0) return null;
           return (
             <div key={category}>
-              <p className="mb-1 font-mono text-[10px] tracking-[0.16em] text-cyan-200/60 uppercase">{category}</p>
+              <p className="mb-1 font-mono text-[10px] tracking-[0.16em] text-cyan-200/60 uppercase">{t(CATEGORY_KEYS[category])}</p>
               <ul className="space-y-2">
                 {tools.map((tool) => {
                   const pinned = favorites.includes(tool.id);
@@ -114,7 +125,7 @@ export function ToolsPanel() {
                       <Button
                         size="icon-xs"
                         variant={pinned ? "default" : "ghost"}
-                        aria-label={pinned ? `Unpin ${tool.name}` : `Pin ${tool.name}`}
+                        aria-label={pinned ? t("unpinTool", { name: tool.name }) : t("pinTool", { name: tool.name })}
                         onClick={() => toggleFavorite(tool.id)}
                       >
                         <Star />
@@ -130,25 +141,25 @@ export function ToolsPanel() {
 
       <div className="rounded-xl border border-cyan-200/20 bg-white/[0.03] p-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-medium">UEX prices</h3>
+          <h3 className="text-sm font-medium">{t("uexPrices")}</h3>
           <a href="https://uexcorp.space/" target="_blank" rel="noreferrer" className="text-[11px] text-cyan-100/70 hover:underline">
-            Open UEX
+            {t("openUex")}
           </a>
         </div>
         <p className="mt-1 text-xs text-cyan-50/60">
-          Community-reported buy and sell prices. Check the terminal in game before you commit cargo.
+          {t("uexHelp")}
         </p>
         <Input
           value={tradeQuery}
           onChange={(event) => setTradeQuery(event.target.value)}
-          placeholder="Commodity, such as Gold or Quantainium"
+          placeholder={t("commodityExample")}
           className="mt-2 border-cyan-200/20 bg-white/5"
-          aria-label="Commodity price search"
+          aria-label={t("commoditySearch")}
         />
-        {tradeLoading ? <p className="mt-2 text-xs text-cyan-50/60">Reading UEX prices…</p> : null}
+        {tradeLoading ? <p className="mt-2 text-xs text-cyan-50/60">{t("readingUexPrices")}</p> : null}
         {tradeError ? <p className="mt-2 text-xs text-amber-100">{tradeError}</p> : null}
         {!tradeLoading && !tradeError && tradeQuery.trim() && !lookup ? (
-          <p className="mt-2 text-xs text-cyan-50/60">No UEX commodity matches that name.</p>
+          <p className="mt-2 text-xs text-cyan-50/60">{t("noCommodity")}</p>
         ) : null}
         {matches.length > 1 ? (
           <div className="mt-2 flex flex-wrap gap-1">
@@ -163,11 +174,11 @@ export function ToolsPanel() {
           <div className="mt-3 space-y-3">
             <p className="text-xs text-cyan-50/70">
               {lookup.commodity.name}
-              {lookup.commodity.illegal ? " · Illegal" : ""}
-              {lookup.reportedVersion ? ` · UEX data marked ${lookup.reportedVersion}` : ""}
+              {lookup.commodity.illegal ? ` · ${t("illegal")}` : ""}
+              {lookup.reportedVersion ? ` · ${t("uexMarked", { version: lookup.reportedVersion })}` : ""}
             </p>
-            <QuoteList title="Best places to sell" quotes={lookup.sells} priceKey="priceSell" empty="No sell prices reported." />
-            <QuoteList title="Cheapest places to buy" quotes={lookup.buys} priceKey="priceBuy" empty="No buy prices reported." />
+            <QuoteList title={t("bestSell")} quotes={lookup.sells} priceKey="priceSell" empty={t("noSellPrices")} />
+            <QuoteList title={t("cheapestBuy")} quotes={lookup.buys} priceKey="priceBuy" empty={t("noBuyPrices")} />
           </div>
         ) : null}
       </div>

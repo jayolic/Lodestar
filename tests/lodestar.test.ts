@@ -6,6 +6,9 @@ import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
 import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
+import { missingTranslations, translate } from "../lib/messages";
+import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
+import { emptyTelemetry } from "../lib/telemetry-types";
 import { getCargoShip } from "../lib/ships";
 import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
 import { resolveTradeBody } from "../lib/trade-map";
@@ -179,6 +182,24 @@ test("trade places resolve onto the planet or moon that holds them", () => {
   assert.equal(resolveTradeBody("Area 18", map.bodies, map.places)?.name, "ArcCorp");
   assert.equal(resolveTradeBody("Lorville", map.bodies, map.places)?.name, "Hurston");
   assert.equal(resolveTradeBody("Daymar", map.bodies, map.places)?.name, "Daymar");
+});
+
+test("settings keep text size inside the fit range and default to English", () => {
+  assert.equal(clampTextScale(2), TEXT_SCALE_MAX);
+  assert.equal(clampTextScale(0.2), TEXT_SCALE_MIN);
+  assert.equal(normalizeSettings({ language: "de", textSize: "large", color: "amber" }).language, "de");
+  assert.equal(normalizeSettings({ language: "klingon" as never }).language, "en");
+  assert.equal(translate("en", "settings"), "Settings");
+  assert.equal(translate("de", "hideMap"), "Karte ausblenden");
+  assert.deepEqual(missingTranslations(), []);
+});
+
+test("telemetry snapshot states the official API limits", () => {
+  const snapshot = emptyTelemetry();
+  assert.equal(snapshot.passphraseRequired, true);
+  assert.equal(snapshot.cargoAvailable, false);
+  assert.equal(snapshot.damageEventsAvailable, false);
+  assert.equal(snapshot.powerDistributionAvailable, false);
 });
 
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {

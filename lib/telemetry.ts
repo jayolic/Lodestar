@@ -1,34 +1,23 @@
 import path from "node:path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
-import type { TelemetrySnapshot } from "@/lib/telemetry-types";
+import { emptyTelemetry, type DamageNote, type PowerSystem, type TelemetrySnapshot } from "@/lib/telemetry-types";
 
 export type { TelemetrySnapshot };
 
 type StreamCall = grpc.ClientReadableStream<Record<string, unknown>>;
 
-const EMPTY: TelemetrySnapshot = {
-  connected: false,
-  localOnly: true,
-  error: null,
-  updatedAt: null,
-  gameState: null,
-  player: null,
-  location: null,
-  jurisdiction: null,
-  crimeStat: null,
-  health: null,
-  oxygen: null,
-  trackedContract: null,
-  trackedObjective: null,
-  vehicle: null,
-  speed: null,
-  shield: null,
-  hull: null,
-  quantum: null,
-  quantumDestination: null,
-  landed: null,
-};
+const POWER_IDS = [
+  "powerplants",
+  "engines",
+  "weapons",
+  "coolers",
+  "lifeSupport",
+  "gravityGenerators",
+  "sensors",
+  "shieldGenerators",
+  "shieldEmitters",
+] as const;
 
 const globalStore = globalThis as typeof globalThis & {
   lodestarTelemetry?: {
@@ -36,16 +25,18 @@ const globalStore = globalThis as typeof globalThis & {
     call: StreamCall | null;
     client: grpc.Client | null;
     tracked: { title: string | null; objective: string | null };
+    damage: { hull: number | null; shield: number | null; hit: string | null; notes: DamageNote[] };
   };
 };
 
 function store() {
   if (!globalStore.lodestarTelemetry) {
     globalStore.lodestarTelemetry = {
-      snapshot: { ...EMPTY },
+      snapshot: emptyTelemetry(),
       call: null,
       client: null,
       tracked: { title: null, objective: null },
+      damage: { hull: null, shield: null, hit: null, notes: [] },
     };
   }
   return globalStore.lodestarTelemetry;
@@ -68,7 +59,8 @@ export function disconnectTelemetry() {
   current.call = null;
   current.client = null;
   current.tracked = { title: null, objective: null };
-  current.snapshot = { ...EMPTY };
+  current.damage = { hull: null, shield: null, hit: null, notes: [] };
+  current.snapshot = emptyTelemetry();
 }
 
 export async function connectTelemetry(passphrase: string): Promise<TelemetrySnapshot> {
@@ -112,10 +104,10 @@ export async function connectTelemetry(passphrase: string): Promise<TelemetrySna
   const call = client.TelemetryStream({}, metadata);
   current.client = client;
   current.call = call;
-  current.snapshot = { ...EMPTY, connected: false, error: "Waiting for the game" };
+  current.snapshot = emptyTelemetry({ connected: false, error: "Waiting for the game" });
 
   call.on("data", (frame: Record<string, unknown>) => {
-    current.snapshot = shapeFrame(frame, current.tracked);
+    current.snapshot = shapeFrame(frame, current.tracked, current.damage);
   });
   call.on("error", (error: grpc.ServiceError) => {
     current.snapshot = {
@@ -150,6 +142,7 @@ function firstFrame(call: StreamCall): Promise<void> {
 function shapeFrame(
   frame: Record<string, unknown>,
   tracked: { title: string | null; objective: string | null },
+  damage: { hull: number | null; shield: number | null; hit: string | null; notes: DamageNote[] },
 ): TelemetrySnapshot {
   const game = asRecord(frame.game);
   const actor = asRecord(frame.actor);
@@ -178,32 +171,88 @@ function shapeFrame(
   const jurisdiction = asRecord(location.jurisdiction);
   const health = asRecord(vitals.health);
   const oxygen = asRecord(vitals.oxygen);
+  const annunciators = asRecord(vehicle.annunciators);
+  const powerState = asRecord(vehicle.power);
+  const hull = number(vehicle.health);
+  const shield = number(shields.level);
+  const hitWarning = label(annunciators.hit);
+  const at = new Date().toISOString();
+  noteDrop(damage, "hull", hull, at);
+  noteDrop(damage, "shield", shield, at);
+  if (hitWarning && hitWarning !== damage.hit && hitWarning !== "nominal" && hitWarning !== "off") {
+    damage.notes = [{ at, text: `Hit warning: ${hitWarning}` }, ...damage.notes].slice(0, 8);
+  }
+  damage.hull = hull;
+  damage.shield = shield;
+  damage.hit = hitWarning;
+  const faces = Array.isArray(shields.faces)
+    ? shields.faces.filter((face): face is number => typeof face === "number" && Number.isFinite(face))
+    : [];
 
-  return {
+  return emptyTelemetry({
     connected: true,
     localOnly: true,
     error: null,
-    updatedAt: new Date().toISOString(),
+    updatedAt: at,
     gameState: label(game.state),
     player: text(state.playerName),
-    location: hierarchy
-      .map((entry) => text(asRecord(entry).displayName))
-      .filter((name): name is string => Boolean(name))
-      .join(" · ") || null,
+    location:
+      hierarchy
+        .map((entry) => text(asRecord(entry).displayName))
+        .filter((name): name is string => Boolean(name))
+        .join(" · ") || null,
     jurisdiction: text(jurisdiction.displayName),
     crimeStat: number(state.crimeStat),
     health: ratio(health),
     oxygen: ratio(oxygen),
     trackedContract: tracked.title,
     trackedObjective: tracked.objective,
-    vehicle: text(vehicle.name),
+    vehicle: text(vehicle.name) ?? text(vehicle.className),
+    vehicleClass: text(vehicle.className),
+    vehicleManufacturer: text(vehicle.manufacturer),
+    vehicleType: label(vehicle.type),
     speed: number(instruments.speed),
-    shield: number(shields.level),
-    hull: number(vehicle.health),
+    shield,
+    shieldFaces: faces,
+    hull,
+    hitWarning,
+    damageNotes: damage.notes,
     quantum: label(quantum.state),
     quantumDestination: text(destination.displayName),
     landed: typeof flightState.isLanded === "boolean" ? flightState.isLanded : null,
+    hydrogenFuel: number(instruments.hydrogenFuel),
+    quantumFuel: number(instruments.quantumFuel),
+    power: powerSystems(powerState),
+  });
+}
+
+function noteDrop(
+  damage: { hull: number | null; shield: number | null; notes: DamageNote[] },
+  kind: "hull" | "shield",
+  next: number | null,
+  at: string,
+) {
+  const previous = damage[kind];
+  if (previous == null || next == null || next >= previous - 0.001) return;
+  const from = Math.round(previous * 100);
+  const to = Math.round(next * 100);
+  damage.notes = [{ at, text: `${kind === "hull" ? "Hull" : "Shields"} fell from ${from}% to ${to}%` }, ...damage.notes].slice(0, 8);
+}
+
+function powerSystems(power: Record<string, unknown>): PowerSystem[] | null {
+  if (Object.keys(power).length === 0) return null;
+  const fields: Record<(typeof POWER_IDS)[number], string> = {
+    powerplants: "powerplants",
+    engines: "engines",
+    weapons: "weapons",
+    coolers: "coolers",
+    lifeSupport: "lifeSupport",
+    gravityGenerators: "gravityGenerators",
+    sensors: "sensors",
+    shieldGenerators: "shieldGenerators",
+    shieldEmitters: "shieldEmitters",
   };
+  return POWER_IDS.map((id) => ({ id, on: power[fields[id]] === true }));
 }
 
 function friendlyError(error: grpc.ServiceError): string {
@@ -235,7 +284,8 @@ function ratio(gauge: Record<string, unknown>): number | null {
 function label(value: unknown): string | null {
   if (typeof value !== "string" || !value) return null;
   return value
-    .replace(/^[A-Z0-9]+_STATE_/, "")
+    .replace(/^[A-Z0-9_]+_STATE_/, "")
+    .replace(/^(VEHICLE_TYPE_|ANNUNCIATOR_STATE_)/, "")
     .replace(/_/g, " ")
     .toLowerCase();
 }

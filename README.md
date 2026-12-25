@@ -10,7 +10,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
 - Your owned blueprints, stored on this computer.
-- Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap.
+- Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
 
@@ -24,9 +24,11 @@ Star Citizen writes `Game.log` in the channel folder, usually:
 
 `Roberts Space Industries\StarCitizen\LIVE\Game.log`
 
-Lodestar finds that file and reads it automatically, including installs on other drives. If the file is somewhere else, choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, and the place you are in update the companion. The log never leaves your computer.
+Lodestar finds that file and reads it automatically, including installs on other drives. There is no Game.log tab. Reading stays on by default, and **Settings** has the switch that turns it off. If the file is somewhere else, open **Settings** and choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, and the place you are in update the companion. The log never leaves your computer.
 
-You can also track a contract by hand from the list. **Load sample session** plays a short pretend log against the 5.0 contract data.
+You can also track a contract by hand from the list. **Load sample session** in Settings plays a short pretend log against the 5.0 contract data.
+
+**Settings** also changes the UI color, the text size, and the language. Text size stays small, default, or large so the labels still fit the window. Languages are English, German, French, Chinese, Japanese, Spanish, and Russian. English is the default.
 
 **Overlay** opens the widget editor and places the enabled widgets above the game. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
 
@@ -44,13 +46,15 @@ No one can promise that an RSI account will never be banned. RSI decides enforce
 
 ## Ship telemetry
 
-Telemetry is off until you connect it.
+The official Alpha 5.0 Telemetry API requires the Game Telemetry Passphrase on every call. Lodestar cannot turn telemetry on without it. After you connect once, Lodestar keeps that passphrase on this computer and reconnects on the next launch.
 
 1. In Star Citizen, open Options, then Comms, FOIP, VR & Head Tracking.
 2. Set Game Telemetry to Yes. Leave Game Telemetry Actions off.
 3. Copy the Game Telemetry Passphrase.
 4. Run Lodestar on that same computer and open **Ship**.
 5. Paste the passphrase and choose Connect.
+
+The Ship tab shows the current ship, hull and shield damage as new frames arrive, and which ship systems are powered. The API does not send discrete damage events, cargo load, or power-distribution percentages, and Lodestar says so on that tab.
 
 Telemetry works only while Lodestar is running on the same computer as Star Citizen, because the game listens on `127.0.0.1:2942`. Lodestar reads the stream and does not trigger game actions.
 

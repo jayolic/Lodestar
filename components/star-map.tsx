@@ -1,15 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale } from "@/components/locale-provider";
 import { bodyImageSrc } from "@/lib/body-images";
 import { focusPlanetUuid, moonsOf, placeMoonsAroundPlanet } from "@/lib/starmap-layout";
 import type { GalaxySystem, MapBody, StarSystemId } from "@/lib/types";
-
-const SYSTEM_LABEL: Record<StarSystemId, string> = {
-  stanton: "Stanton",
-  pyro: "Pyro",
-  nyx: "Nyx",
-};
 
 export type StarMapRoute = {
   buyUuid: string | null;
@@ -61,6 +56,7 @@ export function StarMap({
   onSelectBody,
   onSelectSystem,
 }: StarMapProps) {
+  const { t } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const view = useRef({ scale: 1, ox: 0, oy: 0 });
@@ -360,7 +356,7 @@ export function StarMap({
         }}
       />
       <div className="pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] tracking-[0.18em] text-cyan-100/60 uppercase">
-        {mode === "galaxy" ? "Settled systems" : SYSTEM_LABEL[mode]} · click a planet to show its moons · drag to pan · scroll to zoom · images api.star-citizen.wiki
+        {mode === "galaxy" ? t("mapHintGalaxy") : t(mode)} · {t("mapHint")}
       </div>
     </div>
   );
