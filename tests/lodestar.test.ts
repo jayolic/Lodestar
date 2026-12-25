@@ -167,6 +167,21 @@ test("the trade ship list includes cargo ships whose hold is on the 5.0 cargo gr
   );
 });
 
+test("the trade ship list includes cargo ships the UEX vehicle list knows", () => {
+  const ships = listCargoShips();
+  assert.equal(ships.length > 121, true);
+  assert.equal(getCargoShip("MISC Hull D")?.cargoScu, 6912);
+  assert.equal(getCargoShip("MISC Hull E")?.cargoScu, 12288);
+  assert.equal(getCargoShip("Banu Merchantman")?.cargoScu, 2880);
+  assert.equal(getCargoShip("Aegis Retaliator")?.cargoScu, 74);
+  assert.equal(getCargoShip("Drake Cutlass Black")?.cargoScu, 46);
+  assert.equal(getCargoShip("Gatac Hyūn")?.name, "Gatac Hyun");
+  assert.equal(
+    ships.some((ship) => /module|pod/i.test(ship.name)),
+    false,
+  );
+});
+
 test("a ship's hold profit uses the smaller of cargo, buy stock, and sell demand", () => {
   const hold = holdProfit({
     buyPrice: 27550,
