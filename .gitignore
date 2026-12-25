@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# restored from data/body-images.json before dev and build
+/public/bodies
+
 # production
 /build
 /dist

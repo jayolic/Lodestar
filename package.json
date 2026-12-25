@@ -6,7 +6,9 @@
   "description": "Personal Star Citizen companion with a starmap, blueprint drop odds, and a while-flying overlay.",
   "main": "electron/main.cjs",
   "scripts": {
+    "predev": "node scripts/write-body-images.mjs",
     "dev": "next dev --hostname 127.0.0.1 --port 43147",
+    "prebuild": "node scripts/write-body-images.mjs",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 43147",
     "desktop": "node scripts/desktop-dev.mjs",
