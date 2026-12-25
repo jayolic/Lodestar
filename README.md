@@ -82,7 +82,7 @@ npm run dist:win
 
 The zip is written to `dist/Lodestar-0.1.10-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.10).
 
-Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump.
+Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty.
 
 ## Checks
 
