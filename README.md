@@ -6,7 +6,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## What it shows
 
-- A starmap of the galaxy view plus Stanton, Pyro, and Nyx, with planets, moons, stations, jump gates, and optional outposts. Your own position follows Game.log, and ship telemetry when that is connected.
+- A starmap of the galaxy view plus Stanton, Pyro, and Nyx, with pictures of the planets and moons. Click a planet or moon to open the locations on it, including cities, stations, and outposts from the 5.0 game files. Your own position follows Game.log, and ship telemetry when that is connected. Planet and moon pictures come from the Star Citizen Wiki through api.star-citizen.wiki.
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
 - Your owned blueprints, stored on this computer.
@@ -15,7 +15,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.4](https://github.com/jayolic/Lodestar/releases/tag/v0.1.4), extract `Lodestar-0.1.4-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+On Windows, download [Lodestar 0.1.5](https://github.com/jayolic/Lodestar/releases/tag/v0.1.5), extract `Lodestar-0.1.5-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -37,7 +37,7 @@ Ship telemetry uses the official Telemetry API on `127.0.0.1:2942`. That API is 
 
 Game.log reading and the always-on-top overlay are separate from that API. RSI Support has said third-party overlays and companion tools are not endorsed or sanctioned, and the Fandom FAQ says unauthorized tools can lead to account action. Those parts are optional. You can use the starmap, contract list, and manual tracking without them.
 
-The contract and starmap snapshot was extracted from Star Citizen game data. RSI owns that content. This app is free and non-commercial.
+The contract and starmap snapshot was extracted from Star Citizen game data. RSI owns that content. Planet and moon pictures are Star Citizen Wiki location images, credited to api.star-citizen.wiki. This app is free and non-commercial.
 
 No one can promise that an RSI account will never be banned. RSI decides enforcement under its Terms of Service.
 

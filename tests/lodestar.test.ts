@@ -3,7 +3,7 @@ import test from "node:test";
 import { displayTitle, titlesMatch } from "../lib/names";
 import { parseGameLog } from "../lib/gamelog";
 import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
-import { getSystemMap } from "../lib/patch";
+import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
 import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
@@ -102,6 +102,17 @@ test("reads the latest place from Game.log and puts it on the starmap", () => {
   );
   assert.equal(city?.label, "New Babbage");
   assert.equal(resolvePlayerBody(getSystemMap("stanton").bodies, city)?.name, "microTech");
+});
+
+test("Hurston keeps its 5.0 position and lists Lorville from the game-file catalog", () => {
+  const map = getSystemMap("stanton");
+  const hurston = map.bodies.find((body) => body.name === "Hurston");
+  assert.ok(hurston);
+  assert.equal(typeof hurston?.x, "number");
+  const places = locationsOn("stanton", "Hurston");
+  assert.equal(places.some((place) => place.name === "Lorville" && place.type === "LandingZone"), true);
+  assert.equal(places.some((place) => place.name === "Everus Harbor"), true);
+  assert.equal(map.places.some((place) => place.name === "Lorville"), true);
 });
 
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {
