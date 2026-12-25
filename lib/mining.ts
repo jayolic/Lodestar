@@ -60,6 +60,17 @@ export type SignatureHit = {
   kind: "ship" | "roc" | "hand";
 };
 
+export function signatureTable() {
+  return Object.entries(data.signatures)
+    .map(([ore, row]) => ({
+      ore,
+      signature: row.signature,
+      maxCluster: row.maxCluster,
+      clusters: Array.from({ length: row.maxCluster }, (_, index) => row.signature * (index + 1)),
+    }))
+    .sort((a, b) => a.ore.localeCompare(b.ore));
+}
+
 export function lookupSignature(value: number): SignatureHit[] {
   if (!Number.isFinite(value) || value <= 0) return [];
   const hits: SignatureHit[] = [];

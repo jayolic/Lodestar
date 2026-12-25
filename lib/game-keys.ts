@@ -9,6 +9,10 @@ export const COCKPIT_CONTROLS = [
   { id: "flightReady", label: "Flight ready" },
   { id: "vtol", label: "VTOL" },
   { id: "decoy", label: "Decoy" },
+  { id: "power", label: "Power" },
+  { id: "weapons", label: "Weapons" },
+  { id: "shields", label: "Shields" },
+  { id: "engines", label: "Engines" },
 ] as const;
 
 export type CockpitControlId = (typeof COCKPIT_CONTROLS)[number]["id"];

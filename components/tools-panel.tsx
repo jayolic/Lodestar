@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ExternalLink, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LinkedAnchor } from "@/components/linked-tool";
 import { useLocale } from "@/components/locale-provider";
+import { blockedEmbedSites } from "@/lib/linked-tools";
 import { COMMUNITY_TOOLS, type ToolCategory } from "@/lib/tools";
 import type { MessageKey } from "@/lib/messages";
 
@@ -85,6 +87,9 @@ export function ToolsPanel() {
         <p className="mt-1 text-xs leading-5 text-cyan-50/60">
           {t("toolsHelp")}
         </p>
+        <p className="mt-1 text-xs leading-5 text-cyan-50/55">
+          These sites blocked embedding: {blockedEmbedSites().map((site) => site.name).join(", ")}. On the Windows app they open in a Lodestar window. In a browser, Lodestar shows an in-app note.
+        </p>
         <Input
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
@@ -111,15 +116,14 @@ export function ToolsPanel() {
                   return (
                     <li key={tool.id} className="flex items-start gap-2 rounded-lg border border-cyan-200/15 p-2.5">
                       <div className="min-w-0 flex-1">
-                        <a
+                        <LinkedAnchor
                           href={tool.href}
-                          target="_blank"
-                          rel="noreferrer"
+                          name={tool.name}
                           className="inline-flex items-center gap-1 text-sm font-medium text-cyan-50 hover:underline"
                         >
                           {tool.name}
                           <ExternalLink className="size-3" />
-                        </a>
+                        </LinkedAnchor>
                         <p className="text-xs text-cyan-50/60">{tool.summary}</p>
                       </div>
                       <Button
@@ -142,9 +146,9 @@ export function ToolsPanel() {
       <div className="rounded-xl border border-cyan-200/20 bg-white/[0.03] p-3">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-medium">{t("uexPrices")}</h3>
-          <a href="https://uexcorp.space/" target="_blank" rel="noreferrer" className="text-[11px] text-cyan-100/70 hover:underline">
+          <LinkedAnchor href="https://uexcorp.space/" name="UEX Corp" className="text-[11px] text-cyan-100/70 hover:underline">
             {t("openUex")}
-          </a>
+          </LinkedAnchor>
         </div>
         <p className="mt-1 text-xs text-cyan-50/60">
           {t("uexHelp")}

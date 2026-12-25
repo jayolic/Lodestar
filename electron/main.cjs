@@ -270,10 +270,60 @@ function windowPreferences() {
   };
 }
 
+let toolWindow = null;
+
+function safeHttpUrl(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function openToolWindow(url, title) {
+  const href = safeHttpUrl(url);
+  if (!href) return false;
+  if (toolWindow && !toolWindow.isDestroyed()) {
+    toolWindow.setTitle(title ? `Lodestar · ${title}` : "Lodestar tool");
+    void toolWindow.loadURL(href);
+    toolWindow.show();
+    toolWindow.focus();
+    return true;
+  }
+  toolWindow = new BrowserWindow({
+    width: 1180,
+    height: 820,
+    minWidth: 720,
+    minHeight: 520,
+    title: title ? `Lodestar · ${title}` : "Lodestar tool",
+    backgroundColor: "#070b10",
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, "icon.png"),
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  toolWindow.on("closed", () => {
+    toolWindow = null;
+  });
+  toolWindow.webContents.setWindowOpenHandler(({ url: next }) => {
+    const safe = safeHttpUrl(next);
+    if (safe) void toolWindow.loadURL(safe);
+    return { action: "deny" };
+  });
+  void toolWindow.loadURL(href);
+  return true;
+}
+
 function attachNavigation(window) {
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://") || url.startsWith("http://")) {
-      void shell.openExternal(url);
+      openToolWindow(url);
     }
     return { action: "deny" };
   });
@@ -760,6 +810,7 @@ function registerIpc() {
     void shell.openExternal(url);
     return true;
   });
+  ipcMain.handle("open-tool-window", (_event, url, title) => openToolWindow(url, typeof title === "string" ? title : ""));
   ipcMain.handle("open-overlay", () => {
     openOverlayConsole();
     return Boolean(overlayConsole);

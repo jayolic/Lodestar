@@ -3,7 +3,10 @@ import test from "node:test";
 import { getRecipe, listRecipes, qualityEffect, shoppingList } from "../lib/craft";
 import { loadOrder } from "../lib/hauling";
 import { reputationLadders } from "../lib/ladders";
-import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp } from "../lib/mining";
+import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp, signatureTable } from "../lib/mining";
+import { embedModeFor } from "../lib/linked-tools";
+import { defaultCockpitLayout, parseCockpitLayout, toggleHidden } from "../lib/cockpit-layout";
+import { matchCatalogShip, resolveShipVisual, shipModelReport } from "../lib/ship-visual";
 import { shopPlaceLabel } from "../lib/shop-label";
 import { cockpitAlerts, demoTelemetry } from "../lib/cockpit-alerts";
 import { normalizeGameKey } from "../lib/game-keys";
@@ -143,6 +146,25 @@ test("cockpit alerts name a missile warning and a low hull", () => {
   assert.equal(alerts.some((alert) => alert.id === "hull"), true);
   assert.equal(normalizeGameKey("n"), "N");
   assert.equal(normalizeGameKey("mouse1"), null);
+});
+
+test("ship viewer matches a catalog ship and reports stand-in hulls", () => {
+  assert.equal(matchCatalogShip("Drake Cutlass Black")?.name, "Drake Cutlass Black");
+  assert.equal(resolveShipVisual("Cutlass Black").hull, "cargo");
+  const report = shipModelReport();
+  assert.equal(report.realModels.length, 0);
+  assert.equal(report.standIns.length, 121);
+  assert.equal(report.standIns.includes("Drake Cutlass Black"), true);
+});
+
+test("linked tools name sites that block embedding", () => {
+  assert.equal(embedModeFor("https://hardpoint.io/"), "iframe");
+  assert.equal(embedModeFor("https://erkul.games/"), "blocked");
+  assert.equal(embedModeFor("https://starcitizen.tools/"), "blocked");
+  assert.equal(signatureTable().some((row) => row.ore === "Quantainium" && row.signature === 3170), true);
+  const layout = parseCockpitLayout({ hiddenFlight: ["power"], locked: true });
+  assert.deepEqual(toggleHidden(layout.hiddenFlight, "power"), []);
+  assert.equal(defaultCockpitLayout().locked, false);
 });
 
 test("overlay state keeps click-through off by default and stores widget hotkeys", () => {

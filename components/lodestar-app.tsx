@@ -38,6 +38,8 @@ import { UpdatePrompt } from "@/components/update-prompt";
 import { HangarsPanel } from "@/components/hangars-panel";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { CockpitPanel } from "@/components/cockpit-panel";
+import { LinkedAnchor } from "@/components/linked-tool";
+import { ShipViewer } from "@/components/ship-viewer";
 import { ToolsPanel } from "@/components/tools-panel";
 import { TradePanel, type RankedRoute } from "@/components/trade-panel";
 import { listenWidgetVisibility } from "@/components/sync-overlay-windows";
@@ -872,7 +874,7 @@ export function LodestarApp() {
           <LodestarMark className="size-8" />
           <div>
             <p className="sc-label text-cyan-200/70">Star Citizen 5.0</p>
-            <h1 className="text-lg leading-none font-semibold tracking-[0.16em] uppercase">Lodestar</h1>
+            <h1 className="text-lg leading-none font-semibold tracking-[0.16em] uppercase">Lodestar // Systems</h1>
           </div>
         </div>
         <div className="relative min-w-[220px] flex-1 md:max-w-md">
@@ -961,6 +963,7 @@ export function LodestarApp() {
             variant={panel === id ? "default" : "outline"}
             onClick={() => {
               setPanel(id);
+              if (id === "cockpit") setMapOpen(false);
               setOpenMission(null);
               setOpenBlueprint(null);
             }}
@@ -996,6 +999,7 @@ export function LodestarApp() {
               className="justify-start"
               onClick={() => {
                 setPanel(id);
+                if (id === "cockpit") setMapOpen(false);
                 setStatusOpen(false);
                 setOpenMission(null);
                 setOpenBlueprint(null);
@@ -1171,30 +1175,19 @@ export function LodestarApp() {
                 <p className="mt-2 text-xs leading-5 text-cyan-50/70">{location.amenities.slice(0, 8).join(" · ")}</p>
               ) : null}
               <div className="mt-2 flex flex-wrap gap-2">
-                <a
+                <LinkedAnchor
                   className="text-xs text-cyan-100 underline-offset-2 hover:underline"
                   href={`https://starcitizen.tools/${encodeURIComponent(selectedBody.name)}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  name={t("wiki")}
                 >
                   {t("wiki")}
-                </a>
-                <a
-                  className="text-xs text-cyan-100 underline-offset-2 hover:underline"
-                  href="https://verseguide.com/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                </LinkedAnchor>
+                <LinkedAnchor className="text-xs text-cyan-100 underline-offset-2 hover:underline" href="https://verseguide.com/" name="VerseGuide">
                   VerseGuide
-                </a>
-                <a
-                  className="text-xs text-cyan-100 underline-offset-2 hover:underline"
-                  href="https://uexcorp.space/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                </LinkedAnchor>
+                <LinkedAnchor className="text-xs text-cyan-100 underline-offset-2 hover:underline" href="https://uexcorp.space/" name="UEX">
                   UEX
-                </a>
+                </LinkedAnchor>
               </div>
               {location?.missionCount ? (
                 <Button
@@ -1231,7 +1224,9 @@ export function LodestarApp() {
           }`}
         >
           <div className="@container min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
-            <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
+            {panel === "cockpit" ? null : (
+              <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
+            )}
             {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
@@ -1492,6 +1487,16 @@ export function LodestarApp() {
                     </Button>
                   ) : null}
                 </div>
+                {telemetry?.vehicle ? (
+                  <div className="min-h-[260px]">
+                    <ShipViewer
+                      vehicle={telemetry.vehicle}
+                      manufacturer={telemetry.vehicleManufacturer}
+                      role={telemetry.vehicleClass}
+                      vehicleType={telemetry.vehicleType}
+                    />
+                  </div>
+                ) : null}
                 <TelemetryReadout snapshot={telemetry ?? emptyTelemetry()} />
               </section>
             ) : null}
@@ -1788,15 +1793,15 @@ function BlueprintSheet({
         {[blueprint.typeLabel, blueprint.craftTimeLabel].filter(Boolean).join(" · ")}
       </p>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        <a className="text-cyan-100 hover:underline" href={toolSearchUrl("cstone", blueprint.name)} target="_blank" rel="noreferrer">
+        <LinkedAnchor className="text-cyan-100 hover:underline" href={toolSearchUrl("cstone", blueprint.name)} name="CStone">
           {t("findCstone")}
-        </a>
-        <a className="text-cyan-100 hover:underline" href={toolSearchUrl("scmdb", blueprint.name)} target="_blank" rel="noreferrer">
+        </LinkedAnchor>
+        <LinkedAnchor className="text-cyan-100 hover:underline" href={toolSearchUrl("scmdb", blueprint.name)} name="SCMDB">
           SCMDB
-        </a>
-        <a className="text-cyan-100 hover:underline" href="https://erkul.games/" target="_blank" rel="noreferrer">
+        </LinkedAnchor>
+        <LinkedAnchor className="text-cyan-100 hover:underline" href="https://erkul.games/" name="Erkul">
           Erkul
-        </a>
+        </LinkedAnchor>
       </div>
       <ul className="mt-2 space-y-1 text-xs text-cyan-50/75">
         {blueprint.ingredients.map((ingredient) => (
@@ -1887,6 +1892,7 @@ declare global {
       resumeWatch?: () => Promise<{ path: string } | null>;
       openOverlay: () => Promise<boolean>;
       openExternal?: (url: string) => Promise<boolean>;
+      openToolWindow?: (url: string, title?: string) => Promise<boolean>;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;
       checkUpdate?: () => Promise<{

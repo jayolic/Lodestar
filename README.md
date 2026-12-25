@@ -19,9 +19,9 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Reputation ladders by faction, plus mission pay and duration when the wiki snapshot has them. Contract lookup still shows the reputation rank a contract requires.
 - Surface navigation from a Star Citizen `/showlocation` clipboard line: nearest body, heading, distance, and arrival height.
 - Wikelo trades measured against stock, and contested-zone routes for the executive hangar boards.
-- A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
+- A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity. Those sites open inside Lodestar. A site that blocks embedding opens in a Lodestar window on the desktop app, and the page says so when a browser cannot embed it.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Lodestar reads the stream and does not call telemetry actions.
-- A cockpit for flight, on-foot vitals, contracts, mining, blueprints, and alerts. Controls press the key you type from your own Star Citizen binds. A phone or second screen can open a look-only cockpit on the home network.
+- A cockpit for flight, on-foot vitals, contracts, mining, blueprints, and alerts. Flight shows a draggable 3D stand-in of the current ship. Controls press the key you type from your own Star Citizen binds. A phone or second screen can open a look-only cockpit on the home network.
 - Executive hangars: whether the Pyro hangars are open or closed, a visual of the five green and red lights, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides. An opening alert can show an on-screen widget that closes itself after 10 seconds. The lights in the hangar are the authority if the community timer disagrees.
 - A Spotify overlay widget that shows the current song and can play, pause, and skip. It uses Spotify's official Web API and a user login. Playback control needs Spotify Premium and an open Spotify device. Lodestar does not include Discord.
 
@@ -77,7 +77,7 @@ Telemetry works only while Lodestar is running on the same computer as Star Citi
 
 Mission pools, drop chances, blueprints, and starmap positions come from the Alpha 5.0 game files, build `5.0.205.51942`, extracted 24 Dec 2026. The launcher live build is `5.0.0-LIVE`. A few Nyx bodies, including Nyx II, Nyx III, and Delamar, have no position in that extract, so they are omitted from the map. Contract titles the extract left blank were filled from the Star Citizen Wiki where that wiki still had the contract.
 
-Commodity prices, terminals, and route distances come from the [UEX Corp API](https://uexcorp.space/api/documentation/). Those numbers are player reports. Ship cargo SCU comes from the same 5.0 game-file extract as the starmap. Other community tools open on their own sites.
+Commodity prices, terminals, and route distances come from the [UEX Corp API](https://uexcorp.space/api/documentation/). Those numbers are player reports. Ship cargo SCU comes from the same 5.0 game-file extract as the starmap. Community tools open inside Lodestar when the site allows it. The desktop app can still open a blocked site in a Lodestar window.
 
 ## Build from source
 

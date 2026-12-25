@@ -1,17 +1,25 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ShipViewer } from "@/components/ship-viewer";
 import { cockpitAlerts, demoTelemetry } from "@/lib/cockpit-alerts";
+import {
+  defaultCockpitLayout,
+  parseCockpitLayout,
+  toggleHidden,
+  LAYOUT_KEY,
+  type CockpitLayout,
+  type FlightPanelId,
+  type FootPanelId,
+} from "@/lib/cockpit-layout";
 import { loadCompanion } from "@/lib/companion-store";
 import { COCKPIT_CONTROLS, normalizeGameKey } from "@/lib/game-keys";
-import { lookupSignature } from "@/lib/mining";
+import { getOre, listOres, lookupSignature, signatureTable } from "@/lib/mining";
 import { loadState } from "@/lib/storage";
 import { emptyTelemetry, type TelemetrySnapshot } from "@/lib/telemetry-types";
 
-const TABS = ["Flight", "On foot", "Contracts", "Mining", "Blueprints", "Controls", "Alerts"] as const;
+const TABS = ["On foot", "Flight", "Ground", "Contracts", "Mining", "Blueprints", "Controls", "Alerts"] as const;
 const BIND_KEY = "lodestar.cockpit.binds.v1";
 const HUNT_KEY = "lodestar.cockpit.hunt.v1";
 
@@ -24,14 +32,20 @@ export function CockpitRoute() {
 
 export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
   const [tab, setTab] = useState<Tab>("Flight");
+  const [autoFollow, setAutoFollow] = useState(true);
   const [live, setLive] = useState<TelemetrySnapshot>(emptyTelemetry());
-  const [signature, setSignature] = useState("3170");
+  const [signature, setSignature] = useState("");
+  const [oreQuery, setOreQuery] = useState("");
+  const [openOre, setOpenOre] = useState<string | null>(null);
   const [binds, setBinds] = useState<Record<string, string>>(() => readJson(BIND_KEY, {}));
+  const [layout, setLayout] = useState<CockpitLayout>(() => parseCockpitLayout(readJson(LAYOUT_KEY, defaultCockpitLayout())));
+  const [editing, setEditing] = useState(false);
   const [controlNote, setControlNote] = useState("");
   const [lookUrl, setLookUrl] = useState("");
   const [blueprintQuery, setBlueprintQuery] = useState("");
   const [blueprints, setBlueprints] = useState<{ uuid: string; name: string }[]>([]);
   const [hunt, setHunt] = useState<string[]>(() => readJson(HUNT_KEY, []));
+  const [now, setNow] = useState(() => new Date());
   const [contracts] = useState(() =>
     typeof window === "undefined" ? [] : loadState().contracts.map((contract) => ({ title: contract.title, status: contract.status })),
   );
@@ -61,6 +75,11 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
   }, []);
 
   useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     void fetch("/api/look-url")
       .then((response) => response.json())
       .then((payload: { url?: string }) => setLookUrl(payload.url ?? ""))
@@ -84,6 +103,24 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
   const snapshot = demo ? demoTelemetry() : live;
   const alerts = cockpitAlerts(snapshot);
   const hits = useMemo(() => lookupSignature(Number(signature) || 0), [signature]);
+  const ores = useMemo(() => listOres(oreQuery), [oreQuery]);
+  const table = useMemo(() => signatureTable(), []);
+
+  const followedTab: Tab | null = !autoFollow
+    ? null
+    : snapshot.vehicleType && /ground|grav/i.test(snapshot.vehicleType)
+      ? "Ground"
+      : snapshot.vehicle
+        ? "Flight"
+        : snapshot.locomotion && snapshot.locomotion !== "seated"
+          ? "On foot"
+          : null;
+  const activeTab = followedTab ?? tab;
+
+  function saveLayout(next: CockpitLayout) {
+    setLayout(next);
+    window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(next));
+  }
 
   function saveBind(id: string, value: string) {
     const next = { ...binds, [id]: value.toUpperCase() };
@@ -126,16 +163,62 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
     window.localStorage.setItem(HUNT_KEY, JSON.stringify(next));
   }
 
+  function appendDigit(digit: string) {
+    setSignature((current) => `${current}${digit}`.replace(/^0+(?=\d)/, "").slice(0, 8));
+  }
+
+  const powerOn = snapshot.power?.some((system) => system.id === "powerplants" && system.on) ?? null;
+  const weaponsOn = snapshot.power?.find((system) => system.id === "weapons")?.on ?? null;
+  const enginesOn = snapshot.power?.find((system) => system.id === "engines")?.on ?? null;
+
   return (
-    <section className="space-y-3">
-      <div>
-        <h2 className="text-sm font-medium">Cockpit</h2>
-        <p className="mt-1 text-sm leading-6 text-cyan-50/70">
-          Flight, on-foot vitals, contracts, mining, blueprints, and alerts from telemetry and your local lists. Controls press the key you type from your own binds. Lodestar does not rewrite the game&apos;s controls file.
-        </p>
-      </div>
+    <section className="cockpit-hud flex min-h-full flex-col gap-2 text-[#d7eef6]">
+      <header className="flex flex-wrap items-center gap-2 border-b border-cyan-300/15 pb-2">
+        <div className="mr-auto">
+          <p className="font-heading text-sm tracking-[0.22em] text-cyan-100 uppercase">Lodestar // Systems</p>
+          <p className="text-[11px] text-cyan-50/50">Independent cockpit. No live value is invented.</p>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {TABS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`cockpit-tab ${activeTab === item ? "cockpit-tab-on" : ""}`}
+              onClick={() => {
+                setAutoFollow(false);
+                setTab(item);
+              }}
+            >
+              {item}
+            </button>
+          ))}
+          <button type="button" className={`cockpit-tab ${autoFollow ? "cockpit-tab-on" : ""}`} onClick={() => setAutoFollow((value) => !value)}>
+            Auto
+          </button>
+          <button
+            type="button"
+            className={`cockpit-tab ${editing ? "cockpit-tab-on" : ""}`}
+            onClick={() => {
+              if (layout.locked) return;
+              setEditing((value) => !value);
+            }}
+            title={layout.locked ? "Unlock the layout before you hide a panel." : "Hide or restore cockpit panels."}
+          >
+            {editing ? "Done" : "Edit panels"}
+          </button>
+          <button
+            type="button"
+            className={`cockpit-tab ${layout.locked ? "cockpit-tab-on" : ""}`}
+            onClick={() => saveLayout({ ...layout, locked: !layout.locked })}
+            title="Hide the panels you don't want on this tab."
+          >
+            {layout.locked ? "Unlock" : "Lock"}
+          </button>
+        </div>
+      </header>
+
       {demo ? (
-        <p className="rounded-lg border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-sm text-amber-100">
+        <p className="rounded-sm border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-xs text-amber-100">
           Demo scene. Connect telemetry on the Ship tab to replace this with the live game.
         </p>
       ) : null}
@@ -145,134 +228,551 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
           Second screen or phone, look only: <span className="break-all text-cyan-50">{lookUrl}</span>
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-1">
-        {TABS.map((item) => (
-          <Button key={item} size="sm" variant={tab === item ? "default" : "outline"} onClick={() => setTab(item)}>
-            {item}
-          </Button>
-        ))}
-      </div>
-
-      {tab === "Flight" ? (
-        <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3">
-          <Stat label="Ship" value={snapshot.vehicle} />
-          <Stat label="Speed" value={snapshot.speed != null ? `${Math.round(snapshot.speed)} m/s` : null} />
-          <Stat label="Heading" value={snapshot.heading != null ? `${Math.round(snapshot.heading)}°` : null} />
-          <Stat label="Altitude" value={snapshot.altitude != null ? `${Math.round(snapshot.altitude)} m` : null} />
-          <Stat label="Radar altitude" value={snapshot.radarAltitude != null ? `${Math.round(snapshot.radarAltitude)} m` : null} />
-          <Stat label="Hydrogen" value={percent(snapshot.hydrogenFuel)} />
-          <Stat label="Quantum fuel" value={percent(snapshot.quantumFuel)} />
-          <Stat label="Hull" value={percent(snapshot.hull)} />
-          <Stat label="Shields" value={percent(snapshot.shield)} />
-          <Stat label="Gear" value={snapshot.gear} />
-          <Stat label="Master mode" value={snapshot.masterMode} />
-          <Stat label="Boost" value={snapshot.boostReserves != null ? percent(snapshot.boostReserves) : null} />
-          <Stat label="Quantum" value={[snapshot.quantum, snapshot.quantumDestination].filter(Boolean).join(" · ") || null} />
-          <Stat label="ETA" value={snapshot.quantumEtaSeconds != null ? `${Math.round(snapshot.quantumEtaSeconds)} s` : null} />
-          <Stat label="Flares" value={snapshot.flares != null ? String(snapshot.flares) : null} />
-          <Stat label="Where" value={snapshot.location} />
-        </dl>
+      {editing ? (
+        <div className="flex flex-wrap gap-1 text-[11px]">
+          {layout.hiddenFlight.map((id) => (
+            <button key={`flight-${id}`} type="button" className="cockpit-tab" onClick={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, id) })}>
+              Show {id}
+            </button>
+          ))}
+          {layout.hiddenFoot.map((id) => (
+            <button key={`foot-${id}`} type="button" className="cockpit-tab" onClick={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, id) })}>
+              Show {id}
+            </button>
+          ))}
+        </div>
       ) : null}
 
-      {tab === "On foot" ? (
-        <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3">
-          <Stat label="Health" value={percent(snapshot.health)} />
-          <Stat label="Oxygen" value={percent(snapshot.oxygen)} />
-          <Stat label="Hunger" value={percent(snapshot.hunger)} />
-          <Stat label="Thirst" value={percent(snapshot.thirst)} />
-          <Stat label="Body" value={snapshot.bodyTemperature != null ? `${snapshot.bodyTemperature.toFixed(1)} °C` : null} />
-          <Stat label="Outside" value={snapshot.externalTemperature != null ? `${Math.round(snapshot.externalTemperature)} °C` : null} />
-          <Stat label="Heart rate" value={snapshot.heartRate != null ? `${Math.round(snapshot.heartRate)} bpm` : null} />
-          <Stat label="Gravity" value={snapshot.gravity != null ? `${snapshot.gravity.toFixed(2)} G` : null} />
-          <Stat label="Pressure" value={snapshot.pressure != null ? `${snapshot.pressure.toFixed(2)} atm` : null} />
-          <Stat label="Breathable" value={snapshot.breathable == null ? null : snapshot.breathable ? "Yes" : "No"} />
-          <Stat label="CrimeStat" value={snapshot.crimeStat != null ? String(snapshot.crimeStat) : null} />
-          <Stat label="aUEC" value={snapshot.wallet != null ? snapshot.wallet.toLocaleString() : null} />
-          <Stat label="Armistice" value={snapshot.armistice == null ? null : snapshot.armistice ? "Yes" : "No"} />
-          <Stat label="Stance" value={snapshot.locomotion} />
-        </dl>
+      {activeTab === "On foot" ? (
+        <div className="grid gap-2 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          {hiddenFoot(layout, "identity") ? null : (
+            <HudPanel title="Personal systems" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "identity") })}>
+              <p className="text-sm">{snapshot.player ?? "No player reported"}</p>
+              <p className="mt-1 text-xs text-cyan-50/60">{snapshot.location ?? "No location reported"}</p>
+              <dl className="mt-3 space-y-1 text-xs">
+                <Row label="Stance" value={snapshot.locomotion} />
+                <Row label="CrimeStat" value={snapshot.crimeStat != null ? String(snapshot.crimeStat) : null} />
+                <Row label="aUEC" value={snapshot.wallet != null ? snapshot.wallet.toLocaleString() : null} />
+                <Row label="Armistice" value={yesNo(snapshot.armistice)} />
+              </dl>
+              <div className="mt-4 flex items-end gap-3">
+                <GaugeRing value={snapshot.health} label="Health" />
+                <div>
+                  <p className="text-[11px] text-cyan-50/50">Heart rate</p>
+                  <p className="text-2xl font-medium">{snapshot.heartRate != null ? `${Math.round(snapshot.heartRate)} bpm` : "—"}</p>
+                </div>
+              </div>
+            </HudPanel>
+          )}
+          <div className="grid gap-2">
+            {hiddenFoot(layout, "vitals") ? null : (
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                <VitalCard title="Oxygen" value={percent(snapshot.oxygen)} bar={snapshot.oxygen} editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "vitals") })} />
+                <VitalCard title="Body temp" value={snapshot.bodyTemperature != null ? `${snapshot.bodyTemperature.toFixed(1)} °C` : null} />
+                <VitalCard title="Hunger" value={percent(snapshot.hunger)} bar={snapshot.hunger} />
+                <VitalCard title="Thirst" value={percent(snapshot.thirst)} bar={snapshot.thirst} />
+              </div>
+            )}
+            {hiddenFoot(layout, "environment") ? null : (
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+                <VitalCard title="Outside" value={snapshot.externalTemperature != null ? `${Math.round(snapshot.externalTemperature)} °C` : null} editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "environment") })} />
+                <VitalCard title="Pressure" value={snapshot.pressure != null ? `${snapshot.pressure.toFixed(2)} atm` : null} />
+                <VitalCard title="Gravity" value={snapshot.gravity != null ? `${snapshot.gravity.toFixed(2)} G` : null} />
+                <VitalCard title="Radiation" value={snapshot.radiation != null ? snapshot.radiation.toFixed(2) : null} />
+                <VitalCard title="Atmosphere" value={snapshot.breathable == null ? null : snapshot.breathable ? "Breathable" : "Not breathable"} />
+              </div>
+            )}
+            <div className="grid gap-2 md:grid-cols-2">
+              {hiddenFoot(layout, "status") ? null : (
+                <HudPanel title="Status" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "status") })}>
+                  <p className="text-sm">{alerts.length === 0 ? "Nothing in your system that Lodestar can name." : `${alerts.length} alert${alerts.length === 1 ? "" : "s"}`}</p>
+                  <dl className="mt-2 grid grid-cols-2 gap-1 text-xs">
+                    <Row label="Health" value={percent(snapshot.health)} />
+                    <Row label="Intoxication" value={snapshot.intoxication != null ? String(snapshot.intoxication) : null} />
+                  </dl>
+                </HudPanel>
+              )}
+              {hiddenFoot(layout, "events") ? null : (
+                <HudPanel title="Event log" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "events") })}>
+                  <ul className="space-y-1 text-xs">
+                    {snapshot.damageNotes.length === 0 ? <li className="text-cyan-50/55">No telemetry event reported.</li> : null}
+                    {snapshot.damageNotes.map((note) => (
+                      <li key={`${note.at}-${note.text}`}>{note.text}</li>
+                    ))}
+                    {alerts.map((alert) => (
+                      <li key={alert.id} className="text-amber-100">
+                        {alert.text}
+                      </li>
+                    ))}
+                  </ul>
+                </HudPanel>
+              )}
+            </div>
+          </div>
+        </div>
       ) : null}
 
-      {tab === "Contracts" ? (
-        <div className="space-y-2 text-sm">
-          <p>Tracked: {snapshot.trackedContract ?? "None"}</p>
-          <p className="text-cyan-50/70">{snapshot.trackedObjective ?? "No live objective."}</p>
-          <ul className="space-y-1">
+      {activeTab === "Flight" || activeTab === "Ground" ? (
+        <div className="grid gap-2 xl:grid-cols-[18rem_minmax(0,1fr)]">
+          {hiddenFlight(layout, "vehicle") ? null : (
+            <HudPanel
+              title="Active vehicle"
+              editing={editing && !layout.locked}
+              onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "vehicle") })}
+            >
+              <ShipViewer
+                vehicle={snapshot.vehicle}
+                manufacturer={snapshot.vehicleManufacturer}
+                role={snapshot.vehicleClass}
+                vehicleType={activeTab === "Ground" ? snapshot.vehicleType ?? "ground" : snapshot.vehicleType}
+              />
+              <p className="mt-2 text-lg font-medium tracking-wide">{snapshot.vehicle ?? "No ship reported"}</p>
+              <p className="text-xs text-cyan-50/60">{[snapshot.vehicleManufacturer, snapshot.vehicleClass, snapshot.vehicleType].filter(Boolean).join(" · ") || "No manufacturer reported"}</p>
+              <p className="mt-2 text-xs text-cyan-200">{snapshot.landed == null ? "Landed state not reported" : snapshot.landed ? "Landed" : "Not landed"}</p>
+              <div className="mt-3 grid grid-cols-3 gap-1 text-center text-[11px]">
+                <MiniStat label="Gear" value={snapshot.gear} />
+                <MiniStat label="Mode" value={snapshot.masterMode} />
+                <MiniStat label="Hull" value={percent(snapshot.hull)} />
+              </div>
+              <Bar label="Hull" value={snapshot.hull} />
+              <Bar label="Shields" value={snapshot.shield} />
+              <div className="mt-2 grid grid-cols-3 gap-1 text-[11px]">
+                <MiniStat label="Health" value={percent(snapshot.health)} />
+                <MiniStat label="Hunger" value={percent(snapshot.hunger)} />
+                <MiniStat label="Thirst" value={percent(snapshot.thirst)} />
+              </div>
+            </HudPanel>
+          )}
+          <div className="grid gap-2">
+            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
+              {hiddenFlight(layout, "velocity") ? null : (
+                <HudPanel title="Velocity" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "velocity") })}>
+                  <p className="text-4xl font-medium">{snapshot.speed != null ? Math.round(snapshot.speed) : "—"}</p>
+                  <p className="text-xs text-cyan-50/50">m/s</p>
+                  <p className="mt-3 text-[11px] text-cyan-50/50">Boost {percent(snapshot.boostReserves) ?? "not reported"}</p>
+                  <Bar label="Boost" value={snapshot.boostReserves} />
+                </HudPanel>
+              )}
+              {hiddenFlight(layout, "altitude") ? null : (
+                <HudPanel title="Altitude" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "altitude") })}>
+                  <p className="text-3xl font-medium">{snapshot.altitude != null ? `${Math.round(snapshot.altitude)} m` : "—"}</p>
+                  <p className="mt-2 text-xs text-cyan-50/55">Radar {snapshot.radarAltitude != null ? `${Math.round(snapshot.radarAltitude)} m` : "not reported"}</p>
+                </HudPanel>
+              )}
+              {hiddenFlight(layout, "heading") ? null : (
+                <HudPanel title="Heading" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "heading") })}>
+                  <p className="text-3xl font-medium">{snapshot.heading != null ? `${Math.round(snapshot.heading).toString().padStart(3, "0")}°` : "—"}</p>
+                </HudPanel>
+              )}
+              {hiddenFlight(layout, "hydrogen") ? null : (
+                <HudPanel title="Hydrogen" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "hydrogen") })}>
+                  <p className="text-3xl font-medium">{percent(snapshot.hydrogenFuel) ?? "—"}</p>
+                  <Bar label="Hydrogen" value={snapshot.hydrogenFuel} />
+                </HudPanel>
+              )}
+              {hiddenFlight(layout, "quantum") ? null : (
+                <HudPanel title="Quantum" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "quantum") })}>
+                  <p className="text-sm">{[snapshot.quantum, snapshot.quantumDestination].filter(Boolean).join(" · ") || "Not reported"}</p>
+                  <p className="mt-2 text-xs text-cyan-50/55">Fuel {percent(snapshot.quantumFuel) ?? "not reported"}</p>
+                  <p className="text-xs text-cyan-50/55">ETA {snapshot.quantumEtaSeconds != null ? `${Math.round(snapshot.quantumEtaSeconds)} s` : "not reported"}</p>
+                </HudPanel>
+              )}
+            </div>
+            <div className="grid gap-2 md:grid-cols-3">
+              {hiddenFlight(layout, "vspeed") ? null : (
+                <HudPanel title="Vertical speed" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "vspeed") })}>
+                  <p className="text-2xl font-medium">{snapshot.verticalSpeed != null ? `${snapshot.verticalSpeed.toFixed(1)} m/s` : "—"}</p>
+                </HudPanel>
+              )}
+              {hiddenFlight(layout, "gload") ? null : (
+                <HudPanel title="G-load" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "gload") })}>
+                  <p className="text-2xl font-medium">—</p>
+                  <p className="text-xs text-cyan-50/50">Telemetry does not send G-load.</p>
+                </HudPanel>
+              )}
+              {hiddenFlight(layout, "controls") ? null : (
+                <HudPanel title="Controls" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "controls") })}>
+                  <p className="mb-2 text-[11px] text-cyan-50/50">Presses the key you typed from your own binds.</p>
+                  <div className="grid grid-cols-2 gap-1">
+                    {COCKPIT_CONTROLS.slice(0, 8).map((control) => (
+                      <ControlChip
+                        key={control.id}
+                        label={control.label}
+                        bind={binds[control.id] ?? ""}
+                        disabled={viewing}
+                        onBind={(value) => saveBind(control.id, value)}
+                        onPress={() => void press(control.id)}
+                      />
+                    ))}
+                  </div>
+                </HudPanel>
+              )}
+            </div>
+            {hiddenFlight(layout, "power") ? null : (
+              <HudPanel title="Power management" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "power") })}>
+                <p className="text-[11px] text-cyan-50/50">On or off from telemetry. Priority levels are not reported.</p>
+                <div className="mt-2 grid gap-2 md:grid-cols-4">
+                  <PowerCard
+                    title="Power plant"
+                    on={powerOn}
+                    bind={binds.power ?? ""}
+                    disabled={viewing}
+                    onBind={(value) => saveBind("power", value)}
+                    onPress={() => void press("power")}
+                  />
+                  <PowerCard title="Weapons" on={weaponsOn} bind={binds.weapons ?? ""} disabled={viewing} onBind={(value) => saveBind("weapons", value)} onPress={() => void press("weapons")} />
+                  <PowerCard title="Engines" on={enginesOn} bind={binds.engines ?? ""} disabled={viewing} onBind={(value) => saveBind("engines", value)} onPress={() => void press("engines")} />
+                  <PowerCard
+                    title="Shields"
+                    on={snapshot.power?.find((system) => system.id === "shieldGenerators")?.on ?? null}
+                    bind={binds.shields ?? ""}
+                    disabled={viewing}
+                    onBind={(value) => saveBind("shields", value)}
+                    onPress={() => void press("shields")}
+                  />
+                </div>
+                {snapshot.power ? (
+                  <ul className="mt-2 grid grid-cols-2 gap-1 text-[11px] md:grid-cols-3">
+                    {snapshot.power.map((system) => (
+                      <li key={system.id} className="flex justify-between rounded-sm border border-cyan-300/10 px-2 py-1">
+                        <span>{system.id}</span>
+                        <span>{system.on ? "On" : "Off"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-cyan-50/55">Power groups are not reported.</p>
+                )}
+              </HudPanel>
+            )}
+            {hiddenFlight(layout, "status") ? null : (
+              <HudPanel title="Where" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "status") })}>
+                <p className="text-sm">{snapshot.location ?? "No location reported"}</p>
+                <p className="mt-1 text-xs text-cyan-50/55">Flares {snapshot.flares ?? "—"} · Noise {snapshot.noise ?? "—"} · Lights {snapshot.lights == null ? "—" : snapshot.lights ? "On" : "Off"}</p>
+              </HudPanel>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {activeTab === "Contracts" ? (
+        <HudPanel title="Contracts">
+          <p className="text-sm">Tracked: {snapshot.trackedContract ?? "None"}</p>
+          <p className="text-xs text-cyan-50/70">{snapshot.trackedObjective ?? "No live objective."}</p>
+          <ul className="mt-2 space-y-1 text-sm">
             {contracts.length === 0 ? <li className="text-cyan-50/55">No accepted contracts saved on this computer.</li> : null}
             {contracts.map((contract, index) => (
-              <li key={`${contract.title}-${index}`} className="break-words rounded-md border border-cyan-200/10 px-2 py-1">
+              <li key={`${contract.title}-${index}`} className="rounded-sm border border-cyan-300/10 px-2 py-1">
                 {contract.title} · {contract.status}
               </li>
             ))}
           </ul>
+        </HudPanel>
+      ) : null}
+
+      {activeTab === "Mining" ? (
+        <div className="grid gap-2 lg:grid-cols-[16rem_minmax(0,1fr)_18rem]">
+          <HudPanel title="RS scan">
+            <p className="text-[11px] text-cyan-50/50">Auto-read off. Type the number from your own scan.</p>
+            <p className="mt-2 text-right font-mono text-4xl">{signature || "0"} <span className="text-base text-cyan-50/50">RS</span></p>
+            <div className="mt-2 grid grid-cols-3 gap-1">
+              {["7", "8", "9", "4", "5", "6", "1", "2", "3"].map((digit) => (
+                <button key={digit} type="button" className="cockpit-key" onClick={() => appendDigit(digit)}>
+                  {digit}
+                </button>
+              ))}
+              <button type="button" className="cockpit-key" onClick={() => setSignature("")}>
+                Clear
+              </button>
+              <button type="button" className="cockpit-key" onClick={() => appendDigit("0")}>
+                0
+              </button>
+              <button type="button" className="cockpit-key" onClick={() => setSignature((current) => current.slice(0, -1))}>
+                ⌫
+              </button>
+            </div>
+          </HudPanel>
+          <HudPanel title="What it is">
+            {signature && hits.length > 0 ? (
+              <ul className="space-y-2 text-sm">
+                {hits.map((hit) => (
+                  <li key={`${hit.ore}-${hit.rocks}-${hit.kind}`}>
+                    {hit.ore} ×{hit.rocks} · {hit.kind}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-cyan-50/60">{signature ? "No ore matches that signature." : "Scan a rock, then type its RS number."}</p>
+            )}
+            <ul className="mt-3 space-y-1 text-xs text-cyan-50/70">
+              {refinery.length === 0 ? <li>No refinery orders on this computer.</li> : null}
+              {refinery.map((order) => (
+                <li key={order}>{order}</li>
+              ))}
+            </ul>
+          </HudPanel>
+          <HudPanel title="Signatures">
+            <input
+              value={oreQuery}
+              onChange={(event) => setOreQuery(event.target.value)}
+              placeholder="Search an ore"
+              className="mb-2 w-full rounded-sm border border-cyan-300/20 bg-black/30 px-2 py-1 text-xs"
+            />
+            <ul className="max-h-[28rem] space-y-1 overflow-auto text-xs">
+              {(oreQuery.trim() ? ores.map((ore) => table.find((row) => row.ore === ore.name)).filter(Boolean) : table).map((row) =>
+                row ? (
+                  <li key={row.ore}>
+                    <button type="button" className="flex w-full items-center justify-between gap-2 rounded-sm border border-cyan-300/10 px-2 py-1 text-left" onClick={() => setOpenOre(openOre === row.ore ? null : row.ore)}>
+                      <span>{row.ore}</span>
+                      <span className="font-mono text-cyan-100">{row.signature}</span>
+                    </button>
+                    {openOre === row.ore ? (
+                      <p className="px-2 py-1 text-cyan-50/60">
+                        Clusters: {row.clusters.join(" · ")}
+                        {getOre(row.ore)?.locations[0] ? ` · ${getOre(row.ore)?.locations[0]?.name}` : ""}
+                      </p>
+                    ) : null}
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </HudPanel>
         </div>
       ) : null}
 
-      {tab === "Mining" ? (
-        <div className="space-y-2">
-          <Input value={signature} onChange={(event) => setSignature(event.target.value)} aria-label="Scanner signature" />
-          <p className="text-sm">
-            {hits.length > 0 ? hits.map((hit) => `${hit.ore} ×${hit.rocks}`).join(", ") : "No ore matches that signature."}
-          </p>
-          <ul className="space-y-1 text-sm">
-            {refinery.length === 0 ? <li className="text-cyan-50/55">No refinery orders on this computer.</li> : null}
-            {refinery.map((order) => (
-              <li key={order}>{order}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {tab === "Blueprints" ? (
-        <div className="space-y-2">
-          <Input value={blueprintQuery} onChange={(event) => setBlueprintQuery(event.target.value)} placeholder="Blueprint name" />
-          <ul className="space-y-1 text-sm">
+      {activeTab === "Blueprints" ? (
+        <HudPanel title="Blueprints">
+          <input
+            value={blueprintQuery}
+            onChange={(event) => setBlueprintQuery(event.target.value)}
+            placeholder="Blueprint name"
+            className="w-full rounded-sm border border-cyan-300/20 bg-black/30 px-2 py-1 text-sm"
+          />
+          <ul className="mt-2 space-y-1 text-sm">
             {(blueprintQuery.trim() ? blueprints : []).map((blueprint) => (
               <li key={blueprint.uuid} className="flex items-center justify-between gap-2">
-                <span className="break-words">{blueprint.name}</span>
+                <span>{blueprint.name}</span>
                 <button type="button" className="text-xs underline" onClick={() => toggleHunt(blueprint.name)}>
                   {hunt.includes(blueprint.name) ? "Hunting" : "Hunt"}
                 </button>
               </li>
             ))}
           </ul>
-          {hunt.length > 0 ? <p className="text-xs text-cyan-50/60">Hunting: {hunt.join(", ")}</p> : null}
-        </div>
+          {hunt.length > 0 ? <p className="mt-2 text-xs text-cyan-50/60">Hunting: {hunt.join(", ")}</p> : null}
+        </HudPanel>
       ) : null}
 
-      {tab === "Controls" ? (
-        <div className="space-y-2">
+      {activeTab === "Controls" ? (
+        <HudPanel title="Controls">
           <p className="text-xs text-cyan-50/60">Type the key already bound in Star Citizen. The button presses that key. It does not change the game files.</p>
-          {COCKPIT_CONTROLS.map((control) => (
-            <div key={control.id} className="flex items-center gap-2">
-              <span className="w-28 text-sm">{control.label}</span>
-              <Input
-                value={binds[control.id] ?? ""}
-                onChange={(event) => saveBind(control.id, event.target.value)}
-                aria-label={`${control.label} key`}
-                disabled={viewing}
-                className="w-24"
-              />
-              <Button size="sm" disabled={viewing} onClick={() => void press(control.id)}>
-                Press
-              </Button>
-            </div>
-          ))}
-          {controlNote ? <p className="text-xs text-amber-100">{controlNote}</p> : null}
-        </div>
+          <div className="mt-2 space-y-2">
+            {COCKPIT_CONTROLS.map((control) => (
+              <div key={control.id} className="flex items-center gap-2">
+                <span className="w-28 text-sm">{control.label}</span>
+                <input
+                  value={binds[control.id] ?? ""}
+                  onChange={(event) => saveBind(control.id, event.target.value)}
+                  aria-label={`${control.label} key`}
+                  disabled={viewing}
+                  className="w-24 rounded-sm border border-cyan-300/20 bg-black/30 px-2 py-1 text-sm"
+                />
+                <button type="button" className="cockpit-tab" disabled={viewing} onClick={() => void press(control.id)}>
+                  Press
+                </button>
+              </div>
+            ))}
+          </div>
+          {controlNote ? <p className="mt-2 text-xs text-amber-100">{controlNote}</p> : null}
+        </HudPanel>
       ) : null}
 
-      {tab === "Alerts" ? (
-        <ul className="space-y-1 text-sm">
-          {alerts.length === 0 ? <li className="text-cyan-50/55">No alert right now.</li> : null}
-          {alerts.map((alert) => (
-            <li key={alert.id} className="rounded-md border border-amber-200/30 px-2 py-1 text-amber-100">
-              {alert.text}
-            </li>
-          ))}
-        </ul>
+      {activeTab === "Alerts" ? (
+        <HudPanel title="Alerts">
+          <ul className="space-y-1 text-sm">
+            {alerts.length === 0 ? <li className="text-cyan-50/55">No alert right now.</li> : null}
+            {alerts.map((alert) => (
+              <li key={alert.id} className="rounded-sm border border-amber-200/30 px-2 py-1 text-amber-100">
+                {alert.text}
+              </li>
+            ))}
+          </ul>
+        </HudPanel>
       ) : null}
+
+      {controlNote && activeTab !== "Controls" ? <p className="text-xs text-amber-100">{controlNote}</p> : null}
+
+      <footer className="mt-auto flex flex-wrap items-center gap-3 border-t border-cyan-300/15 pt-2 text-[11px] text-cyan-50/60">
+        <span className={alerts.length === 0 ? "text-emerald-300" : "text-amber-200"}>{alerts.length === 0 ? "All systems nominal" : `${alerts.length} alert${alerts.length === 1 ? "" : "s"}`}</span>
+        <span>Pwr {powerOn == null ? "—" : powerOn ? "on" : "off"}</span>
+        <span>Wpn {weaponsOn == null ? "—" : weaponsOn ? "on" : "off"}</span>
+        <span>Thr {enginesOn == null ? "—" : enginesOn ? "on" : "off"}</span>
+        <span>{snapshot.locomotion ?? "No stance"}</span>
+        <span>{snapshot.location ?? "No location"}</span>
+        <span className="ml-auto">{now.toLocaleTimeString()}</span>
+      </footer>
     </section>
+  );
+}
+
+function hiddenFlight(layout: CockpitLayout, id: FlightPanelId) {
+  return layout.hiddenFlight.includes(id);
+}
+
+function hiddenFoot(layout: CockpitLayout, id: FootPanelId) {
+  return layout.hiddenFoot.includes(id);
+}
+
+function HudPanel({
+  title,
+  children,
+  editing = false,
+  onHide,
+}: {
+  title: string;
+  children: ReactNode;
+  editing?: boolean;
+  onHide?: () => void;
+}) {
+  return (
+    <section className={`cockpit-panel ${editing ? "cockpit-panel-edit" : ""}`}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="font-heading text-[11px] tracking-[0.18em] text-cyan-200/80 uppercase">{title}</h3>
+        {editing && onHide ? (
+          <button type="button" className="text-[10px] tracking-wide text-amber-200 uppercase" onClick={onHide}>
+            Hide
+          </button>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function VitalCard({
+  title,
+  value,
+  bar,
+  editing,
+  onHide,
+}: {
+  title: string;
+  value: string | null;
+  bar?: number | null;
+  editing?: boolean;
+  onHide?: () => void;
+}) {
+  return (
+    <HudPanel title={title} editing={editing} onHide={onHide}>
+      <p className="text-3xl font-medium">{value ?? "—"}</p>
+      {bar != null ? <Bar label={title} value={bar} /> : null}
+    </HudPanel>
+  );
+}
+
+function GaugeRing({ value, label }: { value: number | null; label: string }) {
+  const pct = value == null ? 0 : Math.round(value * 100);
+  return (
+    <div className="grid size-16 place-items-center rounded-full border-2 border-cyan-300/40 text-sm">
+      <span>
+        {value == null ? "—" : pct}
+        <span className="block text-[9px] text-cyan-50/50">{label}</span>
+      </span>
+    </div>
+  );
+}
+
+function Bar({ label, value }: { label: string; value: number | null }) {
+  const width = value == null ? 0 : Math.max(0, Math.min(100, Math.round(value * 100)));
+  return (
+    <div className="mt-2">
+      <div className="mb-1 flex justify-between text-[10px] text-cyan-50/45">
+        <span>{label}</span>
+        <span>{value == null ? "—" : `${width}%`}</span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-cyan-950">
+        <div className="h-full bg-cyan-300" style={{ width: `${width}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div className="rounded-sm border border-cyan-300/10 px-1 py-1">
+      <p className="text-cyan-50/45">{label}</p>
+      <p>{value || "—"}</p>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div className="flex justify-between gap-2">
+      <dt className="text-cyan-50/50">{label}</dt>
+      <dd>{value || "—"}</dd>
+    </div>
+  );
+}
+
+function ControlChip({
+  label,
+  bind,
+  disabled,
+  onBind,
+  onPress,
+}: {
+  label: string;
+  bind: string;
+  disabled: boolean;
+  onBind: (value: string) => void;
+  onPress: () => void;
+}) {
+  return (
+    <div className="rounded-sm border border-cyan-300/15 p-1">
+      <button type="button" className="w-full text-left text-[11px]" disabled={disabled} onClick={onPress}>
+        {label}
+      </button>
+      <input
+        value={bind}
+        onChange={(event) => onBind(event.target.value)}
+        disabled={disabled}
+        aria-label={`${label} key`}
+        className="mt-1 w-full rounded-sm border border-cyan-300/15 bg-black/30 px-1 py-0.5 text-[11px]"
+      />
+    </div>
+  );
+}
+
+function PowerCard({
+  title,
+  on,
+  bind,
+  disabled,
+  onBind,
+  onPress,
+}: {
+  title: string;
+  on: boolean | null;
+  bind: string;
+  disabled: boolean;
+  onBind: (value: string) => void;
+  onPress: () => void;
+}) {
+  return (
+    <div className={`rounded-sm border p-2 ${on === false ? "border-red-400/40 bg-red-950/30" : "border-cyan-300/15"}`}>
+      <p className="text-[11px] tracking-wide text-cyan-50/60 uppercase">{title}</p>
+      <p className="mt-1 text-sm">{on == null ? "Not reported" : on ? "On" : "Off"}</p>
+      <input
+        value={bind}
+        onChange={(event) => onBind(event.target.value)}
+        disabled={disabled}
+        aria-label={`${title} key`}
+        className="mt-2 w-full rounded-sm border border-cyan-300/15 bg-black/30 px-1 py-0.5 text-[11px]"
+      />
+      <button type="button" className="cockpit-tab mt-1 w-full" disabled={disabled} onClick={onPress}>
+        Press bind
+      </button>
+    </div>
   );
 }
 
@@ -285,16 +785,12 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-function Stat({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div className="rounded-lg border border-cyan-200/15 px-2 py-2">
-      <dt className="text-[11px] text-cyan-50/50">{label}</dt>
-      <dd className="break-words">{value || "—"}</dd>
-    </div>
-  );
-}
-
 function percent(value: number | null): string | null {
   if (value == null) return null;
   return `${Math.round(value * 100)}%`;
+}
+
+function yesNo(value: boolean | null): string | null {
+  if (value == null) return null;
+  return value ? "Yes" : "No";
 }
