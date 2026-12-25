@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const { checkForUpdate, installUpdate } = require("./update.cjs");
+const { EMPTY_WATCH, readLogAdvance } = require("./log-watch.cjs");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
@@ -21,7 +22,7 @@ let spotifyCallback = null;
 const SPOTIFY_CALLBACK_PORT = 43821;
 let spotifyRedirect = `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}/spotify/callback`;
 let watchPath = null;
-let watchOffset = 0;
+let watchCursor = { ...EMPTY_WATCH };
 let watchTimer = null;
 let watchText = "";
 let pendingChunks = [];
@@ -29,6 +30,10 @@ let quitting = false;
 let watchPaused = false;
 let findTimer = null;
 let tray = null;
+let hotkeyProcess = null;
+let hotkeyHookReady = false;
+let lastOverlayHotkeyAt = 0;
+let lastMainHotkeyAt = 0;
 
 function standaloneDir() {
   if (app.isPackaged) return path.join(process.resourcesPath, "standalone");
@@ -213,37 +218,27 @@ function startAutoWatch() {
 
 function readWatch() {
   if (!watchPath) return;
-  let stat;
+  let next;
   try {
-    stat = fs.statSync(watchPath);
+    next = readLogAdvance(watchPath, watchCursor);
   } catch {
     return;
   }
-  if (stat.size < watchOffset) {
-    watchOffset = 0;
+  watchCursor = next.cursor;
+  if (next.reset) {
     watchText = "";
     sendChunk({ path: watchPath, text: "", reset: true });
   }
-  if (stat.size === watchOffset) return;
-  const length = stat.size - watchOffset;
-  const buffer = Buffer.alloc(length);
-  const fd = fs.openSync(watchPath, "r");
-  try {
-    fs.readSync(fd, buffer, 0, length, watchOffset);
-  } finally {
-    fs.closeSync(fd);
-  }
-  watchOffset = stat.size;
-  const text = buffer.toString("utf8");
-  watchText += text;
-  sendChunk({ path: watchPath, text, reset: false });
+  if (!next.text) return;
+  watchText += next.text;
+  sendChunk({ path: watchPath, text: next.text, reset: false });
 }
 
 function stopWatch() {
   if (watchTimer) clearInterval(watchTimer);
   watchTimer = null;
   watchPath = null;
-  watchOffset = 0;
+  watchCursor = { ...EMPTY_WATCH };
   watchText = "";
 }
 
@@ -251,7 +246,7 @@ function startWatch(filePath) {
   watchPaused = false;
   stopWatch();
   watchPath = filePath;
-  watchOffset = 0;
+  watchCursor = { ...EMPTY_WATCH };
   readWatch();
   watchTimer = setInterval(readWatch, 1500);
   return { path: filePath };
@@ -383,14 +378,29 @@ function syncWidgetWindows(widgets) {
   }
 }
 
+function overlayDisplay() {
+  return screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+}
+
+function raiseOverlayConsole() {
+  if (!overlayConsole || overlayConsole.isDestroyed()) return;
+  keepAbove(overlayConsole);
+  if (overlayConsole.isMinimized()) overlayConsole.restore();
+  overlayConsole.show();
+  overlayConsole.moveTop();
+  overlayConsole.focus();
+}
+
 function openOverlayConsole() {
   if (!serverUrl) return;
   if (overlayConsole && !overlayConsole.isDestroyed()) {
-    overlayConsole.show();
-    overlayConsole.focus();
+    raiseOverlayConsole();
     return;
   }
+  const area = overlayDisplay().workArea;
   overlayConsole = new BrowserWindow({
+    x: area.x + 40,
+    y: area.y + 40,
     width: 420,
     height: 760,
     minWidth: 340,
@@ -399,12 +409,14 @@ function openOverlayConsole() {
     backgroundColor: "#070b10",
     autoHideMenuBar: true,
     alwaysOnTop: true,
+    show: false,
     icon: path.join(__dirname, "icon.png"),
     webPreferences: windowPreferences(),
   });
   keepAbove(overlayConsole);
   attachNavigation(overlayConsole);
   overlayConsole.webContents.on("did-finish-load", () => flushChunks(overlayConsole));
+  overlayConsole.once("ready-to-show", () => raiseOverlayConsole());
   overlayConsole.on("closed", () => {
     overlayConsole = null;
   });
@@ -415,12 +427,86 @@ function openOverlayConsole() {
   void overlayConsole.loadURL(`${serverUrl}/overlay/console`);
 }
 
+function overlayIsOpen() {
+  return Boolean(overlayConsole && !overlayConsole.isDestroyed() && overlayConsole.isVisible());
+}
+
 function toggleOverlayConsole() {
-  if (overlayConsole && !overlayConsole.isDestroyed() && overlayConsole.isVisible()) {
+  const now = Date.now();
+  if (now - lastOverlayHotkeyAt < 250) return;
+  lastOverlayHotkeyAt = now;
+  if (overlayIsOpen()) {
     overlayConsole.hide();
     return;
   }
   openOverlayConsole();
+}
+
+function requestMainWindow() {
+  const now = Date.now();
+  if (now - lastMainHotkeyAt < 250) return;
+  lastMainHotkeyAt = now;
+  showMainWindow();
+}
+
+function stopHotkeyHook() {
+  hotkeyHookReady = false;
+  if (!hotkeyProcess) return;
+  hotkeyProcess.kill();
+  hotkeyProcess = null;
+}
+
+function startHotkeyHook() {
+  if (process.platform !== "win32" || hotkeyProcess) return false;
+  const script = path.join(__dirname, "hotkey-hook.ps1");
+  if (!fs.existsSync(script)) return false;
+  hotkeyProcess = spawn("powershell.exe", ["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script], {
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, LODESTAR_PID: String(process.pid) },
+  });
+  let buffer = "";
+  hotkeyProcess.stdout.on("data", (chunk) => {
+    buffer += chunk.toString("utf8").replace(/\u0000/g, "");
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const key = line.trim();
+      if (key === "HOOK_OK") {
+        hotkeyHookReady = true;
+        globalShortcut.unregister(OVERLAY_HOTKEY);
+        globalShortcut.unregister(MAIN_HOTKEY);
+      }
+      if (key === "HOOK_FAIL") hotkeyHookReady = false;
+      if (key === "F6") toggleOverlayConsole();
+      if (key === "F7") requestMainWindow();
+    }
+  });
+  hotkeyProcess.on("exit", () => {
+    hotkeyProcess = null;
+    hotkeyHookReady = false;
+  });
+  return true;
+}
+
+function registerDesktopHotkeys() {
+  const hooked = startHotkeyHook();
+  const fallback = () => {
+    if (hotkeyHookReady) return;
+    const registered = globalShortcut.register(OVERLAY_HOTKEY, () => toggleOverlayConsole());
+    if (!registered) {
+      dialog.showErrorBox("Overlay hotkey unavailable", "F6 is already used by another app. Open the overlay from the Lodestar window.");
+    }
+    const mainRegistered = globalShortcut.register(MAIN_HOTKEY, () => requestMainWindow());
+    if (!mainRegistered) {
+      dialog.showErrorBox("Main window hotkey unavailable", "F7 is already used by another app. Use Open main window in the overlay editor, or the Lodestar tray icon.");
+    }
+  };
+  if (!hooked) {
+    fallback();
+    return;
+  }
+  setTimeout(fallback, 10000);
 }
 
 function showMainWindow() {
@@ -656,20 +742,14 @@ if (!gotLock) {
     createMainWindow();
     createTray();
     startAutoWatch();
-    const registered = globalShortcut.register(OVERLAY_HOTKEY, () => toggleOverlayConsole());
-    if (!registered) {
-      dialog.showErrorBox("Overlay hotkey unavailable", "F6 is already used by another app. Open the overlay from the Lodestar window.");
-    }
-    const mainRegistered = globalShortcut.register(MAIN_HOTKEY, () => showMainWindow());
-    if (!mainRegistered) {
-      dialog.showErrorBox("Main window hotkey unavailable", "F7 is already used by another app. Use Open main window in the overlay editor, or the Lodestar tray icon.");
-    }
+    registerDesktopHotkeys();
   });
 
   app.on("window-all-closed", () => {
     if (findTimer) clearInterval(findTimer);
     findTimer = null;
     stopWatch();
+    stopHotkeyHook();
     globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
     stopSpotifyCallback();
@@ -681,6 +761,7 @@ if (!gotLock) {
     if (findTimer) clearInterval(findTimer);
     findTimer = null;
     stopWatch();
+    stopHotkeyHook();
     globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
     stopSpotifyCallback();

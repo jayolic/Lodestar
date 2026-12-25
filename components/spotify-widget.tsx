@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/components/locale-provider";
@@ -34,7 +34,7 @@ export function SpotifyWidget() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const response = await fetch("/api/spotify");
     const payload = (await response.json()) as SpotifySnapshot & { error?: string };
     if (!response.ok) {
@@ -46,13 +46,20 @@ export function SpotifyWidget() {
       if (payload.clientId) setClientId(payload.clientId);
       clientIdReady.current = true;
     }
-  }
+  }, [t]);
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 2000);
-    return () => window.clearInterval(timer);
-  }, []);
+    const timer = window.setInterval(() => {
+      void refresh();
+    }, 2000);
+    const kickoff = window.setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(kickoff);
+    };
+  }, [refresh]);
 
   async function connect() {
     setBusy(true);

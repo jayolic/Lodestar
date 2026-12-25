@@ -33,9 +33,11 @@ import { TradePanel, type RankedRoute } from "@/components/trade-panel";
 import { resolveTradeEndpoint, systemId } from "@/lib/trade-map";
 import type { StarMapRoute } from "@/components/star-map";
 import { usePlayerFix } from "@/components/use-player-fix";
+import { applyLogEvents } from "@/lib/contracts";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
+import { EMPTY_WATCH, readLogAdvance, type LogWatchCursor } from "@/lib/log-watch";
 import { resolvePlayerBody } from "@/lib/locate";
-import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
+import { displayTitle, normalizeName } from "@/lib/names";
 import { reputationRequirement } from "@/lib/reputation";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
@@ -100,12 +102,16 @@ export function LodestarApp() {
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<MissionSummary[]>([]);
   const [missionTotal, setMissionTotal] = useState(0);
+  const [missionPage, setMissionPage] = useState(1);
+  const [missionLastPage, setMissionLastPage] = useState(1);
   const [missionError, setMissionError] = useState<string | null>(null);
   const [missionLoading, setMissionLoading] = useState(false);
   const [openMission, setOpenMission] = useState<MissionDetail | null>(null);
 
   const [blueprints, setBlueprints] = useState<BlueprintSummary[]>([]);
   const [blueprintTotal, setBlueprintTotal] = useState(0);
+  const [blueprintPage, setBlueprintPage] = useState(1);
+  const [blueprintLastPage, setBlueprintLastPage] = useState(1);
   const [blueprintError, setBlueprintError] = useState<string | null>(null);
   const [blueprintLoading, setBlueprintLoading] = useState(false);
   const [openBlueprint, setOpenBlueprint] = useState<BlueprintDetail | null>(null);
@@ -133,8 +139,9 @@ export function LodestarApp() {
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const watchTimer = useRef<number | null>(null);
-  const watchOffset = useRef(0);
-  const fileHandle = useRef<FileSystemFileHandle | null>(null);
+  const watchCursor = useRef<LogWatchCursor>({ ...EMPTY_WATCH });
+  const watchBusy = useRef(false);
+  const directoryHandle = useRef<FileSystemDirectoryHandle | null>(null);
 
   const keys = useMemo(() => ownedKeys(owned), [owned]);
 
@@ -234,37 +241,44 @@ export function LodestarApp() {
     };
   }, [selectedBody]);
 
-  const loadMissions = useCallback(async (text: string, system: MapMode) => {
+  const loadMissions = useCallback(async (text: string, system: MapMode, page: number) => {
     setMissionLoading(true);
     setMissionError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
     if (system !== "galaxy") params.set("system", system[0].toUpperCase() + system.slice(1));
+    if (showUnreleased) params.set("unreleased", "1");
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/missions?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Mission search failed");
       setMissions(payload.missions ?? []);
       setMissionTotal(payload.total ?? 0);
+      setMissionPage(payload.page ?? page);
+      setMissionLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setMissions([]);
       setMissionError(error instanceof Error ? error.message : "Mission search failed");
     } finally {
       setMissionLoading(false);
     }
-  }, []);
+  }, [showUnreleased]);
 
-  const loadBlueprints = useCallback(async (text: string) => {
+  const loadBlueprints = useCallback(async (text: string, page: number) => {
     setBlueprintLoading(true);
     setBlueprintError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/blueprints?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Blueprint search failed");
       setBlueprints(payload.blueprints ?? []);
       setBlueprintTotal(payload.total ?? 0);
+      setBlueprintPage(payload.page ?? page);
+      setBlueprintLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setBlueprints([]);
       setBlueprintError(error instanceof Error ? error.message : "Blueprint search failed");
@@ -274,12 +288,17 @@ export function LodestarApp() {
   }, []);
 
   useEffect(() => {
+    setMissionPage(1);
+    setBlueprintPage(1);
+  }, [query, mapMode, panel, showUnreleased]);
+
+  useEffect(() => {
     const handle = window.setTimeout(() => {
-      if (panel === "contracts") void loadMissions(query, mapMode);
-      if (panel === "blueprints") void loadBlueprints(query);
+      if (panel === "contracts") void loadMissions(query, mapMode, missionPage);
+      if (panel === "blueprints") void loadBlueprints(query, blueprintPage);
     }, 250);
     return () => window.clearTimeout(handle);
-  }, [panel, query, mapMode, loadMissions, loadBlueprints]);
+  }, [panel, query, mapMode, missionPage, blueprintPage, showUnreleased, loadMissions, loadBlueprints]);
 
   const resolveContract = useCallback(async (contract: AcceptedContract) => {
     if (details[contract.id] || matchErrors[contract.id]) return;
@@ -403,39 +422,7 @@ export function LodestarApp() {
 
   function applyEvents(events: LogEvent[], source: AcceptedContract["source"]) {
     if (source === "log" && !readGameLog.current) return;
-    setContracts((current) => {
-      let next = [...current];
-      for (const event of events) {
-        if (event.type === "contract_accepted") {
-          const existing = next.find(
-            (item) => item.status === "active" && titlesMatch(item.title, event.title),
-          );
-          if (!existing) {
-            next = [
-              {
-                id: crypto.randomUUID(),
-                title: event.title,
-                acceptedAt: event.at ?? new Date().toISOString(),
-                source,
-                status: "active",
-                missionUuids: [],
-              },
-              ...next,
-            ];
-          }
-        }
-        if (event.type === "contract_complete" || event.type === "contract_failed") {
-          next = next.map((item) =>
-            item.status === "active" &&
-            titlesMatch(item.title, event.title) &&
-            (source !== "sample" || item.source === "sample")
-              ? { ...item, status: event.type === "contract_complete" ? "complete" : "failed" }
-              : item,
-          );
-        }
-      }
-      return next.slice(0, 40);
-    });
+    setContracts((current) => applyLogEvents(current, events, source));
 
     setOwned((current) => {
       let next = current;
@@ -484,9 +471,9 @@ export function LodestarApp() {
     }
     try {
       const directory = await picker({ mode: "read" });
-      const handle = await directory.getFileHandle("Game.log");
-      fileHandle.current = handle;
-      watchOffset.current = 0;
+      await directory.getFileHandle("Game.log");
+      directoryHandle.current = directory;
+      watchCursor.current = { ...EMPTY_WATCH };
       if (watchTimer.current) window.clearInterval(watchTimer.current);
       setLogStatus({
         mode: "watching",
@@ -509,15 +496,22 @@ export function LodestarApp() {
 
   async function pollLog() {
     if (!readGameLog.current) return;
-    const handle = fileHandle.current;
-    if (!handle) return;
-    const file = await handle.getFile();
-    if (file.size < watchOffset.current) watchOffset.current = 0;
-    if (file.size === watchOffset.current) return;
-    const text = await file.slice(watchOffset.current).text();
-    watchOffset.current = file.size;
-    const events = parseGameLog(text);
-    if (events.length > 0) applyEvents(events, "log");
+    const directory = directoryHandle.current;
+    if (!directory || watchBusy.current) return;
+    watchBusy.current = true;
+    try {
+      const handle = await directory.getFileHandle("Game.log");
+      const file = await handle.getFile();
+      const next = await readLogAdvance(file, watchCursor.current);
+      watchCursor.current = next.cursor;
+      if (!next.text) return;
+      const events = parseGameLog(next.text);
+      if (events.length > 0) applyEvents(events, "log");
+    } catch {
+      // Game.log is rotated on every launch. Keep watching and pick up the new file.
+    } finally {
+      watchBusy.current = false;
+    }
   }
 
   async function pinMission(mission: MissionSummary | MissionDetail) {
@@ -533,6 +527,7 @@ export function LodestarApp() {
       source: "manual",
       status: "active",
       missionUuids: [mission.uuid],
+      logMissionId: null,
     };
     setContracts((current) => [contract, ...current]);
     setPanel("contracts");
@@ -698,12 +693,14 @@ export function LodestarApp() {
       tradeRoute.buy.system,
       systemMap?.bodies ?? [],
       systemMap?.places ?? [],
+      [tradeRoute.buy.moon, tradeRoute.buy.orbit, tradeRoute.buy.planet],
     );
     const sell = resolveTradeEndpoint(
       tradeRoute.sell.place,
       tradeRoute.sell.system,
       systemMap?.bodies ?? [],
       systemMap?.places ?? [],
+      [tradeRoute.sell.moon, tradeRoute.sell.orbit, tradeRoute.sell.planet],
     );
     return {
       buyUuid: buy.uuid,
@@ -736,7 +733,8 @@ export function LodestarApp() {
       if (window.lodestar) void window.lodestar.stopWatch();
       if (watchTimer.current) window.clearInterval(watchTimer.current);
       watchTimer.current = null;
-      fileHandle.current = null;
+      directoryHandle.current = null;
+      watchCursor.current = { ...EMPTY_WATCH };
       setLogStatus({
         mode: "idle",
         label: t("logOff"),
@@ -1224,7 +1222,7 @@ export function LodestarApp() {
                 <p className="mb-2 text-xs text-cyan-50/55">
                   {missionLoading
                     ? t("searching")
-                    : t("showingContracts", { shown: visibleMissions.length, total: missionTotal })}
+                    : `${t("showingContracts", { shown: visibleMissions.length, total: missionTotal })}${t("pageOf", { page: missionPage, lastPage: missionLastPage })}`}
                 </p>
                 {missionError ? <p className="text-sm text-amber-100">{missionError}</p> : null}
                 {!missionLoading && !missionError && visibleMissions.length === 0 ? (
@@ -1269,6 +1267,26 @@ export function LodestarApp() {
                     </li>
                   ))}
                 </ul>
+                {missionLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={missionPage <= 1}
+                      onClick={() => setMissionPage((page) => Math.max(1, page - 1))}
+                    >
+                      {t("previous")}
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={missionPage >= missionLastPage}
+                      onClick={() => setMissionPage((page) => page + 1)}
+                    >
+                      {t("next")}
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
@@ -1276,7 +1294,9 @@ export function LodestarApp() {
               <section className="mt-4">
                 <h2 className="mb-2 text-sm font-medium">{t("blueprintCatalog")}</h2>
                 <p className="mb-2 text-xs text-cyan-50/55">
-                  {blueprintLoading ? t("searching") : t("catalogCount", { shown: blueprints.length, total: blueprintTotal })}
+                  {blueprintLoading
+                    ? t("searching")
+                    : `${t("catalogCount", { shown: blueprints.length, total: blueprintTotal })}${t("pageOf", { page: blueprintPage, lastPage: blueprintLastPage })}`}
                 </p>
                 {blueprintError ? <p className="text-sm text-amber-100">{blueprintError}</p> : null}
                 {!blueprintLoading && !blueprintError && blueprints.length === 0 ? (
@@ -1316,6 +1336,26 @@ export function LodestarApp() {
                     );
                   })}
                 </ul>
+                {blueprintLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={blueprintPage <= 1}
+                      onClick={() => setBlueprintPage((page) => Math.max(1, page - 1))}
+                    >
+                      {t("previous")}
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={blueprintPage >= blueprintLastPage}
+                      onClick={() => setBlueprintPage((page) => page + 1)}
+                    >
+                      {t("next")}
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 

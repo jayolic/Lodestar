@@ -19,6 +19,9 @@ type RouteQuote = {
   terminal: string;
   place: string;
   system: string | null;
+  planet?: string | null;
+  orbit?: string | null;
+  moon?: string | null;
   price: number;
   stock: number;
 };

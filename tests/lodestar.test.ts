@@ -17,7 +17,7 @@ import { hangarAlertDue, hangarLightColors, hangarStatusAt, parseTrackerAnchor }
 import { compareVersions, interpretReleaseResponse, shouldOfferUpdate } from "../lib/update";
 import { getCargoShip, listCargoShips } from "../lib/ships";
 import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
-import { resolveTradeBody } from "../lib/trade-map";
+import { resolveTradeBody, resolveTradeEndpoint } from "../lib/trade-map";
 import { holdProfit, rankRoutes } from "../lib/trade-route";
 import { getBlueprint, getGameVersion, getMission, matchMissions, searchBlueprints, searchMissions } from "../lib/patch";
 import { reputationRequirement } from "../lib/reputation";
@@ -223,6 +223,42 @@ test("trade places resolve onto the planet or moon that holds them", () => {
   assert.equal(resolveTradeBody("Area 18", map.bodies, map.places)?.name, "ArcCorp");
   assert.equal(resolveTradeBody("Lorville", map.bodies, map.places)?.name, "Hurston");
   assert.equal(resolveTradeBody("Daymar", map.bodies, map.places)?.name, "Daymar");
+});
+
+test("contract search hides unreleased missions unless asked", () => {
+  const hidden = searchMissions({ system: "Stanton", page: 1 });
+  const shown = searchMissions({ system: "Stanton", includeUnreleased: true, page: 1 });
+  assert.equal(hidden.total, 307);
+  assert.equal(shown.total, 347);
+  assert.equal(hidden.missions.every((mission) => mission.released && !mission.notForRelease), true);
+});
+
+test("trade routes fall back to the moon or planet when the station is missing from the map", () => {
+  const stanton = getSystemMap("stanton");
+  const pyro = getSystemMap("pyro");
+  const nyx = getSystemMap("nyx");
+  assert.equal(
+    resolveTradeEndpoint("CRU-L5 Beautiful Glen Station", "Stanton", stanton.bodies, stanton.places, [
+      null,
+      "Crusader Lagrange Point 5",
+      "Crusader",
+    ]).bodyName,
+    "Crusader",
+  );
+  assert.equal(
+    resolveTradeEndpoint("Green Imperial Housing Exchange", "Stanton", stanton.bodies, stanton.places, [
+      "Yela",
+      "Crusader",
+      "Crusader",
+    ]).bodyName,
+    "Yela",
+  );
+  assert.equal(
+    resolveTradeEndpoint("Rod's Fuel 'N Supplies", "Pyro", pyro.bodies, pyro.places, [null, "Pyro V Lagrange Point 4", "Pyro V"])
+      .bodyName,
+    "Pyro V",
+  );
+  assert.equal(resolveTradeBody("Pyro Gateway (Nyx)", nyx.bodies, nyx.places)?.name, "Pyro Gateway");
 });
 
 test("settings keep text size inside the fit range and default to English", () => {

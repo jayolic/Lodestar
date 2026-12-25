@@ -35,18 +35,19 @@ function ownedSet(ownedKeys: Iterable<string>): Set<string> {
 
 export function poolOdds(pool: BlueprintPool, ownedKeys: Iterable<string>): PoolOdds {
   const owned = ownedSet(ownedKeys);
-  const missing = pool.items.filter((item) => !owned.has(normalizeName(item.name)));
+  const uniqueItems = uniquePoolItems(pool.items);
+  const missing = uniqueItems.filter((item) => !owned.has(normalizeName(item.name)));
   const rollChance = clampChance(pool.dropChance);
   const perMissing = missing.length > 0 ? rollChance / missing.length : 0;
 
   return {
     poolUuid: pool.poolUuid,
     rollChance,
-    itemCount: pool.items.length,
-    ownedCount: pool.items.length - missing.length,
+    itemCount: uniqueItems.length,
+    ownedCount: uniqueItems.length - missing.length,
     missingCount: missing.length,
     anyNewChance: missing.length > 0 ? rollChance : 0,
-    items: pool.items.map((item) => {
+    items: uniqueItems.map((item) => {
       const isOwned = owned.has(normalizeName(item.name));
       return {
         uuid: item.uuid,
@@ -56,6 +57,18 @@ export function poolOdds(pool: BlueprintPool, ownedKeys: Iterable<string>): Pool
       };
     }),
   };
+}
+
+function uniquePoolItems(items: BlueprintPool["items"]): BlueprintPool["items"] {
+  const seen = new Set<string>();
+  const unique: BlueprintPool["items"] = [];
+  for (const item of items) {
+    const key = normalizeName(item.name) || item.uuid;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(item);
+  }
+  return unique;
 }
 
 export function missionOdds(pools: BlueprintPool[], ownedKeys: Iterable<string>): MissionOdds {
