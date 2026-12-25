@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/components/locale-provider";
@@ -9,6 +9,7 @@ import type { SpotifyAction, SpotifySnapshot } from "@/lib/spotify-types";
 const EMPTY: SpotifySnapshot = {
   connected: false,
   clientIdSet: false,
+  clientId: null,
   redirectUri: "",
   title: null,
   artist: null,
@@ -28,6 +29,7 @@ export function SpotifyWidget() {
   const { t } = useLocale();
   const [snapshot, setSnapshot] = useState<SpotifySnapshot>(EMPTY);
   const [clientId, setClientId] = useState("");
+  const clientIdReady = useRef(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -39,6 +41,10 @@ export function SpotifyWidget() {
       return;
     }
     setSnapshot(payload);
+    if (!clientIdReady.current) {
+      if (payload.clientId) setClientId(payload.clientId);
+      clientIdReady.current = true;
+    }
   }
 
   useEffect(() => {

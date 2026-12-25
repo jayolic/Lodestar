@@ -1,5 +1,5 @@
 import { jsonError } from "@/lib/http";
-import { beginSpotifyLogin, isSpotifyClientId, spotifyRedirectUri } from "@/lib/spotify";
+import { beginSpotifyLogin, isSpotifyClientId, readSpotifyClientId, spotifyRedirectUri } from "@/lib/spotify";
 import { isLocalHost } from "@/lib/telemetry";
 
 export async function POST(request: Request) {
@@ -16,10 +16,11 @@ export async function POST(request: Request) {
   } catch {
     return jsonError("Send the Spotify Client ID", 400);
   }
-  const clientId =
+  const posted =
     body !== null && typeof body === "object" && "clientId" in body && typeof body.clientId === "string"
       ? body.clientId.trim()
       : "";
+  const clientId = posted || (await readSpotifyClientId()) || "";
   if (!isSpotifyClientId(clientId)) return jsonError("Enter the Client ID from the Spotify developer dashboard.", 400);
   try {
     const redirectUri = spotifyRedirectUri(request);
