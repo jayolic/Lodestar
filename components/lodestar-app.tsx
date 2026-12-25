@@ -63,6 +63,7 @@ import type {
   OwnedBlueprint,
   StarSystemId,
   SystemMap,
+  UnlockingMission,
 } from "@/lib/types";
 
 type Panel = "contracts" | "blueprints" | "trade" | "tools" | "hangars" | "ship" | "settings";
@@ -1384,8 +1385,10 @@ export function LodestarApp() {
                 <BlueprintSheet
                   blueprint={openBlueprint}
                   onClose={() => setOpenBlueprint(null)}
-                  onOpenMission={(title) => {
-                    setQuery(title);
+                  onOpenMission={(mission) => {
+                    setQuery(mission.title);
+                    const system = mission.systems?.[0]?.toLowerCase();
+                    if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
                     setMapOpen(false);
                     setPanel("contracts");
                     setOpenBlueprint(null);
@@ -1602,7 +1605,7 @@ function BlueprintSheet({
 }: {
   blueprint: BlueprintDetail;
   onClose: () => void;
-  onOpenMission: (title: string) => void;
+  onOpenMission: (mission: UnlockingMission) => void;
 }) {
   const { t } = useLocale();
   return (
@@ -1646,7 +1649,7 @@ function BlueprintSheet({
             <button
               key={`${mission.title}-${mission.debugName ?? mission.webUrl}`}
               className="block w-full text-left underline-offset-2 hover:underline"
-              onClick={() => onOpenMission(mission.title)}
+              onClick={() => onOpenMission(mission)}
             >
               <span className="block text-xs text-cyan-100">{displayTitle(mission.title)}</span>
               {(mission.systems?.length ?? 0) > 0 ? (
