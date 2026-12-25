@@ -6,7 +6,10 @@ import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
 import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
-import { codeChallenge, createCodeVerifier, playbackCommand } from "../lib/spotify";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { codeChallenge, createCodeVerifier, playbackCommand, readSpotifyClientId, saveSpotifyClientId } from "../lib/spotify";
 import { missingTranslations, translate } from "../lib/messages";
 import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
 import { emptyTelemetry } from "../lib/telemetry-types";
@@ -300,4 +303,21 @@ test("Spotify login uses PKCE and the official playback commands", () => {
   assert.deepEqual(playbackCommand("pause"), { method: "PUT", path: "pause" });
   assert.deepEqual(playbackCommand("next"), { method: "POST", path: "next" });
   assert.deepEqual(playbackCommand("previous"), { method: "POST", path: "previous" });
+});
+
+test("a Spotify Client ID saved in the local data folder is reused", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "lodestar-spotify-"));
+  const previous = process.env.LODESTAR_DATA_DIR;
+  process.env.LODESTAR_DATA_DIR = dir;
+  try {
+    const clientId = "lodestarTestClient01";
+    await saveSpotifyClientId(clientId);
+    assert.equal(await readSpotifyClientId(), clientId);
+    const saved = JSON.parse(await readFile(path.join(dir, "spotify-client.json"), "utf8")) as { clientId?: string };
+    assert.equal(saved.clientId, clientId);
+  } finally {
+    if (previous === undefined) delete process.env.LODESTAR_DATA_DIR;
+    else process.env.LODESTAR_DATA_DIR = previous;
+    await rm(dir, { recursive: true, force: true });
+  }
 });

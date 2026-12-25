@@ -227,6 +227,7 @@ export async function spotifySnapshot(redirectUri: string): Promise<SpotifySnaps
   const base: SpotifySnapshot = {
     connected: Boolean(session),
     clientIdSet: Boolean(clientId),
+    clientId,
     redirectUri,
     title: null,
     artist: null,
