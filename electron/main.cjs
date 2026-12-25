@@ -19,7 +19,7 @@ let serverLog = "";
 let serverUrl = null;
 let spotifyCallback = null;
 const SPOTIFY_CALLBACK_PORT = 43821;
-const SPOTIFY_REDIRECT = `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}/spotify/callback`;
+let spotifyRedirect = `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}/spotify/callback`;
 let watchPath = null;
 let watchOffset = 0;
 let watchTimer = null;
@@ -100,7 +100,7 @@ async function startServer() {
       HOSTNAME: "127.0.0.1",
       NODE_ENV: "production",
       LODESTAR_DATA_DIR: app.getPath("userData"),
-      LODESTAR_SPOTIFY_REDIRECT: SPOTIFY_REDIRECT,
+      LODESTAR_SPOTIFY_REDIRECT: spotifyRedirect,
     },
     stdio: "pipe",
   });
@@ -458,31 +458,99 @@ function createTray() {
   tray.on("click", () => showMainWindow());
 }
 
-function startSpotifyCallback() {
-  if (spotifyCallback) return;
-  spotifyCallback = http.createServer((request, response) => {
-    const url = new URL(request.url || "/", `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}`);
-    if (url.pathname !== "/spotify/callback" || !serverUrl) {
-      response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-      response.end("Not found");
+function spotifyPage(message) {
+  const text = String(message)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+  return `<!doctype html><html><body style="font-family:sans-serif;background:#070b10;color:#e7eef3;padding:2rem"><p>${text}</p></body></html>`;
+}
+
+function replySpotify(response, status, body) {
+  if (response.headersSent || response.writableEnded) return;
+  response.writeHead(status, {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    connection: "close",
+  });
+  response.end(body);
+}
+
+function handleSpotifyCallback(request, response) {
+  const reply = (status, body) => {
+    try {
+      replySpotify(response, status, body);
+    } catch {
+      if (!response.writableEnded) response.end();
+    }
+  };
+  try {
+    const port = spotifyCallback?.address()?.port || SPOTIFY_CALLBACK_PORT;
+    const url = new URL(request.url || "/", `http://127.0.0.1:${port}`);
+    if (url.pathname !== "/spotify/callback" && url.pathname !== "/api/spotify/callback") {
+      reply(404, spotifyPage("Not found"));
       return;
     }
-    const target = `${serverUrl}/api/spotify/callback${url.search}`;
-    fetch(target)
-      .then(async (result) => {
-        const text = await result.text();
-        response.writeHead(result.status, { "content-type": "text/html; charset=utf-8" });
-        response.end(text);
-      })
-      .catch(() => {
-        response.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
-        response.end("Lodestar could not finish the Spotify login.");
+    if (!serverUrl) {
+      reply(503, spotifyPage("Lodestar is still starting. Open the Spotify login again in a moment."));
+      return;
+    }
+    const target = new URL(`/api/spotify/callback${url.search}`, serverUrl);
+    const proxy = http.get(target, (result) => {
+      const chunks = [];
+      result.on("data", (chunk) => chunks.push(chunk));
+      result.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        reply(result.statusCode || 502, text || spotifyPage("Lodestar could not finish the Spotify login."));
       });
+      result.on("error", () => {
+        reply(502, spotifyPage("Lodestar could not finish the Spotify login."));
+      });
+    });
+    proxy.setTimeout(15000, () => {
+      proxy.destroy();
+      reply(504, spotifyPage("The Spotify login timed out. Start the login again."));
+    });
+    proxy.on("error", () => {
+      reply(502, spotifyPage("Lodestar could not finish the Spotify login."));
+    });
+  } catch {
+    reply(500, spotifyPage("Lodestar could not finish the Spotify login."));
+  }
+}
+
+function listenSpotify(port) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer(handleSpotifyCallback);
+    server.on("clientError", (_error, socket) => {
+      if (socket.writable) {
+        socket.end("HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n" + spotifyPage("Spotify login did not return a code."));
+      }
+    });
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => {
+      server.removeListener("error", reject);
+      const address = server.address();
+      const bound = typeof address === "object" && address ? address.port : port;
+      resolve({ server, port: bound });
+    });
   });
+}
+
+async function startSpotifyCallback() {
+  if (spotifyCallback) return;
+  let bound;
+  try {
+    bound = await listenSpotify(SPOTIFY_CALLBACK_PORT);
+  } catch {
+    bound = await listenSpotify(0);
+  }
+  spotifyCallback = bound.server;
+  spotifyRedirect = `http://127.0.0.1:${bound.port}/spotify/callback`;
   spotifyCallback.on("error", () => {
     spotifyCallback = null;
   });
-  spotifyCallback.listen(SPOTIFY_CALLBACK_PORT, "127.0.0.1");
 }
 
 function stopSpotifyCallback() {
@@ -578,8 +646,8 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     registerIpc();
     try {
+      await startSpotifyCallback();
       await startServer();
-      startSpotifyCallback();
     } catch (error) {
       dialog.showErrorBox("Lodestar could not start", error instanceof Error ? error.message : String(error));
       app.quit();
