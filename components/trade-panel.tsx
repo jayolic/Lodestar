@@ -19,6 +19,9 @@ type RouteQuote = {
   terminal: string;
   place: string;
   system: string | null;
+  planet?: string | null;
+  orbit?: string | null;
+  moon?: string | null;
   price: number;
   stock: number;
 };
@@ -235,7 +238,7 @@ export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRo
             {board.reportedVersion ? ` · ${t("uexMarked", { version: board.reportedVersion })}` : ""}
           </p>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @2xl:grid-cols-2">
             <QuoteColumn
               title={t("buyAcross")}
               empty={t("noBuyPrices")}

@@ -1,6 +1,6 @@
 {
   "name": "lodestar",
-  "version": "0.1.9",
+  "version": "0.1.13",
   "private": true,
   "author": "Lodestar",
   "description": "Personal Star Citizen companion with a starmap, blueprint drop odds, and a while-flying overlay.",
@@ -16,7 +16,7 @@
     "dist:win": "npm run desktop:pack && electron-builder --win zip --x64",
     "dist:linux": "npm run desktop:pack && electron-builder --linux dir --x64",
     "lint": "eslint",
-    "test": "tsx --test tests/lodestar.test.ts",
+    "test": "tsx --test tests/*.test.ts",
     "data": "node scripts/build-patch-data.mjs"
   },
   "dependencies": {

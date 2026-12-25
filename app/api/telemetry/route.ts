@@ -3,6 +3,7 @@ import {
   connectTelemetry,
   disconnectTelemetry,
   isLocalHost,
+  remoteTelemetrySnapshot,
   telemetrySnapshot,
 } from "@/lib/telemetry";
 
@@ -19,13 +20,10 @@ function refuseCrossSite(request: Request): Response | null {
 }
 
 export async function GET(request: Request) {
+  const blocked = refuseCrossSite(request);
+  if (blocked) return blocked;
   if (!localRequest(request)) {
-    return Response.json({
-      ...telemetrySnapshot(),
-      connected: false,
-      localOnly: false,
-      error: "Ship telemetry only works when Lodestar is running on the same computer as Star Citizen.",
-    });
+    return Response.json(remoteTelemetrySnapshot());
   }
   return Response.json(telemetrySnapshot());
 }
@@ -58,6 +56,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const blocked = refuseCrossSite(request);
   if (blocked) return blocked;
+  if (!localRequest(request)) {
+    return jsonError("Ship telemetry only works when Lodestar is running on the same computer as Star Citizen.", 409);
+  }
   disconnectTelemetry();
   return Response.json(telemetrySnapshot());
 }

@@ -12,6 +12,7 @@ export function placeKey(name: string): string {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/\([^)]*\)/g, "")
     .replace(/[^a-z0-9]+/g, "");
 }
 
@@ -32,7 +33,9 @@ export function resolveTradeBody(
   const named = bodies.find((body) => placeKey(body.name) === needle);
   if (named) return drawableBody(named, bodies);
 
-  const found = places.find((item) => placeKey(item.name) === needle);
+  const found =
+    places.find((item) => placeKey(item.name) === needle) ??
+    places.find((item) => item.path.some((part) => placeKey(part) === needle));
   if (!found) return null;
 
   const direct = bodies.find((body) => body.uuid === found.uuid);
@@ -51,7 +54,7 @@ export function resolveTradeBody(
 
   const pathHit = [...found.path]
     .reverse()
-    .map((part) => bodies.find((body) => placeKey(body.name) === placeKey(part)))
+    .map((part) => bodies.find((body) => placeKey(body.name) === placeKey(part) && body.type !== "Star"))
     .find(Boolean);
   return pathHit ? drawableBody(pathHit, bodies) : null;
 }
@@ -61,8 +64,12 @@ export function resolveTradeEndpoint(
   system: string | null,
   bodies: MapBody[],
   places: MapPlace[],
+  fallbacks: Array<string | null | undefined> = [],
 ): TradeEndpoint {
-  const body = resolveTradeBody(place, bodies, places);
+  const body =
+    resolveTradeBody(place, bodies, places) ??
+    fallbacks.map((name) => (name ? resolveTradeBody(name, bodies, places) : null)).find(Boolean) ??
+    null;
   return {
     uuid: body?.uuid ?? null,
     label: place,

@@ -13,6 +13,7 @@ export async function GET(request: Request) {
       system: cleanQuery(url.searchParams.get("system"), 24),
       location,
       blueprint: cleanQuery(url.searchParams.get("blueprint")),
+      includeUnreleased: url.searchParams.get("unreleased") === "1",
       page: cleanPage(url.searchParams.get("page")),
     });
     return Response.json(result);

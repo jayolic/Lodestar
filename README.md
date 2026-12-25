@@ -14,10 +14,11 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
 - Executive hangars: whether the Pyro hangars are open or closed, a visual of the five green and red lights, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides. An opening alert can show an on-screen widget that closes itself after 10 seconds. The lights in the hangar are the authority if the community timer disagrees.
+- A Spotify overlay widget that shows the current song and can play, pause, and skip. It uses Spotify's official Web API and a user login. Playback control needs Spotify Premium and an open Spotify device. Lodestar does not include Discord.
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.9](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9), extract `Lodestar-0.1.9-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.13](https://github.com/jayolic/Lodestar/releases/tag/v0.1.13), extract `Lodestar-0.1.13-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -34,6 +35,8 @@ On startup, Lodestar reads the version installed on the PC and checks the public
 **Settings** also changes the UI color, the text size, and the language. Text size stays small, default, or large so the labels still fit the window. Languages are English, German, French, Chinese, Japanese, Spanish, and Russian. English is the default.
 
 **Overlay** opens the widget editor and places the enabled widgets above the game. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
+
+Spotify login uses Authorization Code with PKCE, so Lodestar does not keep a Spotify client secret. Lodestar includes a Spotify Client ID, so Connect Spotify can start the sign-in without a paste. The desktop app listens for the login on `http://127.0.0.1:43821/spotify/callback` and that address returns a page. If port 43821 is already taken, Lodestar listens on another local port and the login redirect uses that port. A different Client ID can be entered in the Spotify widget, and Lodestar saves that replacement in the local data folder. The login and tokens stay on this computer, outside the Lodestar install. Play, pause, previous, and next control the Spotify device that is already open.
 
 ## Roberts Space Industries terms
 
@@ -80,9 +83,9 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.9-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9).
+The zip is written to `dist/Lodestar-0.1.13-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.13).
 
-Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump.
+Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty.
 
 ## Checks
 

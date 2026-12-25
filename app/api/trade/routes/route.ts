@@ -27,6 +27,9 @@ export async function GET(request: Request) {
       terminal: quote.terminal,
       place: quote.place,
       system: quote.system,
+      planet: quote.planet,
+      orbit: quote.orbit,
+      moon: quote.moon,
       price: quote.priceBuy,
       stock: quote.scuBuy,
     }));
@@ -35,6 +38,9 @@ export async function GET(request: Request) {
       terminal: quote.terminal,
       place: quote.place,
       system: quote.system,
+      planet: quote.planet,
+      orbit: quote.orbit,
+      moon: quote.moon,
       price: quote.priceSell,
       stock: quote.scuSell,
     }));

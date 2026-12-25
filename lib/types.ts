@@ -78,6 +78,7 @@ export type UnlockingMission = {
   rewardScope: string | null;
   chance: number | null;
   webUrl: string | null;
+  systems?: string[];
 };
 
 export type BlueprintDetail = BlueprintSummary & {
@@ -152,6 +153,7 @@ export type AcceptedContract = {
   source: "log" | "manual" | "sample";
   status: "active" | "complete" | "failed";
   missionUuids: string[];
+  logMissionId?: string | null;
 };
 
 export type OwnedBlueprint = {

@@ -6,16 +6,21 @@ import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
 import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { DEFAULT_SPOTIFY_CLIENT_ID, codeChallenge, createCodeVerifier, playbackCommand, readSpotifyClientId, saveSpotifyClientId } from "../lib/spotify";
 import { missingTranslations, translate } from "../lib/messages";
 import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
 import { emptyTelemetry } from "../lib/telemetry-types";
 import { hangarAlertDue, hangarLightColors, hangarStatusAt, parseTrackerAnchor } from "../lib/hangars";
 import { compareVersions, interpretReleaseResponse, shouldOfferUpdate } from "../lib/update";
-import { getCargoShip } from "../lib/ships";
+import { getCargoShip, listCargoShips } from "../lib/ships";
 import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
-import { resolveTradeBody } from "../lib/trade-map";
+import { resolveTradeBody, resolveTradeEndpoint } from "../lib/trade-map";
 import { holdProfit, rankRoutes } from "../lib/trade-route";
-import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
+import { getBlueprint, getGameVersion, getMission, matchMissions, searchBlueprints, searchMissions } from "../lib/patch";
+import { reputationRequirement } from "../lib/reputation";
 import { SAMPLE_GAME_LOG } from "../lib/sample-log";
 import type { BlueprintPool } from "../lib/types";
 
@@ -82,6 +87,30 @@ test("5.0 data labels the live patch and keeps Rayari pools at 25 percent", () =
   assert.equal(detail?.pools[0]?.dropChance, 0.25);
 });
 
+test("a contract lookup names the reputation rank and the group it is with", () => {
+  const found = searchMissions({ query: "Legendary Info?", system: "Stanton", page: 1 }).missions;
+  const mission = found.find((item) => item.title === "Legendary Info?");
+  assert.ok(mission);
+  assert.deepEqual(reputationRequirement(mission.standing, mission.faction), { rank: "Rank 3", faction: "Bit Zeros" });
+  const detail = getMission(mission.uuid);
+  assert.equal(detail.standing, "Rank 3");
+  assert.equal(detail.faction, "Bit Zeros");
+  const open = searchMissions({ query: "Jorrit Dossier: Updated Energy Anomaly Data", system: "Stanton", page: 1 }).missions[0];
+  assert.equal(open?.title, "Jorrit Dossier: Updated Energy Anomaly Data");
+  assert.equal(reputationRequirement(open?.standing, open?.faction), null);
+});
+
+test("a blueprint lists each awarding contract by name and system", () => {
+  const found = searchBlueprints({ query: "11-Series Broadsword Cannon", page: 1 });
+  const summary = found.blueprints.find((blueprint) => blueprint.name === "11-Series Broadsword Cannon");
+  assert.ok(summary);
+  const blueprint = getBlueprint(summary.uuid);
+  const contract = blueprint.missions.find((mission) => mission.title.includes("needs stomping"));
+  assert.ok(contract);
+  assert.deepEqual(contract.systems, ["Pyro"]);
+  assert.equal(contract.debugName, "HH_Pyro_RegionA_VLRT_Criminals_KillShip");
+});
+
 test("placeholder contract titles match the resolved Game.log title", () => {
   assert.equal(titlesMatch("Alert: ~mission(Location) under attack", "Alert: Checkmate under attack"), true);
   assert.equal(titlesMatch("Carefully Clear Site", "Carefully Clear Site"), true);
@@ -126,6 +155,16 @@ test("Hurston keeps its 5.0 position and lists Lorville from the game-file catal
 
 test("Cutlass Black cargo comes from the 5.0 ship extract", () => {
   assert.equal(getCargoShip("Drake Cutlass Black")?.cargoScu, 46);
+});
+
+test("the trade ship list includes cargo ships whose hold is on the 5.0 cargo grid", () => {
+  assert.equal(getCargoShip("C.O. Nomad")?.cargoScu, 24);
+  assert.equal(getCargoShip("RSI Constellation Mk IV Andromeda")?.cargoScu, 96);
+  assert.equal(getCargoShip("RSI Aurora Mk I CL")?.cargoScu, 6);
+  assert.equal(
+    listCargoShips().every((ship) => ship.cargoScu > 0),
+    true,
+  );
 });
 
 test("a ship's hold profit uses the smaller of cargo, buy stock, and sell demand", () => {
@@ -184,6 +223,42 @@ test("trade places resolve onto the planet or moon that holds them", () => {
   assert.equal(resolveTradeBody("Area 18", map.bodies, map.places)?.name, "ArcCorp");
   assert.equal(resolveTradeBody("Lorville", map.bodies, map.places)?.name, "Hurston");
   assert.equal(resolveTradeBody("Daymar", map.bodies, map.places)?.name, "Daymar");
+});
+
+test("contract search hides unreleased missions unless asked", () => {
+  const hidden = searchMissions({ system: "Stanton", page: 1 });
+  const shown = searchMissions({ system: "Stanton", includeUnreleased: true, page: 1 });
+  assert.equal(hidden.total, 307);
+  assert.equal(shown.total, 347);
+  assert.equal(hidden.missions.every((mission) => mission.released && !mission.notForRelease), true);
+});
+
+test("trade routes fall back to the moon or planet when the station is missing from the map", () => {
+  const stanton = getSystemMap("stanton");
+  const pyro = getSystemMap("pyro");
+  const nyx = getSystemMap("nyx");
+  assert.equal(
+    resolveTradeEndpoint("CRU-L5 Beautiful Glen Station", "Stanton", stanton.bodies, stanton.places, [
+      null,
+      "Crusader Lagrange Point 5",
+      "Crusader",
+    ]).bodyName,
+    "Crusader",
+  );
+  assert.equal(
+    resolveTradeEndpoint("Green Imperial Housing Exchange", "Stanton", stanton.bodies, stanton.places, [
+      "Yela",
+      "Crusader",
+      "Crusader",
+    ]).bodyName,
+    "Yela",
+  );
+  assert.equal(
+    resolveTradeEndpoint("Rod's Fuel 'N Supplies", "Pyro", pyro.bodies, pyro.places, [null, "Pyro V Lagrange Point 4", "Pyro V"])
+      .bodyName,
+    "Pyro V",
+  );
+  assert.equal(resolveTradeBody("Pyro Gateway (Nyx)", nyx.bodies, nyx.places)?.name, "Pyro Gateway");
 });
 
 test("settings keep text size inside the fit range and default to English", () => {
@@ -247,10 +322,39 @@ test("telemetry snapshot states the official API limits", () => {
   assert.equal(snapshot.powerDistributionAvailable, false);
 });
 
-test("overlay starts with contract and ship widgets, and one widget per tool", () => {
+test("overlay starts with contract, ship, and Spotify widgets, and one widget per tool", () => {
   const state = defaultOverlayState();
   assert.equal(state.widgets.find((widget) => widget.id === "contracts")?.visible, true);
   assert.equal(state.widgets.find((widget) => widget.id === "ship")?.visible, true);
+  assert.equal(state.widgets.find((widget) => widget.id === "spotify")?.visible, true);
   assert.equal(state.widgets.some((widget) => widget.id === "tool:erkul"), true);
   assert.equal(state.widgets.find((widget) => widget.id === "tool:uex")?.visible, false);
+});
+
+test("Spotify login uses PKCE and the official playback commands", () => {
+  const verifier = createCodeVerifier();
+  assert.equal(verifier.length >= 43, true);
+  assert.equal(codeChallenge(verifier).includes("="), false);
+  assert.deepEqual(playbackCommand("play"), { method: "PUT", path: "play" });
+  assert.deepEqual(playbackCommand("pause"), { method: "PUT", path: "pause" });
+  assert.deepEqual(playbackCommand("next"), { method: "POST", path: "next" });
+  assert.deepEqual(playbackCommand("previous"), { method: "POST", path: "previous" });
+});
+
+test("a Spotify Client ID saved in the local data folder is reused", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "lodestar-spotify-"));
+  const previous = process.env.LODESTAR_DATA_DIR;
+  process.env.LODESTAR_DATA_DIR = dir;
+  try {
+    assert.equal(await readSpotifyClientId(), DEFAULT_SPOTIFY_CLIENT_ID);
+    const clientId = "lodestarTestClient01";
+    await saveSpotifyClientId(clientId);
+    assert.equal(await readSpotifyClientId(), clientId);
+    const saved = JSON.parse(await readFile(path.join(dir, "spotify-client.json"), "utf8")) as { clientId?: string };
+    assert.equal(saved.clientId, clientId);
+  } finally {
+    if (previous === undefined) delete process.env.LODESTAR_DATA_DIR;
+    else process.env.LODESTAR_DATA_DIR = previous;
+    await rm(dir, { recursive: true, force: true });
+  }
 });

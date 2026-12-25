@@ -10,7 +10,7 @@ export function cleanQuery(value: string | null, max = 80): string | undefined {
 export function cleanPage(value: string | null): number {
   const page = Number(value ?? "1");
   if (!Number.isInteger(page) || page < 1) return 1;
-  return Math.min(page, 40);
+  return Math.min(page, 200);
 }
 
 export function isUuid(value: string): boolean {

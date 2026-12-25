@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { LodestarMark } from "@/components/lodestar-mark";
 import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
+import { SpotifyWidget } from "@/components/spotify-widget";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { usePlayerFix } from "@/components/use-player-fix";
 import { parseGameLog } from "@/lib/gamelog";
@@ -239,6 +240,7 @@ export function WidgetBody({
   if (id === "ship") return <ShipWidget />;
   if (id === "trade") return <TradeWidget />;
   if (id === "map") return <MapWidget />;
+  if (id === "spotify") return <SpotifyWidget />;
   const tool = COMMUNITY_TOOLS.find((item) => `tool:${item.id}` === id);
   if (!tool) return <p className="text-xs text-cyan-50/60">This widget is unavailable.</p>;
   return (

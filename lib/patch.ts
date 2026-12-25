@@ -47,6 +47,7 @@ export function searchMissions(params: {
   system?: string;
   location?: string;
   blueprint?: string;
+  includeUnreleased?: boolean;
   page: number;
 }): { missions: MissionSummary[]; page: number; lastPage: number; total: number } {
   const locationName = params.location
@@ -55,6 +56,12 @@ export function searchMissions(params: {
   const query = params.query?.trim() ?? "";
 
   const matched = data.missions.filter((mission) => {
+    if (!params.includeUnreleased && (!mission.released || mission.notForRelease)) {
+      return false;
+    }
+    if (/^\[[^\]]+\]$/.test(mission.title.trim())) {
+      return false;
+    }
     if (params.giver && !includes(mission.giver, params.giver) && !includes(mission.faction, params.giver)) {
       return false;
     }
@@ -103,7 +110,7 @@ export function getMission(uuid: string): MissionDetail {
 
 export function matchMissions(title: string): { exact: boolean; missions: MissionDetail[] } {
   const exact = data.missions.filter((mission) => titlesMatch(mission.title, title));
-  if (exact.length > 0) return { exact: true, missions: exact.slice(0, 24) };
+  if (exact.length > 0) return { exact: true, missions: exact };
   const loose = data.missions.filter(
     (mission) => includes(mission.title, title) || includes(mission.debugName, title),
   );
@@ -139,7 +146,17 @@ export function getBlueprint(id: string): BlueprintDetail {
     data.blueprints.find((entry) => entry.uuid === id) ??
     data.blueprints.find((entry) => normalizeName(entry.name) === normalizeName(id.replace(/-/g, " ")));
   if (!blueprint) throw new Error("Blueprint not found in the 5.0 data");
-  return blueprint;
+  const systemsByDebug = new Map<string, string[]>();
+  for (const mission of data.missions) {
+    if (mission.debugName) systemsByDebug.set(mission.debugName, mission.systems);
+  }
+  return {
+    ...blueprint,
+    missions: blueprint.missions.map((mission) => ({
+      ...mission,
+      systems: mission.debugName ? (systemsByDebug.get(mission.debugName) ?? []) : [],
+    })),
+  };
 }
 
 export function getSystemMap(system: StarSystemId): SystemMap {

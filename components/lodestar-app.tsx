@@ -9,7 +9,6 @@ import {
   Orbit,
   PictureInPicture2,
   Radio,
-  ScrollText,
   Search,
   Settings,
   Warehouse,
@@ -34,9 +33,12 @@ import { TradePanel, type RankedRoute } from "@/components/trade-panel";
 import { resolveTradeEndpoint, systemId } from "@/lib/trade-map";
 import type { StarMapRoute } from "@/components/star-map";
 import { usePlayerFix } from "@/components/use-player-fix";
+import { applyLogEvents } from "@/lib/contracts";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
+import { EMPTY_WATCH, readLogAdvance, type LogWatchCursor } from "@/lib/log-watch";
 import { resolvePlayerBody } from "@/lib/locate";
-import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
+import { displayTitle, normalizeName } from "@/lib/names";
+import { reputationRequirement } from "@/lib/reputation";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
 import {
@@ -64,6 +66,7 @@ import type {
   OwnedBlueprint,
   StarSystemId,
   SystemMap,
+  UnlockingMission,
 } from "@/lib/types";
 
 type Panel = "contracts" | "blueprints" | "trade" | "tools" | "hangars" | "ship" | "settings";
@@ -99,12 +102,16 @@ export function LodestarApp() {
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<MissionSummary[]>([]);
   const [missionTotal, setMissionTotal] = useState(0);
+  const [missionPage, setMissionPage] = useState(1);
+  const [missionLastPage, setMissionLastPage] = useState(1);
   const [missionError, setMissionError] = useState<string | null>(null);
   const [missionLoading, setMissionLoading] = useState(false);
   const [openMission, setOpenMission] = useState<MissionDetail | null>(null);
 
   const [blueprints, setBlueprints] = useState<BlueprintSummary[]>([]);
   const [blueprintTotal, setBlueprintTotal] = useState(0);
+  const [blueprintPage, setBlueprintPage] = useState(1);
+  const [blueprintLastPage, setBlueprintLastPage] = useState(1);
   const [blueprintError, setBlueprintError] = useState<string | null>(null);
   const [blueprintLoading, setBlueprintLoading] = useState(false);
   const [openBlueprint, setOpenBlueprint] = useState<BlueprintDetail | null>(null);
@@ -124,7 +131,7 @@ export function LodestarApp() {
   });
   const readGameLog = useRef(true);
   const [compact, setCompact] = useState(false);
-  const [mobilePane, setMobilePane] = useState<"map" | "tools">("tools");
+  const [statusOpen, setStatusOpen] = useState(false);
   const [telemetryOn, setTelemetryOn] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
@@ -132,8 +139,9 @@ export function LodestarApp() {
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const watchTimer = useRef<number | null>(null);
-  const watchOffset = useRef(0);
-  const fileHandle = useRef<FileSystemFileHandle | null>(null);
+  const watchCursor = useRef<LogWatchCursor>({ ...EMPTY_WATCH });
+  const watchBusy = useRef(false);
+  const directoryHandle = useRef<FileSystemDirectoryHandle | null>(null);
 
   const keys = useMemo(() => ownedKeys(owned), [owned]);
 
@@ -233,37 +241,44 @@ export function LodestarApp() {
     };
   }, [selectedBody]);
 
-  const loadMissions = useCallback(async (text: string, system: MapMode) => {
+  const loadMissions = useCallback(async (text: string, system: MapMode, page: number) => {
     setMissionLoading(true);
     setMissionError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
     if (system !== "galaxy") params.set("system", system[0].toUpperCase() + system.slice(1));
+    if (showUnreleased) params.set("unreleased", "1");
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/missions?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Mission search failed");
       setMissions(payload.missions ?? []);
       setMissionTotal(payload.total ?? 0);
+      setMissionPage(payload.page ?? page);
+      setMissionLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setMissions([]);
       setMissionError(error instanceof Error ? error.message : "Mission search failed");
     } finally {
       setMissionLoading(false);
     }
-  }, []);
+  }, [showUnreleased]);
 
-  const loadBlueprints = useCallback(async (text: string) => {
+  const loadBlueprints = useCallback(async (text: string, page: number) => {
     setBlueprintLoading(true);
     setBlueprintError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/blueprints?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Blueprint search failed");
       setBlueprints(payload.blueprints ?? []);
       setBlueprintTotal(payload.total ?? 0);
+      setBlueprintPage(payload.page ?? page);
+      setBlueprintLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setBlueprints([]);
       setBlueprintError(error instanceof Error ? error.message : "Blueprint search failed");
@@ -273,12 +288,17 @@ export function LodestarApp() {
   }, []);
 
   useEffect(() => {
+    setMissionPage(1);
+    setBlueprintPage(1);
+  }, [query, mapMode, panel, showUnreleased]);
+
+  useEffect(() => {
     const handle = window.setTimeout(() => {
-      if (panel === "contracts") void loadMissions(query, mapMode);
-      if (panel === "blueprints") void loadBlueprints(query);
+      if (panel === "contracts") void loadMissions(query, mapMode, missionPage);
+      if (panel === "blueprints") void loadBlueprints(query, blueprintPage);
     }, 250);
     return () => window.clearTimeout(handle);
-  }, [panel, query, mapMode, loadMissions, loadBlueprints]);
+  }, [panel, query, mapMode, missionPage, blueprintPage, showUnreleased, loadMissions, loadBlueprints]);
 
   const resolveContract = useCallback(async (contract: AcceptedContract) => {
     if (details[contract.id] || matchErrors[contract.id]) return;
@@ -402,39 +422,7 @@ export function LodestarApp() {
 
   function applyEvents(events: LogEvent[], source: AcceptedContract["source"]) {
     if (source === "log" && !readGameLog.current) return;
-    setContracts((current) => {
-      let next = [...current];
-      for (const event of events) {
-        if (event.type === "contract_accepted") {
-          const existing = next.find(
-            (item) => item.status === "active" && titlesMatch(item.title, event.title),
-          );
-          if (!existing) {
-            next = [
-              {
-                id: crypto.randomUUID(),
-                title: event.title,
-                acceptedAt: event.at ?? new Date().toISOString(),
-                source,
-                status: "active",
-                missionUuids: [],
-              },
-              ...next,
-            ];
-          }
-        }
-        if (event.type === "contract_complete" || event.type === "contract_failed") {
-          next = next.map((item) =>
-            item.status === "active" &&
-            titlesMatch(item.title, event.title) &&
-            (source !== "sample" || item.source === "sample")
-              ? { ...item, status: event.type === "contract_complete" ? "complete" : "failed" }
-              : item,
-          );
-        }
-      }
-      return next.slice(0, 40);
-    });
+    setContracts((current) => applyLogEvents(current, events, source));
 
     setOwned((current) => {
       let next = current;
@@ -458,7 +446,6 @@ export function LodestarApp() {
       detail: `${contractsFound} contracts accepted, ${blueprintsFound} blueprints in this read.`,
     });
     setPanel("contracts");
-    setMobilePane("tools");
   }
 
   async function watchLiveFolder() {
@@ -484,9 +471,9 @@ export function LodestarApp() {
     }
     try {
       const directory = await picker({ mode: "read" });
-      const handle = await directory.getFileHandle("Game.log");
-      fileHandle.current = handle;
-      watchOffset.current = 0;
+      await directory.getFileHandle("Game.log");
+      directoryHandle.current = directory;
+      watchCursor.current = { ...EMPTY_WATCH };
       if (watchTimer.current) window.clearInterval(watchTimer.current);
       setLogStatus({
         mode: "watching",
@@ -509,15 +496,22 @@ export function LodestarApp() {
 
   async function pollLog() {
     if (!readGameLog.current) return;
-    const handle = fileHandle.current;
-    if (!handle) return;
-    const file = await handle.getFile();
-    if (file.size < watchOffset.current) watchOffset.current = 0;
-    if (file.size === watchOffset.current) return;
-    const text = await file.slice(watchOffset.current).text();
-    watchOffset.current = file.size;
-    const events = parseGameLog(text);
-    if (events.length > 0) applyEvents(events, "log");
+    const directory = directoryHandle.current;
+    if (!directory || watchBusy.current) return;
+    watchBusy.current = true;
+    try {
+      const handle = await directory.getFileHandle("Game.log");
+      const file = await handle.getFile();
+      const next = await readLogAdvance(file, watchCursor.current);
+      watchCursor.current = next.cursor;
+      if (!next.text) return;
+      const events = parseGameLog(next.text);
+      if (events.length > 0) applyEvents(events, "log");
+    } catch {
+      // Game.log is rotated on every launch. Keep watching and pick up the new file.
+    } finally {
+      watchBusy.current = false;
+    }
   }
 
   async function pinMission(mission: MissionSummary | MissionDetail) {
@@ -533,10 +527,10 @@ export function LodestarApp() {
       source: "manual",
       status: "active",
       missionUuids: [mission.uuid],
+      logMissionId: null,
     };
     setContracts((current) => [contract, ...current]);
     setPanel("contracts");
-    setMobilePane("tools");
 
     try {
       const detail =
@@ -699,12 +693,14 @@ export function LodestarApp() {
       tradeRoute.buy.system,
       systemMap?.bodies ?? [],
       systemMap?.places ?? [],
+      [tradeRoute.buy.moon, tradeRoute.buy.orbit, tradeRoute.buy.planet],
     );
     const sell = resolveTradeEndpoint(
       tradeRoute.sell.place,
       tradeRoute.sell.system,
       systemMap?.bodies ?? [],
       systemMap?.places ?? [],
+      [tradeRoute.sell.moon, tradeRoute.sell.orbit, tradeRoute.sell.planet],
     );
     return {
       buyUuid: buy.uuid,
@@ -720,7 +716,6 @@ export function LodestarApp() {
     setTradeRoute(route);
     if (!route) return;
     setMapOpen(true);
-    setMobilePane("map");
     const buySystem = systemId(route.buy.system);
     const sellSystem = systemId(route.sell.system);
     if (buySystem && sellSystem && buySystem !== sellSystem) setMapMode("galaxy");
@@ -738,7 +733,8 @@ export function LodestarApp() {
       if (window.lodestar) void window.lodestar.stopWatch();
       if (watchTimer.current) window.clearInterval(watchTimer.current);
       watchTimer.current = null;
-      fileHandle.current = null;
+      directoryHandle.current = null;
+      watchCursor.current = { ...EMPTY_WATCH };
       setLogStatus({
         mode: "idle",
         label: t("logOff"),
@@ -785,13 +781,13 @@ export function LodestarApp() {
     : { mode: "idle", label: t("logOff"), detail: t("logOffDetail") };
 
   return (
-    <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-x-hidden bg-[#070b10] text-[#e7eef3]">
+    <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-x-hidden text-[#e7eef3]">
       <header className="flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-2 md:px-4">
         <div className="mr-auto flex items-center gap-2.5">
-          <LodestarMark className="size-9" />
+          <LodestarMark className="size-8" />
           <div>
-            <p className="font-mono text-[10px] tracking-[0.28em] text-cyan-200/70 uppercase">Star Citizen 5.0</p>
-            <h1 className="text-lg leading-none font-semibold tracking-wide">Lodestar</h1>
+            <p className="sc-label text-cyan-200/70">Star Citizen 5.0</p>
+            <h1 className="text-lg leading-none font-semibold tracking-[0.16em] uppercase">Lodestar</h1>
           </div>
         </div>
         <div className="relative min-w-[220px] flex-1 md:max-w-md">
@@ -805,45 +801,53 @@ export function LodestarApp() {
             aria-label={t("search")}
           />
         </div>
-        <div className="flex items-center gap-2 text-xs text-cyan-50/70">
-          <span className="rounded-full border border-cyan-200/20 px-2 py-1 font-mono">
-            {version ? version.code : bootError ? t("dataOffline") : t("loadingPatch")}
-          </span>
-          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 sm:inline">
-            {t("ownedCount", { count: owned.length })}
-          </span>
-          <span className="hidden max-w-[16rem] truncate rounded-full border border-cyan-200/20 px-2 py-1 md:inline" title={visibleLogStatus.detail ?? undefined}>
-            {visibleLogStatus.label}
-          </span>
-          {playerFix ? (
-            <span className="hidden rounded-full border border-amber-200/30 px-2 py-1 text-amber-100 md:inline">
-              {t("youAt", { place: playerFix.label })}
-            </span>
-          ) : null}
-          <Button size="sm" variant="outline" onClick={() => void openOverlay()}>
-            <PictureInPicture2 />
-            {t("overlay")}
-          </Button>
-          <span className="hidden rounded-full border border-cyan-200/20 px-2 py-1 lg:inline">{t("overlayHint")}</span>
-          <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
-            {compact ? t("fullDeck") : t("compact")}
-          </Button>
-          <Button size="sm" variant={panel === "settings" ? "default" : "outline"} onClick={() => { setPanel("settings"); setMobilePane("tools"); }}>
-            <Settings />
-            {t("settings")}
+        <div className="relative flex items-center gap-2 text-xs text-cyan-50/70">
+          <Button size="sm" variant={statusOpen ? "default" : "outline"} onClick={() => setStatusOpen((value) => !value)}>
+            {t("status")}
           </Button>
           {mapOpen ? null : (
-            <Button
-              size="sm"
-              onClick={() => {
-                setMapOpen(true);
-                setMobilePane("map");
-              }}
-            >
+            <Button size="sm" variant="outline" onClick={() => setMapOpen(true)}>
               <MapIcon />
               {t("showMap")}
             </Button>
           )}
+          <Button
+            size="sm"
+            variant={panel === "settings" ? "default" : "outline"}
+            onClick={() => {
+              setPanel("settings");
+              setStatusOpen(false);
+            }}
+          >
+            <Settings />
+            {t("settings")}
+          </Button>
+          {statusOpen ? (
+            <div className="absolute top-[calc(100%+0.5rem)] right-0 z-30 w-72 rounded-sm border border-cyan-200/20 bg-[#071018] p-3 shadow-xl">
+              <p className="sc-label text-cyan-200/70">{t("status")}</p>
+              <dl className="mt-2 space-y-1 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-cyan-50/55">{version ? version.code : bootError ? t("dataOffline") : t("loadingPatch")}</dt>
+                  <dd>{t("ownedCount", { count: owned.length })}</dd>
+                </div>
+                <div>
+                  <dt className="text-cyan-50/55">{visibleLogStatus.label}</dt>
+                  {visibleLogStatus.detail ? <dd className="text-xs text-cyan-50/60">{visibleLogStatus.detail}</dd> : null}
+                </div>
+                {playerFix ? <div className="text-amber-100">{t("youAt", { place: playerFix.label })}</div> : null}
+              </dl>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => void openOverlay()}>
+                  <PictureInPicture2 />
+                  {t("overlay")}
+                </Button>
+                <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
+                  {compact ? t("fullDeck") : t("compact")}
+                </Button>
+              </div>
+              <p className="mt-2 text-[11px] text-cyan-50/45">{t("overlayHint")}</p>
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -853,26 +857,90 @@ export function LodestarApp() {
         </div>
       ) : null}
 
-      {mapOpen ? (
-        <div className="flex gap-2 border-b border-cyan-200/10 px-3 py-2 md:hidden">
-          <Button size="sm" variant={mobilePane === "map" ? "default" : "outline"} onClick={() => setMobilePane("map")}>
-            <MapIcon /> {t("map")}
+      <div className="flex gap-1 overflow-x-auto border-b border-cyan-200/10 px-3 py-2 md:hidden">
+        <Button
+          size="sm"
+          variant={mapOpen ? "default" : "outline"}
+          onClick={() => {
+            setMapOpen(true);
+            setOpenMission(null);
+            setOpenBlueprint(null);
+          }}
+        >
+          <MapIcon /> {t("map")}
+        </Button>
+        {(
+          [
+            ["contracts", "contracts", Crosshair],
+            ["blueprints", "blueprints", Orbit],
+            ["trade", "trade", Coins],
+            ["tools", "tools", Wrench],
+            ["hangars", "hangars", Warehouse],
+            ["ship", "ship", Radio],
+          ] as const
+        ).map(([id, label, Icon]) => (
+          <Button
+            key={id}
+            size="sm"
+            variant={panel === id ? "default" : "outline"}
+            onClick={() => {
+              setPanel(id);
+              setOpenMission(null);
+              setOpenBlueprint(null);
+            }}
+          >
+            <Icon />
+            {t(label)}
           </Button>
-          <Button size="sm" variant={mobilePane === "tools" ? "default" : "outline"} onClick={() => setMobilePane("tools")}>
-            <ScrollText /> {t("contracts")}
-          </Button>
-        </div>
-      ) : null}
+        ))}
+      </div>
 
-      <main
-        className={`grid min-h-0 min-w-0 flex-1 overflow-x-hidden ${
-          mapOpen ? "md:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)]" : "md:grid-cols-1"
-        }`}
-      >
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden md:flex-row">
+        <nav className="lodestar-rail hidden w-[7.75rem] shrink-0 flex-col gap-1 border-r border-cyan-200/10 px-2 py-3 md:flex" aria-label={t("tasks")}>
+          <p className="sc-label px-2 pb-2 text-cyan-200/55">{t("tasks")}</p>
+          <Button
+            size="sm"
+            variant={mapOpen ? "default" : "ghost"}
+            className="justify-start"
+            onClick={() => {
+              setMapOpen(true);
+              setOpenMission(null);
+              setOpenBlueprint(null);
+              setStatusOpen(false);
+            }}
+          >
+            <MapIcon />
+            {t("map")}
+          </Button>
+          {(
+            [
+              ["contracts", "contracts", Crosshair],
+              ["blueprints", "blueprints", Orbit],
+              ["trade", "trade", Coins],
+              ["tools", "tools", Wrench],
+              ["hangars", "hangars", Warehouse],
+              ["ship", "ship", Radio],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <Button
+              key={id}
+              size="sm"
+              variant={panel === id ? "default" : "ghost"}
+              className="justify-start"
+              onClick={() => {
+                setPanel(id);
+                setStatusOpen(false);
+                setOpenMission(null);
+                setOpenBlueprint(null);
+              }}
+            >
+              <Icon />
+              {t(label)}
+            </Button>
+          ))}
+        </nav>
         <section
-          className={`relative min-h-0 min-w-0 border-r border-cyan-200/10 ${
-            mapOpen && mobilePane === "map" ? "block" : "hidden"
-          } ${mapOpen ? "md:block" : "md:hidden"}`}
+          className={`relative min-h-0 min-w-0 ${mapOpen ? "block h-[42vh] shrink-0 md:h-full md:flex-1" : "hidden"}`}
         >
           <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
             {SYSTEMS.map((system) => (
@@ -897,7 +965,6 @@ export function LodestarApp() {
               variant="outline"
               onClick={() => {
                 setMapOpen(false);
-                setMobilePane("tools");
               }}
             >
               <MapIcon />
@@ -1069,7 +1136,6 @@ export function LodestarApp() {
                   variant="outline"
                   onClick={() => {
                     setPanel("contracts");
-                    setMobilePane("tools");
                     setQuery("");
                     void fetch(`/api/missions?location=${selectedBody.uuid}`)
                       .then(async (response) => {
@@ -1091,56 +1157,14 @@ export function LodestarApp() {
         </section>
 
         <aside
-          className={`flex min-h-0 min-w-0 max-w-full flex-col ${
-            !mapOpen || mobilePane === "tools" ? "flex" : "hidden"
-          } md:flex`}
+          className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col ${
+            mapOpen
+              ? "border-t border-cyan-200/10 md:w-[min(34rem,42%)] md:flex-none md:border-t-0 md:border-l"
+              : "md:flex-row"
+          }`}
         >
-          <div className="flex flex-wrap items-center gap-1 border-b border-cyan-200/10 px-3 py-2">
-            {(
-              [
-                ["contracts", "contracts", Crosshair],
-                ["blueprints", "blueprints", Orbit],
-                ["trade", "trade", Coins],
-                ["tools", "tools", Wrench],
-                ["hangars", "hangars", Warehouse],
-                ["ship", "ship", Radio],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <Button key={id} size="sm" variant={panel === id ? "default" : "ghost"} onClick={() => setPanel(id)}>
-                <Icon />
-                {t(label)}
-              </Button>
-            ))}
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-auto px-3 py-3">
-            {openMission ? (
-              <MissionSheet
-                mission={openMission}
-                ownedKeys={keys}
-                onClose={() => setOpenMission(null)}
-                onTrack={() => pinMission(openMission)}
-                onToggleOwned={toggleOwned}
-                onShowMap={() => {
-                  const system = openMission.systems[0]?.toLowerCase();
-                  if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
-                  setMapOpen(true);
-                  setMobilePane("map");
-                }}
-              />
-            ) : null}
-
-            {openBlueprint ? (
-              <BlueprintSheet
-                blueprint={openBlueprint}
-                onClose={() => setOpenBlueprint(null)}
-                onOpenMission={(title) => {
-                  setQuery(title);
-                  setPanel("contracts");
-                }}
-              />
-            ) : null}
-
+          <div className="@container min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
+            <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
             {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
@@ -1198,7 +1222,7 @@ export function LodestarApp() {
                 <p className="mb-2 text-xs text-cyan-50/55">
                   {missionLoading
                     ? t("searching")
-                    : t("showingContracts", { shown: visibleMissions.length, total: missionTotal })}
+                    : `${t("showingContracts", { shown: visibleMissions.length, total: missionTotal })}${t("pageOf", { page: missionPage, lastPage: missionLastPage })}`}
                 </p>
                 {missionError ? <p className="text-sm text-amber-100">{missionError}</p> : null}
                 {!missionLoading && !missionError && visibleMissions.length === 0 ? (
@@ -1236,13 +1260,33 @@ export function LodestarApp() {
                         </div>
                         <p className="mt-1 text-xs text-cyan-50/70">
                           {t("blueprintCount", { count: mission.blueprintCount })}
-                          {mission.standing ? ` · ${mission.standing}` : ""}
                           {mission.illegal ? ` · ${t("illegal")}` : ""}
                         </p>
+                        <p className="mt-1 text-xs text-cyan-50/70">{reputationLine(mission, t)}</p>
                       </div>
                     </li>
                   ))}
                 </ul>
+                {missionLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={missionPage <= 1}
+                      onClick={() => setMissionPage((page) => Math.max(1, page - 1))}
+                    >
+                      {t("previous")}
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={missionPage >= missionLastPage}
+                      onClick={() => setMissionPage((page) => page + 1)}
+                    >
+                      {t("next")}
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
@@ -1250,7 +1294,9 @@ export function LodestarApp() {
               <section className="mt-4">
                 <h2 className="mb-2 text-sm font-medium">{t("blueprintCatalog")}</h2>
                 <p className="mb-2 text-xs text-cyan-50/55">
-                  {blueprintLoading ? t("searching") : t("catalogCount", { shown: blueprints.length, total: blueprintTotal })}
+                  {blueprintLoading
+                    ? t("searching")
+                    : `${t("catalogCount", { shown: blueprints.length, total: blueprintTotal })}${t("pageOf", { page: blueprintPage, lastPage: blueprintLastPage })}`}
                 </p>
                 {blueprintError ? <p className="text-sm text-amber-100">{blueprintError}</p> : null}
                 {!blueprintLoading && !blueprintError && blueprints.length === 0 ? (
@@ -1290,6 +1336,26 @@ export function LodestarApp() {
                     );
                   })}
                 </ul>
+                {blueprintLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={blueprintPage <= 1}
+                      onClick={() => setBlueprintPage((page) => Math.max(1, page - 1))}
+                    >
+                      {t("previous")}
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={blueprintPage >= blueprintLastPage}
+                      onClick={() => setBlueprintPage((page) => page + 1)}
+                    >
+                      {t("next")}
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
@@ -1343,6 +1409,42 @@ export function LodestarApp() {
             />
 
           </div>
+          {openMission || openBlueprint ? (
+            <div
+              className={`lodestar-detail flex max-h-[46vh] w-full shrink-0 flex-col overflow-auto border-t border-cyan-200/15 px-4 py-4 md:max-h-none md:border-t-0 ${
+                mapOpen ? "md:max-h-[46%]" : "md:w-[26rem]"
+              }`}
+            >
+              <p className="sc-label mb-3 text-cyan-200/60">{t("detailPanel")}</p>
+              {openMission ? (
+                <MissionSheet
+                  mission={openMission}
+                  ownedKeys={keys}
+                  onClose={() => setOpenMission(null)}
+                  onTrack={() => pinMission(openMission)}
+                  onToggleOwned={toggleOwned}
+                  onShowMap={() => {
+                    const system = openMission.systems[0]?.toLowerCase();
+                    if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
+                    setMapOpen(true);
+                  }}
+                />
+              ) : null}
+              {openBlueprint ? (
+                <BlueprintSheet
+                  blueprint={openBlueprint}
+                  onClose={() => setOpenBlueprint(null)}
+                  onOpenMission={(mission) => {
+                    setQuery(mission.title);
+                    const system = mission.systems?.[0]?.toLowerCase();
+                    if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
+                    setPanel("contracts");
+                    setOpenBlueprint(null);
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </aside>
       </main>
       {pipWindow
@@ -1488,6 +1590,15 @@ function OddsBlock({
   );
 }
 
+function reputationLine(
+  mission: { standing: string | null; faction: string | null; giver: string | null },
+  t: (key: "reputationRequired" | "reputationNone", vars?: Record<string, string | number>) => string,
+) {
+  const requirement = reputationRequirement(mission.standing, mission.faction ?? mission.giver);
+  if (!requirement) return t("reputationNone");
+  return t("reputationRequired", requirement);
+}
+
 function MissionSheet({
   mission,
   ownedKeys,
@@ -1516,10 +1627,11 @@ function MissionSheet({
         </Button>
       </div>
       <p className="mt-1 text-xs text-cyan-50/65">
-        {[mission.giver, mission.standing, mission.legality, mission.timeToCompleteMinutes ? t("minutes", { count: mission.timeToCompleteMinutes }) : null]
+        {[mission.giver, mission.legality, mission.timeToCompleteMinutes ? t("minutes", { count: mission.timeToCompleteMinutes }) : null]
           .filter(Boolean)
           .join(" · ")}
       </p>
+      <p className="mt-1 text-xs text-cyan-50/75">{reputationLine(mission, t)}</p>
       {mission.description ? <p className="mt-2 line-clamp-5 text-xs leading-5 text-cyan-50/75">{mission.description}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="xs" onClick={onTrack}>
@@ -1551,7 +1663,7 @@ function BlueprintSheet({
 }: {
   blueprint: BlueprintDetail;
   onClose: () => void;
-  onOpenMission: (title: string) => void;
+  onOpenMission: (mission: UnlockingMission) => void;
 }) {
   const { t } = useLocale();
   return (
@@ -1594,12 +1706,13 @@ function BlueprintSheet({
           blueprint.missions.map((mission) => (
             <button
               key={`${mission.title}-${mission.debugName ?? mission.webUrl}`}
-              className="block text-left text-xs text-cyan-100 underline-offset-2 hover:underline"
-              onClick={() => onOpenMission(mission.title)}
+              className="block w-full text-left underline-offset-2 hover:underline"
+              onClick={() => onOpenMission(mission)}
             >
-              {displayTitle(mission.title)}
-              {mission.debugName ? ` · ${mission.debugName}` : ""}
-              {mission.chance != null ? ` · ${t("poolRollsShort", { chance: formatChance(mission.chance) })}` : ""}
+              <span className="block text-xs text-cyan-100">{displayTitle(mission.title)}</span>
+              {(mission.systems?.length ?? 0) > 0 ? (
+                <span className="block text-[11px] text-cyan-50/60">{mission.systems?.join(" · ")}</span>
+              ) : null}
             </button>
           ))
         )}
@@ -1666,6 +1779,7 @@ declare global {
       stopWatch: () => Promise<null>;
       resumeWatch?: () => Promise<{ path: string } | null>;
       openOverlay: () => Promise<boolean>;
+      openExternal?: (url: string) => Promise<boolean>;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;
       checkUpdate?: () => Promise<{

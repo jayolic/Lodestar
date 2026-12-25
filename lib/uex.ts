@@ -136,6 +136,9 @@ export type MarketQuote = {
   terminal: string;
   place: string;
   system: string | null;
+  planet: string | null;
+  orbit: string | null;
+  moon: string | null;
   priceBuy: number;
   priceSell: number;
   scuBuy: number;
@@ -186,6 +189,9 @@ export async function commodityMarket(name: string): Promise<{
         terminal,
         place: placeOf(row),
         system: stringOf(row.star_system_name),
+        planet: stringOf(row.planet_name),
+        orbit: stringOf(row.orbit_name),
+        moon: stringOf(row.moon_name),
         priceBuy: numberOf(row.price_buy) ?? 0,
         priceSell: numberOf(row.price_sell) ?? 0,
         scuBuy: numberOf(row.scu_buy) ?? 0,
@@ -203,6 +209,9 @@ export async function commodityMarket(name: string): Promise<{
       terminal: quote.terminal,
       place: quote.place,
       system: quote.system,
+      planet: quote.planet,
+      orbit: quote.orbit,
+      moon: quote.moon,
       priceBuy: quote.priceBuy,
       priceSell: quote.priceSell,
       scuBuy: quote.scuBuy,
@@ -216,6 +225,9 @@ export async function commodityMarket(name: string): Promise<{
       terminal: quote.terminal,
       place: quote.place,
       system: quote.system,
+      planet: quote.planet,
+      orbit: quote.orbit,
+      moon: quote.moon,
       priceBuy: quote.priceBuy,
       priceSell: quote.priceSell,
       scuBuy: quote.scuBuy,

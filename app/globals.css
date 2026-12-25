@@ -140,6 +140,30 @@ html {
 
 .lodestar-shell {
   overflow-wrap: anywhere;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgb(56 140 170 / 12%), transparent 55%),
+    #05080c;
+}
+
+.lodestar-shell h1,
+.lodestar-shell h2,
+.lodestar-shell .sc-label {
+  font-family: var(--font-heading), "Segoe UI", sans-serif;
+}
+
+.lodestar-shell .sc-label {
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.lodestar-rail {
+  background: linear-gradient(180deg, rgb(8 16 24 / 96%), rgb(5 8 12 / 96%));
+}
+
+.lodestar-detail {
+  border-left: 1px solid rgb(125 211 232 / 18%);
+  background: rgb(7 14 20 / 96%);
 }
 
 .lodestar-shell button,
