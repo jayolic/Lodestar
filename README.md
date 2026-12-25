@@ -26,7 +26,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.14](https://github.com/jayolic/Lodestar/releases/tag/v0.1.14), extract `Lodestar-0.1.14-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.15](https://github.com/jayolic/Lodestar/releases/tag/v0.1.15), extract `Lodestar-0.1.15-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. F6 and F7 work while Star Citizen is focused, including borderless mode. On packaged Windows, Lodestar starts the F6/F7 keyboard hook from a real file outside `app.asar`, because PowerShell cannot run that script from inside the archive. From the editor you can show, hide, or minimize each widget, lock the layout, turn on click-through while flying, and give a widget an F8–F12 hotkey. F6 and F7 stay the overlay and main-window keys. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. When click-through is on and the overlay editor is closed, clicks pass through the widgets to the game. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -91,7 +91,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.14-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.14).
+The zip is written to `dist/Lodestar-0.1.15-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.15).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty.
 
