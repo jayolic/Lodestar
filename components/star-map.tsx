@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { bodyImageSrc } from "@/lib/body-images";
 import type { GalaxySystem, MapBody, StarSystemId } from "@/lib/types";
 
 const SYSTEM_LABEL: Record<StarSystemId, string> = {
@@ -50,6 +51,8 @@ export function StarMap({
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const [size, setSize] = useState({ w: 640, h: 480 });
   const [hover, setHover] = useState<string | null>(null);
+  const [imagesReady, setImagesReady] = useState(0);
+  const imagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const projectedRef = useRef<Projected[]>([]);
 
   const visibleBodies = useMemo(() => {
@@ -81,6 +84,27 @@ export function StarMap({
   useEffect(() => {
     view.current = { scale: 1, ox: 0, oy: 0 };
   }, [mode]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const names = new Set(
+      visibleBodies.filter((body) => body.type === "Planet" || body.type === "Moon").map((body) => body.name),
+    );
+    for (const name of names) {
+      if (imagesRef.current.has(name)) continue;
+      const src = bodyImageSrc(name);
+      if (!src) continue;
+      const image = new Image();
+      image.onload = () => {
+        if (!cancelled) setImagesReady((count) => count + 1);
+      };
+      image.src = src;
+      imagesRef.current.set(name, image);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [visibleBodies]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -134,15 +158,26 @@ export function StarMap({
       for (const point of [...points].sort((a, b) => labelPriority(a) - labelPriority(b))) {
         const selected = point.id === selectedUuid;
         const active = selected || point.id === hover || point.highlight;
-        ctx.beginPath();
-        ctx.fillStyle = colorFor(point.kind, active);
-        ctx.arc(point.x, point.y, point.radius + (active ? 1.5 : 0), 0, Math.PI * 2);
-        ctx.fill();
-        if (active) {
+        const image = imagesRef.current.get(point.label);
+        const pictured = Boolean(image && image.complete && image.naturalWidth > 0 && (point.kind === "Planet" || point.kind === "Moon"));
+        if (pictured && image) {
+          ctx.save();
           ctx.beginPath();
-          ctx.strokeStyle = "rgba(232, 244, 255, 0.9)";
-          ctx.lineWidth = 1;
-          ctx.arc(point.x, point.y, point.radius + 5, 0, Math.PI * 2);
+          ctx.arc(point.x, point.y, point.radius, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(image, point.x - point.radius, point.y - point.radius, point.radius * 2, point.radius * 2);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.fillStyle = colorFor(point.kind, active);
+          ctx.arc(point.x, point.y, point.radius + (active ? 1.5 : 0), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (active || pictured) {
+          ctx.beginPath();
+          ctx.strokeStyle = active ? "rgba(232, 244, 255, 0.9)" : "rgba(186, 220, 232, 0.55)";
+          ctx.lineWidth = active ? 1.5 : 1;
+          ctx.arc(point.x, point.y, point.radius + (active ? 4 : 1.5), 0, Math.PI * 2);
           ctx.stroke();
         }
         const wantsLabel =
@@ -155,7 +190,7 @@ export function StarMap({
         if (!wantsLabel) continue;
         ctx.font = `${point.kind === "Star" || mode === "galaxy" ? 12 : 11}px ui-sans-serif, sans-serif`;
         const width = ctx.measureText(point.label).width;
-        const labelX = Math.min(Math.max(4, point.x + point.radius + 5), size.w - width - 4);
+        const labelX = Math.min(Math.max(4, point.x + point.radius + 6), size.w - width - 4);
         let labelY = point.y + 3;
         const hits = (y: number) =>
           labeled.some((other) => Math.abs(other.y - y) < 12 && labelX < other.x + other.w + 6 && labelX + width + 6 > other.x);
@@ -184,7 +219,7 @@ export function StarMap({
     };
 
     draw();
-  }, [size, mode, visibleBodies, galaxy, selectedUuid, hover, highlights, playerUuid, playerLabel]);
+  }, [size, mode, visibleBodies, galaxy, selectedUuid, hover, highlights, playerUuid, playerLabel, imagesReady]);
 
   function hitTest(clientX: number, clientY: number): Projected | null {
     const canvas = canvasRef.current;
@@ -193,10 +228,20 @@ export function StarMap({
     const x = clientX - rect.left;
     const y = clientY - rect.top;
     let best: Projected | null = null;
-    let bestDist = 14;
+    let bestDist = Number.POSITIVE_INFINITY;
+    const pictured = projectedRef.current.filter((point) => point.kind === "Planet" || point.kind === "Moon");
+    for (const point of pictured) {
+      const dist = Math.hypot(point.x - x, point.y - y);
+      if (dist <= point.radius + 2 && dist < bestDist) {
+        best = point;
+        bestDist = dist;
+      }
+    }
+    if (best) return best;
     for (const point of projectedRef.current) {
       const dist = Math.hypot(point.x - x, point.y - y);
-      if (dist < bestDist) {
+      const reach = point.kind === "Planet" || point.kind === "Moon" ? point.radius + 6 : 10;
+      if (dist < reach && dist < bestDist) {
         best = point;
         bestDist = dist;
       }
@@ -251,7 +296,7 @@ export function StarMap({
         }}
       />
       <div className="pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] tracking-[0.18em] text-cyan-100/60 uppercase">
-        {mode === "galaxy" ? "Settled systems" : SYSTEM_LABEL[mode]} · drag to pan · scroll to zoom
+        {mode === "galaxy" ? "Settled systems" : SYSTEM_LABEL[mode]} · drag to pan · scroll to zoom · images api.star-citizen.wiki
       </div>
     </div>
   );
@@ -344,9 +389,9 @@ function drawGalaxyLinks(
 }
 
 function radiusFor(body: MapBody): number {
-  if (body.type === "Star") return 6;
-  if (body.type === "Planet") return 5;
-  if (body.type === "Moon") return 3.5;
+  if (body.type === "Star") return 8;
+  if (body.type === "Planet") return 22;
+  if (body.type === "Moon") return 13;
   if (body.jump || body.type === "LandingZone" || body.type === "Manmade") return 3.5;
   return 2;
 }

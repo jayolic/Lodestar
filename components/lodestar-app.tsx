@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LodestarMark } from "@/components/lodestar-mark";
 import { OverlayHud } from "@/components/overlay-hud";
+import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
@@ -40,6 +41,7 @@ import type {
   LocationDetail,
   LogStatus,
   MapBody,
+  MapPlace,
   MissionDetail,
   MissionSummary,
   OwnedBlueprint,
@@ -67,6 +69,8 @@ export function LodestarApp() {
   const [mapLoading, setMapLoading] = useState(true);
   const [showOutposts, setShowOutposts] = useState(false);
   const [selectedBody, setSelectedBody] = useState<MapBody | null>(null);
+  const [menuBody, setMenuBody] = useState<MapBody | null>(null);
+  const [menuParent, setMenuParent] = useState<MapBody | null>(null);
   const [location, setLocation] = useState<LocationDetail | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const playerFix = usePlayerFix();
@@ -736,6 +740,8 @@ export function LodestarApp() {
                 onClick={() => {
                   setMapMode(system.id);
                   setSelectedBody(null);
+                  setMenuBody(null);
+                  setMenuParent(null);
                 }}
               >
                 {system.label}
@@ -770,12 +776,48 @@ export function LodestarApp() {
               onSelectSystem={(system) => {
                 setMapMode(system);
                 setSelectedBody(null);
+                setMenuBody(null);
+                setMenuParent(null);
               }}
-              onSelectBody={setSelectedBody}
+              onSelectBody={(body) => {
+                setSelectedBody(body);
+                setMenuParent(null);
+                if (body.type === "Planet" || body.type === "Moon") setMenuBody(body);
+                else setMenuBody(null);
+              }}
             />
           )}
 
-          {selectedBody ? (
+          {menuBody ? (
+            <BodyLocations
+              name={menuBody.name}
+              type={menuBody.type}
+              system={menuBody.system}
+              parent={location?.uuid === menuBody.uuid ? location.parent : null}
+              places={(systemMap?.places ?? []).filter(
+                (place) =>
+                  place.name !== menuBody.name &&
+                  place.path.some((part) => part.toLowerCase() === menuBody.name.toLowerCase()),
+              )}
+              error={selectedBody?.uuid === menuBody.uuid ? locationError : null}
+              onClose={() => {
+                setMenuBody(null);
+                setMenuParent(null);
+                setSelectedBody(null);
+              }}
+              onPick={(place) => {
+                const body = bodyFromPlace(place, systemMap?.bodies ?? []);
+                setSelectedBody(body);
+                if (place.type === "Planet" || place.type === "Moon") {
+                  setMenuBody(body);
+                  setMenuParent(null);
+                } else {
+                  setMenuParent(menuBody);
+                  setMenuBody(null);
+                }
+              }}
+            />
+          ) : selectedBody ? (
             <div className="absolute right-3 bottom-3 left-3 max-h-48 overflow-auto rounded-xl border border-cyan-200/20 bg-[#0b1218]/95 p-3 shadow-lg">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -787,9 +829,31 @@ export function LodestarApp() {
                     {[location?.parent, location?.system].filter(Boolean).join(" · ") || selectedBody.system}
                   </p>
                 </div>
-                <Button size="xs" variant="ghost" onClick={() => setSelectedBody(null)}>
-                  Close
-                </Button>
+                <div className="flex gap-1">
+                  {menuParent ? (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => {
+                        setSelectedBody(menuParent);
+                        setMenuBody(menuParent);
+                        setMenuParent(null);
+                      }}
+                    >
+                      Back
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => {
+                      setSelectedBody(null);
+                      setMenuParent(null);
+                    }}
+                  >
+                    Close
+                  </Button>
+                </div>
               </div>
               {locationError ? <p className="mt-2 text-xs text-amber-100">{locationError}</p> : null}
               {location?.description ? <p className="mt-2 text-xs leading-5 text-cyan-50/75">{location.description}</p> : null}
@@ -1366,6 +1430,23 @@ function MissionSheet({
 
 function isPlaceholderTitle(title: string): boolean {
   return /^\[[^\]]+\]$/.test(title.trim());
+}
+
+function bodyFromPlace(place: MapPlace, bodies: MapBody[]): MapBody {
+  const existing = bodies.find((body) => body.uuid === place.uuid);
+  if (existing) return existing;
+  const parent = bodies.find((body) => body.uuid === place.parentUuid);
+  return {
+    uuid: place.uuid,
+    name: place.name,
+    type: place.type,
+    system: place.system,
+    parentUuid: place.parentUuid,
+    x: parent?.x ?? 0,
+    y: parent?.y ?? 0,
+    z: parent?.z ?? 0,
+    jump: place.type === "Jump",
+  };
 }
 
 function copyStyles(target: Window) {
