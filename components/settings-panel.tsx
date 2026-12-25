@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SpotifyWidget } from "@/components/spotify-widget";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useLocale } from "@/components/locale-provider";
@@ -159,6 +160,13 @@ export function SettingsPanel({
         </Button>
       </div>
       {logStatus.mode === "sample" ? <p className="text-xs text-amber-100">{t("sampleNote")}</p> : null}
+
+      <div className="rounded-lg border border-cyan-200/15 p-3">
+        <p className="text-sm">{t("spotifyTitle")}</p>
+        <div className="mt-2">
+          <SpotifyWidget />
+        </div>
+      </div>
 
       <div className="rounded-lg border border-cyan-200/15 p-3">
         <p className="text-sm">{t("updateTitle")}</p>

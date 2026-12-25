@@ -17,6 +17,9 @@ const widgetWindows = new Map();
 let serverProcess = null;
 let serverLog = "";
 let serverUrl = null;
+let spotifyCallback = null;
+const SPOTIFY_CALLBACK_PORT = 43821;
+const SPOTIFY_REDIRECT = `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}/spotify/callback`;
 let watchPath = null;
 let watchOffset = 0;
 let watchTimer = null;
@@ -96,6 +99,8 @@ async function startServer() {
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
       NODE_ENV: "production",
+      LODESTAR_DATA_DIR: app.getPath("userData"),
+      LODESTAR_SPOTIFY_REDIRECT: SPOTIFY_REDIRECT,
     },
     stdio: "pipe",
   });
@@ -453,6 +458,39 @@ function createTray() {
   tray.on("click", () => showMainWindow());
 }
 
+function startSpotifyCallback() {
+  if (spotifyCallback) return;
+  spotifyCallback = http.createServer((request, response) => {
+    const url = new URL(request.url || "/", `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}`);
+    if (url.pathname !== "/spotify/callback" || !serverUrl) {
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      response.end("Not found");
+      return;
+    }
+    const target = `${serverUrl}/api/spotify/callback${url.search}`;
+    fetch(target)
+      .then(async (result) => {
+        const text = await result.text();
+        response.writeHead(result.status, { "content-type": "text/html; charset=utf-8" });
+        response.end(text);
+      })
+      .catch(() => {
+        response.writeHead(502, { "content-type": "text/plain; charset=utf-8" });
+        response.end("Lodestar could not finish the Spotify login.");
+      });
+  });
+  spotifyCallback.on("error", () => {
+    spotifyCallback = null;
+  });
+  spotifyCallback.listen(SPOTIFY_CALLBACK_PORT, "127.0.0.1");
+}
+
+function stopSpotifyCallback() {
+  if (!spotifyCallback) return;
+  spotifyCallback.close();
+  spotifyCallback = null;
+}
+
 function registerIpc() {
   ipcMain.handle("watch-status", () => (watchPath ? { path: watchPath } : null));
   ipcMain.handle("log-snapshot", () => (watchPath ? { path: watchPath, text: watchText } : null));
@@ -464,6 +502,11 @@ function registerIpc() {
   ipcMain.handle("resume-watch", () => {
     watchPaused = false;
     return watchNewestLog();
+  });
+  ipcMain.handle("open-external", (_event, url) => {
+    if (typeof url !== "string" || !url.startsWith("https://accounts.spotify.com/")) return false;
+    void shell.openExternal(url);
+    return true;
   });
   ipcMain.handle("open-overlay", () => {
     openOverlayConsole();
@@ -536,6 +579,7 @@ if (!gotLock) {
     registerIpc();
     try {
       await startServer();
+      startSpotifyCallback();
     } catch (error) {
       dialog.showErrorBox("Lodestar could not start", error instanceof Error ? error.message : String(error));
       app.quit();
@@ -560,6 +604,7 @@ if (!gotLock) {
     stopWatch();
     globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
+    stopSpotifyCallback();
     app.quit();
   });
 
@@ -570,5 +615,6 @@ if (!gotLock) {
     stopWatch();
     globalShortcut.unregisterAll();
     if (serverProcess) serverProcess.kill();
+    stopSpotifyCallback();
   });
 }

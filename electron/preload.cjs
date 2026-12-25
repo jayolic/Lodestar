@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("lodestar", {
   stopWatch: () => ipcRenderer.invoke("stop-watch"),
   resumeWatch: () => ipcRenderer.invoke("resume-watch"),
   openOverlay: () => ipcRenderer.invoke("open-overlay"),
+  openExternal: (url) => ipcRenderer.invoke("open-external", url),
   showMain: () => ipcRenderer.invoke("show-main"),
   quitApp: () => ipcRenderer.invoke("quit-app"),
   checkUpdate: () => ipcRenderer.invoke("check-update"),
