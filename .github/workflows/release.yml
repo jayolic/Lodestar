@@ -29,8 +29,8 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           TAG="v${VERSION}"
           ZIP="dist/Lodestar-${VERSION}-windows.zip"
-          if [ "$VERSION" = "0.1.13" ] || [ "$VERSION" = "0.1.14" ]; then
-            echo "Refusing to publish reserved versions 0.1.13 and 0.1.14."
+          if [ "$VERSION" = "0.1.13" ] || [ "$VERSION" = "0.1.14" ] || [ "$VERSION" = "0.1.15" ]; then
+            echo "Refusing to publish reserved versions 0.1.13, 0.1.14, and 0.1.15."
             exit 1
           fi
           if [ ! -f "$ZIP" ]; then
