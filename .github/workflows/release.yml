@@ -26,10 +26,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.14 >/dev/null 2>&1; then
-            echo "v0.1.14 already exists. This workflow publishes a new release and does not upload over an existing zip."
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          ZIP="dist/Lodestar-${VERSION}-windows.zip"
+          if [ "$VERSION" = "0.1.13" ] || [ "$VERSION" = "0.1.14" ]; then
+            echo "Refusing to publish reserved versions 0.1.13 and 0.1.14."
             exit 1
           fi
-          gh release create v0.1.14 dist/Lodestar-0.1.14-windows.zip \
-            --title "Lodestar 0.1.14" \
-            --notes "F6 and F7 work while Star Citizen is focused, including borderless mode. Quit Lodestar from the tray before starting the new Lodestar.exe, because closing the window leaves the previous copy running. Download Lodestar-0.1.14-windows.zip and extract it. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
+          if [ ! -f "$ZIP" ]; then
+            echo "Missing $ZIP"
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Refusing to overwrite it."
+            exit 1
+          fi
+          gh release create "$TAG" "$ZIP" \
+            --title "Lodestar ${VERSION}" \
+            --notes "Windows desktop build of Lodestar ${VERSION}. Download Lodestar-${VERSION}-windows.zip and extract it. Quit Lodestar from the tray before starting the new Lodestar.exe, because closing the window leaves the previous copy running. Lodestar is unofficial and is not endorsed by Roberts Space Industries."

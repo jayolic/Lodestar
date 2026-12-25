@@ -63,6 +63,9 @@
       }
     ],
     "asar": true,
+    "asarUnpack": [
+      "electron/hotkey-hook.ps1"
+    ],
     "icon": "electron/icon.png",
     "win": {
       "target": [

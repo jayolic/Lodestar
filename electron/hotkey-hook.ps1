@@ -1,4 +1,4 @@
-# Low-level F6/F7 listener. Star Citizen keeps keyboard focus in a way that
+# Low-level F6-F12 listener. Star Citizen keeps keyboard focus in a way that
 # blocks Electron's RegisterHotKey shortcuts, so Lodestar reads these keys here.
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -24,6 +24,7 @@ public class LodestarHotkeyForm : Form {
   private static IntPtr _hook = IntPtr.Zero;
   private static bool _f6Down = false;
   private static bool _f7Down = false;
+  private static bool[] _extraDown = new bool[5];
   private Timer _watch;
 
   [DllImport("user32.dll")] private static extern IntPtr SetWindowsHookEx(int idHook, HookProc lpfn, IntPtr hMod, uint dwThreadId);
@@ -103,6 +104,14 @@ public class LodestarHotkeyForm : Form {
           Emit("F7");
         } else if (up) {
           _f7Down = false;
+        }
+      } else if (info.vkCode >= 0x77 && info.vkCode <= 0x7B) {
+        int index = info.vkCode - 0x77;
+        if (down && !_extraDown[index]) {
+          _extraDown[index] = true;
+          Emit("F" + (8 + index));
+        } else if (up) {
+          _extraDown[index] = false;
         }
       }
     }

@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getRecipe, listRecipes, qualityEffect, shoppingList } from "../lib/craft";
+import { loadOrder } from "../lib/hauling";
+import { reputationLadders } from "../lib/ladders";
+import { getOre, loadoutAdvice, lookupSignature, rockScanHelp } from "../lib/mining";
+import { missionPay } from "../lib/mission-pay";
+import { getMission, searchMissions } from "../lib/patch";
+import { locateOnBody, parseShowLocation, surfaceNav } from "../lib/showlocation";
+import { bestBuyers, budgetHold, cargoGridFit, enRouteTrips } from "../lib/trade-plan";
+import { listWikelo, wikeloMissing } from "../lib/verse";
+import { defaultOverlayState } from "../lib/overlay-state";
+import snapshot from "../data/bodies-5.0.json";
+
+test("craft recipes include ingredients, time, quality, and a shopping total", () => {
+  const recipes = listRecipes("Akura");
+  assert.equal(recipes.length > 0, true);
+  const recipe = getRecipe(recipes[0]!.uuid);
+  assert.equal(Boolean(recipe?.craftTimeLabel), true);
+  assert.equal((recipe?.ingredients.length ?? 0) > 0, true);
+  const quality = qualityEffect([500, 700]);
+  assert.equal(quality.outputQuality, 600);
+  const shop = shoppingList(recipe ? [recipe] : []);
+  assert.equal(shop.length > 0, true);
+});
+
+test("mining signature lookup names Quantainium and keeps scan help local", () => {
+  const hits = lookupSignature(3170);
+  assert.equal(hits.some((hit) => hit.ore === "Quantainium" && hit.rocks === 1), true);
+  const ore = getOre("Quantainium");
+  assert.equal((ore?.locations.length ?? 0) > 0, true);
+  const scan = rockScanHelp({ signature: 6340, composition: "Quantainium" });
+  assert.equal(scan.hits.some((hit) => hit.rocks === 2), true);
+  const advice = loadoutAdvice({ ore: "Quantainium", resistance: 0.9, instability: 900 });
+  assert.equal(advice.laser.length > 0, true);
+  const percent = loadoutAdvice({ ore: "Quantainium", resistance: 35, instability: 120 });
+  assert.equal(percent.laser, "Arbor MH1");
+});
+
+test("showlocation gives heading, distance, and arrival height", () => {
+  const parsed = parseShowLocation("Coordinates: x:12905757636.431 y:40955550.56 z:295167");
+  assert.equal(parsed?.x, 12905757636.431);
+  const aberdeen = snapshot.bodies.find((body) => body.name === "Aberdeen");
+  assert.equal(Boolean(aberdeen?.radiusM), true);
+  const fix = locateOnBody({
+    x: aberdeen!.x,
+    y: aberdeen!.y,
+    z: aberdeen!.z + (aberdeen!.radiusM ?? 0),
+    raw: "test",
+  });
+  assert.equal(fix?.name, "Aberdeen");
+  assert.equal(Math.abs(fix?.heightM ?? 99) < 5, true);
+  const nav = surfaceNav(fix!, { latitude: 0, longitude: 10, heightM: 0 });
+  assert.equal(nav.distanceM > 0, true);
+  assert.equal(nav.heading >= 0 && nav.heading < 360, true);
+});
+
+test("trade planning respects budget, held cargo, en-route stops, and cargo grid", () => {
+  const route = {
+    buy: { terminalId: 1, terminal: "Buy", place: "Area18", system: "Stanton", price: 100, stock: 50 },
+    sell: { terminalId: 2, terminal: "Sell", place: "Lorville", system: "Stanton", price: 150, stock: 50 },
+    distanceGm: 10,
+    hold: { cargoScu: 46, loadedScu: 46, limitedBy: "hold" as const, investment: 4600, revenue: 6900, profit: 2300, profitPerScu: 50 },
+  };
+  const budgeted = budgetHold(route, 1000, 46);
+  assert.equal(budgeted.hold.loadedScu, 10);
+  const buyers = bestBuyers([route.sell], 46, 20);
+  assert.equal(buyers[0]?.scu, 20);
+  const trips = enRouteTrips([route], "Area18", "Lorville", 2);
+  assert.equal(trips.length, 1);
+  const grid = cargoGridFit("Cutlass Black", 8, 2);
+  assert.equal(typeof grid.fits, "boolean");
+});
+
+test("hauling load order and reputation ladders use local 5.0 contracts", () => {
+  const ordered = loadOrder(
+    [
+      { id: "1", title: "Second", pickup: "A", dropoff: "B", scu: 8, pay: 1000, loaded: false, delivered: false },
+      { id: "2", title: "First", pickup: "A", dropoff: "A", scu: 4, pay: 800, loaded: false, delivered: false },
+    ],
+    16,
+  );
+  assert.equal(ordered[0]?.haul.dropoff, "A");
+  const ladders = reputationLadders();
+  assert.equal(ladders.length > 0, true);
+  const mission = searchMissions({ page: 1 }).missions[0];
+  assert.equal(Boolean(mission), true);
+  const detail = getMission(mission!.uuid);
+  const pay = missionPay(detail);
+  assert.equal(pay.timeMinutes == null || pay.timeMinutes > 0, true);
+});
+
+test("Wikelo trades list missing items against stock", () => {
+  const trades = listWikelo("Polaris");
+  assert.equal(trades.length > 0, true);
+  const missing = wikeloMissing(trades[0]!, { "Wikelo Favor": 1 });
+  assert.equal(missing.some((item) => item.missing > 0), true);
+});
+
+test("overlay state keeps click-through off by default and stores widget hotkeys", () => {
+  const state = defaultOverlayState();
+  assert.equal(state.clickThrough, false);
+  assert.equal(state.widgets.every((widget) => widget.hotkey === ""), true);
+});

@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeI
 const { spawn } = require("node:child_process");
 const { checkForUpdate, installUpdate } = require("./update.cjs");
 const { EMPTY_WATCH, readLogAdvance } = require("./log-watch.cjs");
+const { resolveHotkeyHookScript } = require("./hotkey-path.cjs");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
@@ -34,6 +35,9 @@ let hotkeyProcess = null;
 let hotkeyHookReady = false;
 let lastOverlayHotkeyAt = 0;
 let lastMainHotkeyAt = 0;
+let overlayClickThrough = false;
+let widgetHotkeys = new Map();
+let lastWidgets = [];
 
 function standaloneDir() {
   if (app.isPackaged) return path.join(process.resourcesPath, "standalone");
@@ -325,12 +329,46 @@ function widgetHeight(id) {
   return window.getBounds().height;
 }
 
-function syncWidgetWindows(widgets) {
+function applyWidgetClickThrough() {
+  const pass = overlayClickThrough && !overlayIsOpen();
+  for (const window of widgetWindows.values()) {
+    if (!window || window.isDestroyed()) continue;
+    window.setIgnoreMouseEvents(pass, { forward: true });
+  }
+}
+
+function broadcastWidgetVisibility(id, visible) {
+  const targets = [mainWindow, overlayConsole, ...widgetWindows.values()];
+  for (const window of targets) {
+    if (!window || window.isDestroyed()) continue;
+    window.webContents.send("widget-visibility", { id, visible });
+  }
+}
+
+function toggleWidgetByHotkey(key) {
+  const id = widgetHotkeys.get(key);
+  if (!id) return;
+  const widget = lastWidgets.find((item) => item && item.id === id);
+  if (!widget) return;
+  widget.visible = widget.visible !== true;
+  widget.minimized = false;
+  broadcastWidgetVisibility(id, widget.visible === true);
+  syncWidgetWindows(lastWidgets, overlayClickThrough);
+}
+
+function syncWidgetWindows(widgets, clickThrough) {
+  overlayClickThrough = clickThrough === true;
+  widgetHotkeys = new Map();
+  if (Array.isArray(widgets)) lastWidgets = widgets;
   if (!serverUrl || !Array.isArray(widgets)) return;
   const area = screen.getPrimaryDisplay().bounds;
   const seen = new Set();
   for (const widget of widgets) {
-    if (!widget || widget.visible !== true || typeof widget.id !== "string") continue;
+    if (!widget || typeof widget.id !== "string") continue;
+    if (typeof widget.hotkey === "string" && /^F(8|9|10|11|12)$/.test(widget.hotkey.trim().toUpperCase())) {
+      widgetHotkeys.set(widget.hotkey.trim().toUpperCase(), widget.id);
+    }
+    if (widget.visible !== true) continue;
     seen.add(widget.id);
     const width = Math.max(180, Math.round(Number(widget.width) || 280));
     const x = area.x + Math.round(Number(widget.x) || 0);
@@ -340,6 +378,7 @@ function syncWidgetWindows(widgets) {
       const height = widget.minimized === true ? 44 : Math.max(44, widgetHeight(widget.id));
       existing.setBounds({ x, y, width, height });
       existing.showInactive();
+      existing.setIgnoreMouseEvents(overlayClickThrough && !overlayIsOpen(), { forward: true });
       continue;
     }
     const height = widget.minimized === true ? 44 : 220;
@@ -369,6 +408,7 @@ function syncWidgetWindows(widgets) {
       if (widgetWindows.get(widget.id) === window) widgetWindows.delete(widget.id);
     });
     widgetWindows.set(widget.id, window);
+    window.setIgnoreMouseEvents(overlayClickThrough && !overlayIsOpen(), { forward: true });
     void window.loadURL(`${serverUrl}/overlay/widget?id=${encodeURIComponent(widget.id)}`);
   }
   for (const [id, window] of widgetWindows) {
@@ -376,6 +416,7 @@ function syncWidgetWindows(widgets) {
     if (!window.isDestroyed()) window.close();
     widgetWindows.delete(id);
   }
+  applyWidgetClickThrough();
 }
 
 function overlayDisplay() {
@@ -419,6 +460,10 @@ function openOverlayConsole() {
   overlayConsole.once("ready-to-show", () => raiseOverlayConsole());
   overlayConsole.on("closed", () => {
     overlayConsole = null;
+    applyWidgetClickThrough();
+  });
+  overlayConsole.on("hide", () => {
+    applyWidgetClickThrough();
   });
   overlayConsole.on("page-title-updated", (event) => {
     event.preventDefault();
@@ -437,9 +482,11 @@ function toggleOverlayConsole() {
   lastOverlayHotkeyAt = now;
   if (overlayIsOpen()) {
     overlayConsole.hide();
+    applyWidgetClickThrough();
     return;
   }
   openOverlayConsole();
+  applyWidgetClickThrough();
 }
 
 function requestMainWindow() {
@@ -458,12 +505,16 @@ function stopHotkeyHook() {
 
 function startHotkeyHook() {
   if (process.platform !== "win32" || hotkeyProcess) return false;
-  const script = path.join(__dirname, "hotkey-hook.ps1");
-  if (!fs.existsSync(script)) return false;
+  const script = resolveHotkeyHookScript(path.join(__dirname, "hotkey-hook.ps1"), app.getPath("userData"));
+  if (!script || !fs.existsSync(script)) return false;
   hotkeyProcess = spawn("powershell.exe", ["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script], {
     windowsHide: true,
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, LODESTAR_PID: String(process.pid) },
+  });
+  hotkeyProcess.on("error", () => {
+    hotkeyProcess = null;
+    hotkeyHookReady = false;
   });
   let buffer = "";
   hotkeyProcess.stdout.on("data", (chunk) => {
@@ -480,6 +531,7 @@ function startHotkeyHook() {
       if (key === "HOOK_FAIL") hotkeyHookReady = false;
       if (key === "F6") toggleOverlayConsole();
       if (key === "F7") requestMainWindow();
+      if (/^F([8-9]|1[0-2])$/.test(key)) toggleWidgetByHotkey(key);
     }
   });
   hotkeyProcess.on("exit", () => {
@@ -500,6 +552,9 @@ function registerDesktopHotkeys() {
     const mainRegistered = globalShortcut.register(MAIN_HOTKEY, () => requestMainWindow());
     if (!mainRegistered) {
       dialog.showErrorBox("Main window hotkey unavailable", "F7 is already used by another app. Use Open main window in the overlay editor, or the Lodestar tray icon.");
+    }
+    for (const key of ["F8", "F9", "F10", "F11", "F12"]) {
+      globalShortcut.register(key, () => toggleWidgetByHotkey(key));
     }
   };
   if (!hooked) {
@@ -677,8 +732,8 @@ function registerIpc() {
   });
   ipcMain.handle("check-update", () => checkForUpdate());
   ipcMain.handle("install-update", () => installUpdate());
-  ipcMain.handle("sync-overlay-windows", (_event, widgets) => {
-    syncWidgetWindows(widgets);
+  ipcMain.handle("sync-overlay-windows", (_event, widgets, clickThrough) => {
+    syncWidgetWindows(widgets, clickThrough);
     return true;
   });
   ipcMain.handle("move-overlay-window", (_event, payload) => {

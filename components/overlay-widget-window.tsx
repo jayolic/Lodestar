@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { LodestarMark } from "@/components/lodestar-mark";
 import { WidgetBody } from "@/components/overlay-stage";
-import { syncOverlayWindows } from "@/components/sync-overlay-windows";
+import { listenWidgetVisibility, syncOverlayWindows } from "@/components/sync-overlay-windows";
 import { parseGameLog } from "@/lib/gamelog";
 import { defaultOverlayState, readOverlayState, saveOverlayState, type OverlayWidget } from "@/lib/overlay-state";
 import { applyLogEvents } from "@/lib/session-log";
@@ -72,8 +72,10 @@ export function OverlayWidgetWindow({ id }: { id: string }) {
   }, []);
 
   useEffect(() => {
-    syncOverlayWindows(overlay.widgets);
+    syncOverlayWindows(overlay.widgets, overlay.clickThrough);
   }, [overlay]);
+
+  useEffect(() => listenWidgetVisibility(), []);
 
   useEffect(() => {
     const desktop = window.lodestar;
@@ -111,7 +113,7 @@ export function OverlayWidgetWindow({ id }: { id: string }) {
     if (!widget) return;
     const widgets = overlay.widgets.map((item) => (item.id === widget.id ? { ...item, ...next } : item));
     saveOverlayState({ ...overlay, widgets });
-    syncOverlayWindows(widgets);
+    syncOverlayWindows(widgets, overlay.clickThrough);
   }
 
   if (!widget || !widget.visible) {

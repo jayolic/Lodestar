@@ -1,4 +1,5 @@
 import snapshot from "@/data/alpha-5.0.json";
+import { missionPay, withMissionPay } from "@/lib/mission-pay";
 import { normalizeName, titlesMatch } from "@/lib/names";
 import type {
   BlueprintDetail,
@@ -95,7 +96,11 @@ export function searchMissions(params: {
   const start = (page - 1) * pageSize;
 
   return {
-    missions: matched.slice(start, start + pageSize).map(toSummary),
+    missions: matched.slice(start, start + pageSize).map((mission) => {
+      const summary = toSummary(mission);
+      const pay = missionPay(mission);
+      return { ...summary, rewardMin: pay.rewardMin, rewardMax: pay.rewardMax, reputation: pay.reputation ?? summary.reputation };
+    }),
     page,
     lastPage,
     total: matched.length,
@@ -105,16 +110,16 @@ export function searchMissions(params: {
 export function getMission(uuid: string): MissionDetail {
   const mission = data.missions.find((entry) => entry.uuid === uuid);
   if (!mission) throw new Error("Contract not found in the 5.0 data");
-  return mission;
+  return withMissionPay(mission);
 }
 
 export function matchMissions(title: string): { exact: boolean; missions: MissionDetail[] } {
   const exact = data.missions.filter((mission) => titlesMatch(mission.title, title));
-  if (exact.length > 0) return { exact: true, missions: exact };
+  if (exact.length > 0) return { exact: true, missions: exact.map(withMissionPay) };
   const loose = data.missions.filter(
     (mission) => includes(mission.title, title) || includes(mission.debugName, title),
   );
-  return { exact: false, missions: loose.slice(0, 8) };
+  return { exact: false, missions: loose.slice(0, 8).map(withMissionPay) };
 }
 
 export function searchBlueprints(params: {

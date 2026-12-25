@@ -4,13 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Coins,
+  Compass,
   Crosshair,
+  Gem,
+  Hammer,
   Map as MapIcon,
   Orbit,
+  Package,
   PictureInPicture2,
   Radio,
+  Recycle,
   Search,
   Settings,
+  ShoppingBag,
+  Trophy,
+  Truck,
   Warehouse,
   Wrench,
 } from "lucide-react";
@@ -30,6 +38,18 @@ import { HangarsPanel } from "@/components/hangars-panel";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
 import { TradePanel, type RankedRoute } from "@/components/trade-panel";
+import { listenWidgetVisibility } from "@/components/sync-overlay-windows";
+import {
+  CraftPanel,
+  FindPanel,
+  HaulPanel,
+  MinePanel,
+  NavPanel,
+  RankPanel,
+  StockPanel,
+  TradePlanPanel,
+  VersePanel,
+} from "@/components/companion-panels";
 import { resolveTradeEndpoint, systemId } from "@/lib/trade-map";
 import type { StarMapRoute } from "@/components/star-map";
 import { usePlayerFix } from "@/components/use-player-fix";
@@ -69,7 +89,39 @@ import type {
   UnlockingMission,
 } from "@/lib/types";
 
-type Panel = "contracts" | "blueprints" | "trade" | "tools" | "hangars" | "ship" | "settings";
+type Panel =
+  | "contracts"
+  | "blueprints"
+  | "trade"
+  | "craft"
+  | "find"
+  | "mine"
+  | "stock"
+  | "haul"
+  | "ranks"
+  | "nav"
+  | "verse"
+  | "tools"
+  | "hangars"
+  | "ship"
+  | "settings";
+
+const TASKS = [
+  ["contracts", "contracts", Crosshair],
+  ["blueprints", "blueprints", Orbit],
+  ["trade", "trade", Coins],
+  ["craft", "craft", Hammer],
+  ["find", "find", ShoppingBag],
+  ["mine", "mine", Gem],
+  ["stock", "stock", Package],
+  ["haul", "haul", Truck],
+  ["ranks", "ranks", Trophy],
+  ["nav", "nav", Compass],
+  ["verse", "verse", Recycle],
+  ["tools", "tools", Wrench],
+  ["hangars", "hangars", Warehouse],
+  ["ship", "ship", Radio],
+] as const;
 type MapMode = "galaxy" | StarSystemId;
 
 const SYSTEMS: { id: MapMode; label: string }[] = [
@@ -358,6 +410,8 @@ export function LodestarApp() {
       if (watchTimer.current) window.clearInterval(watchTimer.current);
     };
   }, []);
+
+  useEffect(() => listenWidgetVisibility(), []);
 
   useEffect(() => {
     const desktop = window.lodestar;
@@ -869,16 +923,7 @@ export function LodestarApp() {
         >
           <MapIcon /> {t("map")}
         </Button>
-        {(
-          [
-            ["contracts", "contracts", Crosshair],
-            ["blueprints", "blueprints", Orbit],
-            ["trade", "trade", Coins],
-            ["tools", "tools", Wrench],
-            ["hangars", "hangars", Warehouse],
-            ["ship", "ship", Radio],
-          ] as const
-        ).map(([id, label, Icon]) => (
+        {TASKS.map(([id, label, Icon]) => (
           <Button
             key={id}
             size="sm"
@@ -896,7 +941,7 @@ export function LodestarApp() {
       </div>
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden md:flex-row">
-        <nav className="lodestar-rail hidden w-[7.75rem] shrink-0 flex-col gap-1 border-r border-cyan-200/10 px-2 py-3 md:flex" aria-label={t("tasks")}>
+        <nav className="lodestar-rail hidden w-[7.75rem] shrink-0 flex-col gap-1 overflow-y-auto border-r border-cyan-200/10 px-2 py-3 md:flex" aria-label={t("tasks")}>
           <p className="sc-label px-2 pb-2 text-cyan-200/55">{t("tasks")}</p>
           <Button
             size="sm"
@@ -912,16 +957,7 @@ export function LodestarApp() {
             <MapIcon />
             {t("map")}
           </Button>
-          {(
-            [
-              ["contracts", "contracts", Crosshair],
-              ["blueprints", "blueprints", Orbit],
-              ["trade", "trade", Coins],
-              ["tools", "tools", Wrench],
-              ["hangars", "hangars", Warehouse],
-              ["ship", "ship", Radio],
-            ] as const
-          ).map(([id, label, Icon]) => (
+          {TASKS.map(([id, label, Icon]) => (
             <Button
               key={id}
               size="sm"
@@ -942,7 +978,7 @@ export function LodestarApp() {
         <section
           className={`relative min-h-0 min-w-0 ${mapOpen ? "block h-[42vh] shrink-0 md:h-full md:flex-1" : "hidden"}`}
         >
-          <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
+          <div className="absolute top-3 left-3 z-10 flex max-w-[calc(100%-11rem)] flex-wrap gap-1">
             {SYSTEMS.map((system) => (
               <Button
                 key={system.id}
@@ -1261,6 +1297,7 @@ export function LodestarApp() {
                         <p className="mt-1 text-xs text-cyan-50/70">
                           {t("blueprintCount", { count: mission.blueprintCount })}
                           {mission.illegal ? ` · ${t("illegal")}` : ""}
+                          {mission.rewardMin ? ` · ${mission.rewardMin.toLocaleString()} aUEC` : ""}
                         </p>
                         <p className="mt-1 text-xs text-cyan-50/70">{reputationLine(mission, t)}</p>
                       </div>
@@ -1359,7 +1396,21 @@ export function LodestarApp() {
               </section>
             ) : null}
 
-            {panel === "trade" ? <TradePanel onRouteChange={showTradeRoute} /> : null}
+            {panel === "trade" ? (
+              <>
+                <TradePanel onRouteChange={showTradeRoute} />
+                <TradePlanPanel />
+              </>
+            ) : null}
+
+            {panel === "craft" ? <CraftPanel /> : null}
+            {panel === "find" ? <FindPanel /> : null}
+            {panel === "mine" ? <MinePanel /> : null}
+            {panel === "stock" ? <StockPanel /> : null}
+            {panel === "haul" ? <HaulPanel /> : null}
+            {panel === "ranks" ? <RankPanel /> : null}
+            {panel === "nav" ? <NavPanel /> : null}
+            {panel === "verse" ? <VersePanel /> : null}
 
             {panel === "tools" ? <ToolsPanel /> : null}
 
@@ -1627,7 +1678,12 @@ function MissionSheet({
         </Button>
       </div>
       <p className="mt-1 text-xs text-cyan-50/65">
-        {[mission.giver, mission.legality, mission.timeToCompleteMinutes ? t("minutes", { count: mission.timeToCompleteMinutes }) : null]
+        {[
+          mission.giver,
+          mission.legality,
+          mission.rewardMin ? `${mission.rewardMin.toLocaleString()} aUEC` : null,
+          mission.timeToCompleteMinutes ? t("minutes", { count: mission.timeToCompleteMinutes }) : null,
+        ]
           .filter(Boolean)
           .join(" · ")}
       </p>
@@ -1793,11 +1849,13 @@ declare global {
       }>;
       installUpdate?: () => Promise<{ installed: boolean; message: string }>;
       syncOverlayWindows?: (
-        widgets: { id: string; visible: boolean; minimized: boolean; x: number; y: number; width: number }[],
+        widgets: { id: string; visible: boolean; minimized: boolean; x: number; y: number; width: number; hotkey?: string }[],
+        clickThrough?: boolean,
       ) => Promise<boolean>;
       moveOverlayWindow?: (id: string, x: number, y: number) => Promise<boolean>;
       resizeOverlayWindow?: (id: string, height: number) => Promise<boolean>;
       setOverlayInteractive?: (interactive: boolean) => Promise<boolean>;
+      onWidgetVisibility?: (callback: (payload: { id: string; visible: boolean }) => void) => () => void;
       getWatchStatus: () => Promise<{ path: string } | null>;
       getLogSnapshot: () => Promise<{ path: string; text: string } | null>;
       onLogChunk: (

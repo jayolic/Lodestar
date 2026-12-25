@@ -10,7 +10,15 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
 - Your owned blueprints, stored on this computer.
-- Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap.
+- Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap. A trade plan under that board adds a budget, the best buyer for cargo already held, an origin-to-destination trip, and cargo-grid fit.
+- Crafting recipes from the 5.0 blueprint catalog: ingredients, craft time, material quality, and a craft-plan checklist.
+- An item and shop finder that asks UEX who sells an item, ship, or component, at what price, and where.
+- Mining and salvage modeled on Motherlode without a Motherlode account: ore locations, signature lookup, typed rock-scan help, laser advice, local refinery timers, and a salvage reference. Lodestar does not scrape another player's screen.
+- Local inventory by location, in-transit cargo, and an aUEC ledger.
+- Hauling contracts with an accepted haul list, drop-offs, and a load order against the ship hold.
+- Reputation ladders by faction, plus mission pay and duration when the wiki snapshot has them. Contract lookup still shows the reputation rank a contract requires.
+- Surface navigation from a Star Citizen `/showlocation` clipboard line: nearest body, heading, distance, and arrival height.
+- Wikelo trades measured against stock, and contested-zone routes for the executive hangar boards.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
 - Executive hangars: whether the Pyro hangars are open or closed, a visual of the five green and red lights, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides. An opening alert can show an on-screen widget that closes itself after 10 seconds. The lights in the hangar are the authority if the community timer disagrees.
@@ -20,7 +28,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 On Windows, download [Lodestar 0.1.14](https://github.com/jayolic/Lodestar/releases/tag/v0.1.14), extract `Lodestar-0.1.14-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
-Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. F6 and F7 work while Star Citizen is focused, including borderless mode. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
+Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. F6 and F7 work while Star Citizen is focused, including borderless mode. On packaged Windows, Lodestar starts the F6/F7 keyboard hook from a real file outside `app.asar`, because PowerShell cannot run that script from inside the archive. From the editor you can show, hide, or minimize each widget, lock the layout, turn on click-through while flying, and give a widget an F8–F12 hotkey. F6 and F7 stay the overlay and main-window keys. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. When click-through is on and the overlay editor is closed, clicks pass through the widgets to the game. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 

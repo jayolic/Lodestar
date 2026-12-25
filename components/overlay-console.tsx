@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LodestarMark } from "@/components/lodestar-mark";
-import { syncOverlayWindows } from "@/components/sync-overlay-windows";
+import { listenWidgetVisibility, syncOverlayWindows } from "@/components/sync-overlay-windows";
 import {
   OVERLAY_HOTKEY,
   defaultOverlayState,
@@ -53,12 +53,14 @@ export function OverlayConsole() {
   }, []);
 
   useEffect(() => {
-    syncOverlayWindows(overlay.widgets);
+    syncOverlayWindows(overlay.widgets, overlay.clickThrough);
   }, [overlay]);
+
+  useEffect(() => listenWidgetVisibility(), []);
 
   function update(next: OverlayState) {
     saveOverlayState(next);
-    syncOverlayWindows(next.widgets);
+    syncOverlayWindows(next.widgets, next.clickThrough);
   }
 
   return (
@@ -95,6 +97,17 @@ export function OverlayConsole() {
             onChange={(event) => update({ ...overlay, locked: event.target.checked })}
           />
         </label>
+        <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+          Click-through while flying
+          <input
+            type="checkbox"
+            checked={overlay.clickThrough}
+            onChange={(event) => update({ ...overlay, clickThrough: event.target.checked })}
+          />
+        </label>
+        <p className="mt-1 text-xs text-cyan-50/55">
+          When the overlay editor is closed, clicks pass through the widgets to the game. Open F6 to move or hide a widget. F6 and F7 stay the overlay and main-window keys.
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             className="rounded-full border border-cyan-100/20 px-3 py-1 text-xs"
@@ -142,6 +155,22 @@ export function OverlayConsole() {
               >
                 {widget.minimized ? "Expand" : "Minimize"}
               </button>
+              <input
+                className="w-16 rounded-md border border-cyan-100/20 bg-transparent px-1 py-1 text-[11px]"
+                value={widget.hotkey}
+                placeholder="F8-F12"
+                aria-label={`${widget.title} hotkey`}
+                onChange={(event) => {
+                  const next = event.target.value.toUpperCase().replace(/[^F0-9]/g, "");
+                  const allowed = next === "" || /^F(8|9|1[0-2])$/.test(next);
+                  const taken = next !== "" && overlay.widgets.some((item) => item.id !== widget.id && item.hotkey === next);
+                  const hotkey = allowed && !taken ? next : widget.hotkey;
+                  update({
+                    ...overlay,
+                    widgets: overlay.widgets.map((item) => (item.id === widget.id ? { ...item, hotkey } : item)),
+                  });
+                }}
+              />
               <button
                 className={`rounded-full px-2 py-1 text-[11px] ${widget.visible ? "bg-cyan-200 text-[#071016]" : "border border-cyan-100/20"}`}
                 onClick={() =>
