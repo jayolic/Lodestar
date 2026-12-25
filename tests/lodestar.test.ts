@@ -156,6 +156,9 @@ test("moons stay hidden until their planet is selected, then sit clear of the pl
   assert.ok(hurston);
   assert.equal(focusPlanetUuid(map.bodies, null, null), null);
   assert.equal(focusPlanetUuid(map.bodies, hurston?.uuid ?? null, null), hurston?.uuid);
+  const daymar = map.bodies.find((body) => body.name === "Daymar");
+  const crusader = map.bodies.find((body) => body.name === "Crusader");
+  assert.equal(focusPlanetUuid(map.bodies, hurston?.uuid ?? null, null, [daymar?.uuid ?? null]), crusader?.uuid);
   const moons = moonsOf(map.bodies, hurston!.uuid);
   assert.deepEqual(
     moons.map((moon) => moon.name),

@@ -33,6 +33,12 @@ export function focusPlanetUuid(
   routeUuids: Array<string | null | undefined> = [],
 ): string | null {
   const selected = planetForBody(bodies, selectedUuid);
+  for (const uuid of routeUuids) {
+    const body = uuid ? bodies.find((item) => item.uuid === uuid) : null;
+    if (body?.type !== "Moon") continue;
+    const planet = planetForBody(bodies, uuid);
+    if (planet && planet.uuid !== selected?.uuid) return planet.uuid;
+  }
   if (selected) return selected.uuid;
   for (const uuid of routeUuids) {
     const planet = planetForBody(bodies, uuid);
