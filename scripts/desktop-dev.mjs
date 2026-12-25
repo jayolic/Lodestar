@@ -42,7 +42,14 @@ const nextAlreadyUp = await new Promise((resolve) => {
 
 const children = [];
 if (!nextAlreadyUp) {
-  const next = spawn("npm", ["run", "dev"], { stdio: "inherit", shell: process.platform === "win32" });
+  const next = spawn("npm", ["run", "dev"], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env: {
+      ...process.env,
+      LODESTAR_SPOTIFY_REDIRECT: "http://127.0.0.1:43821/spotify/callback",
+    },
+  });
   children.push(next);
   await waitForServer();
 }

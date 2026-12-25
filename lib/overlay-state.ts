@@ -24,6 +24,7 @@ const BUILTIN: { id: string; title: string; visible: boolean; width: number }[] 
   { id: "ship", title: "Ship", visible: true, width: 280 },
   { id: "trade", title: "Trade", visible: false, width: 300 },
   { id: "map", title: "Starmap", visible: false, width: 360 },
+  { id: "spotify", title: "Spotify", visible: true, width: 280 },
 ];
 
 export function defaultOverlayState(): OverlayState {

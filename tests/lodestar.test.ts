@@ -6,6 +6,7 @@ import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
 import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
+import { codeChallenge, createCodeVerifier, playbackCommand } from "../lib/spotify";
 import { missingTranslations, translate } from "../lib/messages";
 import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
 import { emptyTelemetry } from "../lib/telemetry-types";
@@ -268,10 +269,21 @@ test("telemetry snapshot states the official API limits", () => {
   assert.equal(snapshot.powerDistributionAvailable, false);
 });
 
-test("overlay starts with contract and ship widgets, and one widget per tool", () => {
+test("overlay starts with contract, ship, and Spotify widgets, and one widget per tool", () => {
   const state = defaultOverlayState();
   assert.equal(state.widgets.find((widget) => widget.id === "contracts")?.visible, true);
   assert.equal(state.widgets.find((widget) => widget.id === "ship")?.visible, true);
+  assert.equal(state.widgets.find((widget) => widget.id === "spotify")?.visible, true);
   assert.equal(state.widgets.some((widget) => widget.id === "tool:erkul"), true);
   assert.equal(state.widgets.find((widget) => widget.id === "tool:uex")?.visible, false);
+});
+
+test("Spotify login uses PKCE and the official playback commands", () => {
+  const verifier = createCodeVerifier();
+  assert.equal(verifier.length >= 43, true);
+  assert.equal(codeChallenge(verifier).includes("="), false);
+  assert.deepEqual(playbackCommand("play"), { method: "PUT", path: "play" });
+  assert.deepEqual(playbackCommand("pause"), { method: "PUT", path: "pause" });
+  assert.deepEqual(playbackCommand("next"), { method: "POST", path: "next" });
+  assert.deepEqual(playbackCommand("previous"), { method: "POST", path: "previous" });
 });

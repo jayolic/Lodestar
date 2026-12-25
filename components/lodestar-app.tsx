@@ -1728,6 +1728,7 @@ declare global {
       stopWatch: () => Promise<null>;
       resumeWatch?: () => Promise<{ path: string } | null>;
       openOverlay: () => Promise<boolean>;
+      openExternal?: (url: string) => Promise<boolean>;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;
       checkUpdate?: () => Promise<{
