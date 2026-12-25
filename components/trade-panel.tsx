@@ -61,6 +61,7 @@ export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRo
   const [ships, setShips] = useState<CargoShip[]>([]);
   const [shipName, setShipName] = useState(DEFAULT_SHIP);
   const [shipQuery, setShipQuery] = useState("");
+  const [shipFilter, setShipFilter] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
   const [commodity, setCommodity] = useState("Gold");
   const [buyId, setBuyId] = useState<number | null>(null);
@@ -126,10 +127,11 @@ export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRo
 
   const selectedShip = ships.find((ship) => ship.name === shipName) ?? board?.ship ?? null;
   const shipNeedle = shipQuery.trim().toLowerCase();
-  const matchingShips = shipNeedle
-    ? ships.filter((ship) => ship.name.toLowerCase().includes(shipNeedle))
-    : ships;
-  const listedShips = shipOpen || shipNeedle ? matchingShips : [];
+  const matchingShips =
+    shipFilter && shipNeedle
+      ? ships.filter((ship) => ship.name.toLowerCase().includes(shipNeedle))
+      : ships;
+  const listedShips = shipOpen ? matchingShips : [];
   const buyQuotes = useMemo(() => filterQuotes(board?.buys ?? [], buyQuery, maps), [board?.buys, buyQuery, maps]);
   const sellQuotes = useMemo(() => filterQuotes(board?.sells ?? [], sellQuery, maps), [board?.sells, sellQuery, maps]);
 
@@ -163,6 +165,7 @@ export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRo
           value={shipQuery}
           onChange={(event) => {
             setShipQuery(event.target.value);
+            setShipFilter(true);
             setShipOpen(true);
           }}
           placeholder={t("findShip")}
@@ -175,7 +178,13 @@ export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRo
           aria-label={t("cargoShip")}
           aria-expanded={shipOpen}
           aria-haspopup="listbox"
-          onClick={() => setShipOpen((open) => !open)}
+          onClick={() => {
+            setShipOpen((open) => {
+              const next = !open;
+              if (next) setShipFilter(false);
+              return next;
+            });
+          }}
         >
           <span>
             {selectedShip ? `${selectedShip.name} · ${formatScu(selectedShip.cargoScu)}` : shipName}
@@ -201,8 +210,8 @@ export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRo
                     }`}
                     onClick={() => {
                       setShipName(ship.name);
-                      setShipQuery(ship.name);
                       setShipOpen(false);
+                      setShipFilter(false);
                     }}
                   >
                     {ship.name} · {formatScu(ship.cargoScu)}
