@@ -98,6 +98,16 @@ export type MapBody = {
   jump: boolean;
 };
 
+export type MapPlace = {
+  uuid: string;
+  name: string;
+  type: string;
+  system: StarSystemId;
+  parentUuid: string | null;
+  parentName: string | null;
+  path: string[];
+};
+
 export type MapConnection = {
   entryUuid: string;
   exitUuid: string;
@@ -109,6 +119,7 @@ export type MapConnection = {
 export type SystemMap = {
   system: StarSystemId;
   bodies: MapBody[];
+  places: MapPlace[];
   connections: MapConnection[];
 };
 

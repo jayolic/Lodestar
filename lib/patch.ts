@@ -7,6 +7,7 @@ import type {
   GameVersion,
   LocationDetail,
   MapBody,
+  MapPlace,
   MissionDetail,
   MissionSummary,
   StarSystemId,
@@ -22,6 +23,7 @@ type PatchSnapshot = {
   missions: PatchMission[];
   blueprints: PatchBlueprint[];
   locations: PatchLocation[];
+  places: MapPlace[];
   systems: GalaxySystem[];
 };
 
@@ -32,15 +34,19 @@ const data: PatchSnapshot = {
 };
 
 function uniqueMissions(missions: PatchMission[]): PatchMission[] {
-  const seen = new Set<string>();
-  const unique: PatchMission[] = [];
+  const byId = new Map<string, PatchMission>();
   for (const mission of missions) {
-    const key = `${mission.uuid}:${mission.debugName ?? ""}:${mission.systems.join(",")}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    unique.push(mission);
+    const existing = byId.get(mission.uuid);
+    if (!existing) {
+      byId.set(mission.uuid, { ...mission, systems: [...mission.systems] });
+      continue;
+    }
+    byId.set(mission.uuid, {
+      ...existing,
+      systems: [...new Set([...existing.systems, ...mission.systems])],
+    });
   }
-  return unique;
+  return [...byId.values()];
 }
 
 export function getGameVersion(): GameVersion {
@@ -179,8 +185,20 @@ export function getSystemMap(system: StarSystemId): SystemMap {
         z: location.z,
         jump: location.jump,
       })),
+    places: getPlaces(system),
     connections: [],
   };
+}
+
+export function getPlaces(system: StarSystemId): MapPlace[] {
+  return data.places.filter((place) => place.system === system);
+}
+
+export function locationsOn(system: StarSystemId, bodyName: string): MapPlace[] {
+  const needle = bodyName.trim().toLowerCase();
+  return getPlaces(system)
+    .filter((place) => place.name.toLowerCase() !== needle && place.path.some((part) => part.toLowerCase() === needle))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function getGalaxy(): GalaxySystem[] {
@@ -189,26 +207,37 @@ export function getGalaxy(): GalaxySystem[] {
 
 export function searchLocations(query: string) {
   const needle = query.trim().toLowerCase();
-  return data.locations
+  const mapped = data.locations
     .filter((location) => location.name.toLowerCase().includes(needle))
-    .slice(0, 12)
     .map((location) => ({
       uuid: location.uuid,
       name: location.name,
       type: location.type,
       system: location.system,
     }));
+  const seen = new Set(mapped.map((location) => location.uuid));
+  const extra = data.places
+    .filter((place) => !seen.has(place.uuid) && place.name.toLowerCase().includes(needle))
+    .map((place) => ({
+      uuid: place.uuid,
+      name: place.name,
+      type: place.type,
+      system: place.system,
+    }));
+  return [...mapped, ...extra].slice(0, 12);
 }
 
 export function getLocation(uuid: string): LocationDetail {
   const location = data.locations.find((entry) => entry.uuid === uuid);
-  if (!location) throw new Error("Location not found in the 5.0 data");
+  const place = location ? null : data.places.find((entry) => entry.uuid === uuid);
+  const found = location ?? place;
+  if (!found) throw new Error("Location not found in the 5.0 data");
   return {
-    uuid: location.uuid,
-    name: location.name,
-    type: location.type,
-    system: location.system,
-    parent: location.parentName,
+    uuid: found.uuid,
+    name: found.name,
+    type: found.type,
+    system: found.system,
+    parent: found.parentName,
     description: null,
     jurisdiction: null,
     missionCount: null,

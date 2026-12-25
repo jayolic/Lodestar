@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { LodestarMark } from "@/components/lodestar-mark";
+import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { usePlayerFix } from "@/components/use-player-fix";
@@ -21,7 +22,7 @@ import { resolvePlayerBody } from "@/lib/locate";
 import { loadState, ownedKeys, readSavedRaw } from "@/lib/storage";
 import { COMMUNITY_TOOLS } from "@/lib/tools";
 import type { TelemetrySnapshot } from "@/lib/telemetry-types";
-import type { AcceptedContract, MapBody, MissionDetail, OwnedBlueprint, SystemMap } from "@/lib/types";
+import type { AcceptedContract, MapBody, MapPlace, MissionDetail, OwnedBlueprint, SystemMap } from "@/lib/types";
 
 const EMPTY_SAVE = { owned: [] as OwnedBlueprint[], contracts: [] as AcceptedContract[], showUnreleased: false };
 const SERVER_OVERLAY = defaultOverlayState();
@@ -73,6 +74,10 @@ export function OverlayStage() {
   useEffect(() => {
     document.documentElement.classList.toggle("overlay-desktop", desktop);
     document.body.classList.toggle("overlay-desktop", desktop);
+    if (desktop) {
+      document.documentElement.style.background = "transparent";
+      document.body.style.background = "transparent";
+    }
     return () => {
       document.documentElement.classList.remove("overlay-desktop");
       document.body.classList.remove("overlay-desktop");
@@ -403,6 +408,7 @@ function MapWidget() {
   const [map, setMap] = useState<SystemMap | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<MapBody | null>(null);
+  const [menu, setMenu] = useState<MapBody | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -426,7 +432,7 @@ function MapWidget() {
   if (!map || map.system !== system) return <p className="text-xs text-cyan-50/60">Plotting {system}…</p>;
   return (
     <div>
-      <div className="h-72 overflow-hidden rounded-xl">
+      <div className="relative h-72 overflow-hidden rounded-xl">
         <StarMap
           mode={system}
           bodies={map.bodies ?? []}
@@ -436,14 +442,48 @@ function MapWidget() {
           showOutposts={false}
           playerUuid={player?.uuid ?? null}
           playerLabel={fix?.label ?? null}
-          onSelectBody={setSelected}
+          onSelectBody={(body) => {
+            setSelected(body);
+            setMenu(body.type === "Planet" || body.type === "Moon" ? body : null);
+          }}
           onSelectSystem={() => undefined}
         />
+        {menu ? (
+          <BodyLocations
+            name={menu.name}
+            type={menu.type}
+            system={menu.system}
+            places={(map.places ?? []).filter(
+              (place) => place.name !== menu.name && place.path.some((part) => part.toLowerCase() === menu.name.toLowerCase()),
+            )}
+            onClose={() => {
+              setMenu(null);
+              setSelected(null);
+            }}
+            onPick={(place: MapPlace) => {
+              const body =
+                map.bodies.find((item) => item.uuid === place.uuid) ??
+                ({
+                  uuid: place.uuid,
+                  name: place.name,
+                  type: place.type,
+                  system: place.system,
+                  parentUuid: place.parentUuid,
+                  x: menu.x,
+                  y: menu.y,
+                  z: menu.z,
+                  jump: place.type === "Jump",
+                } satisfies MapBody);
+              setSelected(body);
+              setMenu(place.type === "Planet" || place.type === "Moon" ? body : menu);
+            }}
+          />
+        ) : null}
       </div>
       <p className="mt-2 text-xs text-cyan-50/70">
         {fix ? `You · ${fix.label}` : "Waiting for your location from Game.log."}
       </p>
-      <p className="text-xs text-cyan-50/55">{selected ? selected.name : "Select a body."}</p>
+      <p className="text-xs text-cyan-50/55">{selected ? selected.name : "Select a planet to see its locations."}</p>
     </div>
   );
 }

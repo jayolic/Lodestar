@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  Coins,
   Crosshair,
   FolderOpen,
   Map as MapIcon,
@@ -19,9 +20,13 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LodestarMark } from "@/components/lodestar-mark";
 import { OverlayHud } from "@/components/overlay-hud";
+import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
+import { TradePanel, type RankedRoute } from "@/components/trade-panel";
+import { resolveTradeEndpoint, systemId } from "@/lib/trade-map";
+import type { StarMapRoute } from "@/components/star-map";
 import { usePlayerFix } from "@/components/use-player-fix";
 import { applyLogEvents } from "@/lib/contracts";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
@@ -42,6 +47,7 @@ import type {
   LocationDetail,
   LogStatus,
   MapBody,
+  MapPlace,
   MissionDetail,
   MissionSummary,
   OwnedBlueprint,
@@ -49,7 +55,7 @@ import type {
   SystemMap,
 } from "@/lib/types";
 
-type Panel = "contracts" | "blueprints" | "tools" | "log" | "ship";
+type Panel = "contracts" | "blueprints" | "trade" | "tools" | "log" | "ship";
 type MapMode = "galaxy" | StarSystemId;
 
 const SYSTEMS: { id: MapMode; label: string }[] = [
@@ -63,12 +69,16 @@ export function LodestarApp() {
   const [version, setVersion] = useState<GameVersion | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<MapMode>("stanton");
+  const [mapOpen, setMapOpen] = useState(true);
+  const [tradeRoute, setTradeRoute] = useState<RankedRoute | null>(null);
   const [systemMap, setSystemMap] = useState<SystemMap | null>(null);
   const [galaxy, setGalaxy] = useState<GalaxySystem[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [mapLoading, setMapLoading] = useState(true);
   const [showOutposts, setShowOutposts] = useState(false);
   const [selectedBody, setSelectedBody] = useState<MapBody | null>(null);
+  const [menuBody, setMenuBody] = useState<MapBody | null>(null);
+  const [menuParent, setMenuParent] = useState<MapBody | null>(null);
   const [location, setLocation] = useState<LocationDetail | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const playerFix = usePlayerFix();
@@ -666,6 +676,44 @@ export function LodestarApp() {
 
   const highlightNames = openMission?.locations.map((item) => item.name) ?? [];
   const activeContracts = contracts.filter((contract) => contract.status === "active");
+  const showAccepted = panel === "contracts" || (panel === "blueprints" && activeContracts.length > 0);
+  const plottedRoute = useMemo<StarMapRoute | null>(() => {
+    if (!tradeRoute) return null;
+    const buy = resolveTradeEndpoint(
+      tradeRoute.buy.place,
+      tradeRoute.buy.system,
+      systemMap?.bodies ?? [],
+      systemMap?.places ?? [],
+      [tradeRoute.buy.moon, tradeRoute.buy.orbit, tradeRoute.buy.planet],
+    );
+    const sell = resolveTradeEndpoint(
+      tradeRoute.sell.place,
+      tradeRoute.sell.system,
+      systemMap?.bodies ?? [],
+      systemMap?.places ?? [],
+      [tradeRoute.sell.moon, tradeRoute.sell.orbit, tradeRoute.sell.planet],
+    );
+    return {
+      buyUuid: buy.uuid,
+      sellUuid: sell.uuid,
+      buyLabel: tradeRoute.buy.place,
+      sellLabel: tradeRoute.sell.place,
+      buySystem: buy.system ?? systemId(tradeRoute.buy.system),
+      sellSystem: sell.system ?? systemId(tradeRoute.sell.system),
+    };
+  }, [tradeRoute, systemMap]);
+
+  const showTradeRoute = useCallback((route: RankedRoute | null) => {
+    setTradeRoute(route);
+    if (!route) return;
+    setMapOpen(true);
+    setMobilePane("map");
+    const buySystem = systemId(route.buy.system);
+    const sellSystem = systemId(route.sell.system);
+    if (buySystem && sellSystem && buySystem !== sellSystem) setMapMode("galaxy");
+    else if (buySystem) setMapMode(buySystem);
+    else if (sellSystem) setMapMode(sellSystem);
+  }, []);
 
   return (
     <div className="flex h-dvh max-w-full flex-col overflow-x-hidden bg-[#070b10] text-[#e7eef3]">
@@ -713,6 +761,17 @@ export function LodestarApp() {
           <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
             {compact ? "Full deck" : "Compact"}
           </Button>
+          <Button
+            size="sm"
+            variant={mapOpen ? "outline" : "default"}
+            onClick={() => {
+              setMapOpen((open) => !open);
+              setMobilePane(mapOpen ? "tools" : "map");
+            }}
+          >
+            <MapIcon />
+            {mapOpen ? "Hide map" : "Show map"}
+          </Button>
         </div>
       </header>
 
@@ -722,17 +781,27 @@ export function LodestarApp() {
         </div>
       ) : null}
 
-      <div className="flex gap-2 border-b border-cyan-200/10 px-3 py-2 md:hidden">
-        <Button size="sm" variant={mobilePane === "map" ? "default" : "outline"} onClick={() => setMobilePane("map")}>
-          <MapIcon /> Map
-        </Button>
-        <Button size="sm" variant={mobilePane === "tools" ? "default" : "outline"} onClick={() => setMobilePane("tools")}>
-          <ScrollText /> Contracts
-        </Button>
-      </div>
+      {mapOpen ? (
+        <div className="flex gap-2 border-b border-cyan-200/10 px-3 py-2 md:hidden">
+          <Button size="sm" variant={mobilePane === "map" ? "default" : "outline"} onClick={() => setMobilePane("map")}>
+            <MapIcon /> Map
+          </Button>
+          <Button size="sm" variant={mobilePane === "tools" ? "default" : "outline"} onClick={() => setMobilePane("tools")}>
+            <ScrollText /> Contracts
+          </Button>
+        </div>
+      ) : null}
 
-      <main className="grid min-h-0 min-w-0 flex-1 overflow-x-hidden md:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)]">
-        <section className={`relative min-h-0 min-w-0 border-r border-cyan-200/10 ${mobilePane === "map" ? "block" : "hidden"} md:block`}>
+      <main
+        className={`grid min-h-0 min-w-0 flex-1 overflow-x-hidden ${
+          mapOpen ? "md:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)]" : "md:grid-cols-1"
+        }`}
+      >
+        <section
+          className={`relative min-h-0 min-w-0 border-r border-cyan-200/10 ${
+            mapOpen && mobilePane === "map" ? "block" : "hidden"
+          } ${mapOpen ? "md:block" : "md:hidden"}`}
+        >
           <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
             {SYSTEMS.map((system) => (
               <Button
@@ -744,6 +813,8 @@ export function LodestarApp() {
                   setMissionLocation(null);
                   setMissionPage(1);
                   setSelectedBody(null);
+                  setMenuBody(null);
+                  setMenuParent(null);
                 }}
               >
                 {system.label}
@@ -775,17 +846,73 @@ export function LodestarApp() {
                     : null
               }
               playerLabel={playerFix?.label ?? null}
+              route={plottedRoute}
               onSelectSystem={(system) => {
                 setMapMode(system);
                 setMissionLocation(null);
                 setMissionPage(1);
                 setSelectedBody(null);
+                setMenuBody(null);
+                setMenuParent(null);
               }}
-              onSelectBody={setSelectedBody}
+              onSelectBody={(body) => {
+                setSelectedBody(body);
+                setMenuParent(null);
+                if (body.type === "Moon") setMenuBody(body);
+                else setMenuBody(null);
+              }}
             />
           )}
 
-          {selectedBody ? (
+          {selectedBody?.type === "Planet" && !menuBody ? (
+            <div className="absolute top-12 left-3 z-10 flex items-center gap-2 rounded-full border border-cyan-200/20 bg-[#070b10]/90 px-3 py-1 text-xs">
+              <span>{selectedBody.name}</span>
+              <Button size="xs" variant="outline" onClick={() => setMenuBody(selectedBody)}>
+                Locations
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setSelectedBody(null);
+                  setMenuParent(null);
+                }}
+              >
+                Clear
+              </Button>
+            </div>
+          ) : null}
+
+          {menuBody ? (
+            <BodyLocations
+              name={menuBody.name}
+              type={menuBody.type}
+              system={menuBody.system}
+              parent={location?.uuid === menuBody.uuid ? location.parent : null}
+              places={(systemMap?.places ?? []).filter(
+                (place) =>
+                  place.name !== menuBody.name &&
+                  place.path.some((part) => part.toLowerCase() === menuBody.name.toLowerCase()),
+              )}
+              error={selectedBody?.uuid === menuBody.uuid ? locationError : null}
+              onClose={() => {
+                setMenuBody(null);
+                setMenuParent(null);
+                setSelectedBody(null);
+              }}
+              onPick={(place) => {
+                const body = bodyFromPlace(place, systemMap?.bodies ?? []);
+                setSelectedBody(body);
+                if (place.type === "Planet" || place.type === "Moon") {
+                  setMenuBody(body);
+                  setMenuParent(null);
+                } else {
+                  setMenuParent(menuBody);
+                  setMenuBody(null);
+                }
+              }}
+            />
+          ) : selectedBody && selectedBody.type !== "Planet" ? (
             <div className="absolute right-3 bottom-3 left-3 max-h-48 overflow-auto rounded-xl border border-cyan-200/20 bg-[#0b1218]/95 p-3 shadow-lg">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -797,9 +924,31 @@ export function LodestarApp() {
                     {[location?.parent, location?.system].filter(Boolean).join(" · ") || selectedBody.system}
                   </p>
                 </div>
-                <Button size="xs" variant="ghost" onClick={() => setSelectedBody(null)}>
-                  Close
-                </Button>
+                <div className="flex gap-1">
+                  {menuParent ? (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => {
+                        setSelectedBody(menuParent);
+                        setMenuBody(menuParent);
+                        setMenuParent(null);
+                      }}
+                    >
+                      Back
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => {
+                      setSelectedBody(null);
+                      setMenuParent(null);
+                    }}
+                  >
+                    Close
+                  </Button>
+                </div>
               </div>
               {locationError ? <p className="mt-2 text-xs text-amber-100">{locationError}</p> : null}
               {location?.description ? <p className="mt-2 text-xs leading-5 text-cyan-50/75">{location.description}</p> : null}
@@ -852,12 +1001,17 @@ export function LodestarApp() {
           ) : null}
         </section>
 
-        <aside className={`flex min-h-0 min-w-0 max-w-full flex-col ${mobilePane === "tools" ? "flex" : "hidden"} md:flex`}>
+        <aside
+          className={`flex min-h-0 min-w-0 max-w-full flex-col ${
+            !mapOpen || mobilePane === "tools" ? "flex" : "hidden"
+          } md:flex`}
+        >
           <div className="flex flex-wrap items-center gap-1 border-b border-cyan-200/10 px-3 py-2">
             {(
               [
                 ["contracts", "Contracts", Crosshair],
                 ["blueprints", "Blueprints", Orbit],
+                ["trade", "Trade", Coins],
                 ["tools", "Tools", Wrench],
                 ["log", "Game.log", FolderOpen],
                 ["ship", "Ship", Radio],
@@ -871,7 +1025,7 @@ export function LodestarApp() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-auto px-3 py-3">
-            {!compact ? (
+            {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
                 details={details}
@@ -890,26 +1044,7 @@ export function LodestarApp() {
                   setContracts((current) => current.filter((contract) => contract.id !== id))
                 }
               />
-            ) : (
-              <AcceptedList
-                contracts={activeContracts}
-                details={details}
-                matchErrors={matchErrors}
-                ownedKeys={keys}
-                onOpen={(uuid) => void openMissionDetail(uuid)}
-                onPick={(contractId, mission) => {
-                  setContracts((current) =>
-                    current.map((item) =>
-                      item.id === contractId ? { ...item, missionUuids: [mission.uuid] } : item,
-                    ),
-                  );
-                }}
-                onToggleOwned={toggleOwned}
-                onDismiss={(id) =>
-                  setContracts((current) => current.filter((contract) => contract.id !== id))
-                }
-              />
-            )}
+            ) : null}
 
             {panel === "contracts" && !compact ? (
               <section className="mt-4">
@@ -1015,6 +1150,8 @@ export function LodestarApp() {
                 ) : null}
               </section>
             ) : null}
+
+            {panel === "trade" ? <TradePanel onRouteChange={showTradeRoute} /> : null}
 
             {panel === "tools" ? <ToolsPanel /> : null}
 
@@ -1136,6 +1273,7 @@ export function LodestarApp() {
                 onShowMap={() => {
                   const system = openMission.systems[0]?.toLowerCase();
                   if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
+                  setMapOpen(true);
                   setMobilePane("map");
                 }}
               />
@@ -1206,7 +1344,7 @@ export function LodestarApp() {
           )
         : null}
       <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
-        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions. RSI has not approved overlays or Game.log readers, and no tool can promise an account will never be banned.
+        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions.
       </p>
     </div>
   );
@@ -1392,6 +1530,23 @@ function MissionSheet({
 
 function isPlaceholderTitle(title: string): boolean {
   return /^\[[^\]]+\]$/.test(title.trim());
+}
+
+function bodyFromPlace(place: MapPlace, bodies: MapBody[]): MapBody {
+  const existing = bodies.find((body) => body.uuid === place.uuid);
+  if (existing) return existing;
+  const parent = bodies.find((body) => body.uuid === place.parentUuid);
+  return {
+    uuid: place.uuid,
+    name: place.name,
+    type: place.type,
+    system: place.system,
+    parentUuid: place.parentUuid,
+    x: parent?.x ?? 0,
+    y: parent?.y ?? 0,
+    z: parent?.z ?? 0,
+    jump: place.type === "Jump",
+  };
 }
 
 function copyStyles(target: Window) {

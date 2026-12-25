@@ -1,0 +1,35 @@
+const BODY_IMAGES: Record<string, string> = {
+  Aberdeen: "/bodies/aberdeen.webp",
+  Adir: "/bodies/adir.webp",
+  ArcCorp: "/bodies/arccorp.webp",
+  Arial: "/bodies/arial.webp",
+  Bloom: "/bodies/bloom.webp",
+  Calliope: "/bodies/calliope.webp",
+  Cellin: "/bodies/cellin.webp",
+  Clio: "/bodies/clio.webp",
+  Crusader: "/bodies/crusader.webp",
+  Daymar: "/bodies/daymar.webp",
+  Euterpe: "/bodies/euterpe.webp",
+  Fairo: "/bodies/fairo.webp",
+  Fuego: "/bodies/fuego.webp",
+  Hurston: "/bodies/hurston.webp",
+  Ignis: "/bodies/ignis.webp",
+  Ita: "/bodies/ita.webp",
+  Lyria: "/bodies/lyria.webp",
+  Magda: "/bodies/magda.webp",
+  microTech: "/bodies/microtech.webp",
+  Monox: "/bodies/monox.webp",
+  "Nyx I": "/bodies/nyx-i.webp",
+  "Pyro I": "/bodies/pyro-i.webp",
+  "Pyro IV": "/bodies/pyro-iv.webp",
+  "Pyro V": "/bodies/pyro-v.webp",
+  Terminus: "/bodies/terminus.webp",
+  Vatra: "/bodies/vatra.webp",
+  Vuur: "/bodies/vuur.webp",
+  Wala: "/bodies/wala.webp",
+  Yela: "/bodies/yela.webp",
+};
+
+export function bodyImageSrc(name: string): string | null {
+  return BODY_IMAGES[name] ?? null;
+}
