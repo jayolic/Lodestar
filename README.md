@@ -18,7 +18,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.11](https://github.com/jayolic/Lodestar/releases/tag/v0.1.11), extract `Lodestar-0.1.11-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.12](https://github.com/jayolic/Lodestar/releases/tag/v0.1.12), extract `Lodestar-0.1.12-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -36,7 +36,7 @@ On startup, Lodestar reads the version installed on the PC and checks the public
 
 **Overlay** opens the widget editor and places the enabled widgets above the game. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
 
-Spotify login uses Authorization Code with PKCE, so Lodestar does not keep a Spotify client secret. Create an app in the Spotify developer dashboard, add the redirect URI shown in **Settings**, and paste that app's Client ID. The desktop app listens for the login on `http://127.0.0.1:43821/spotify/callback`. The login and tokens stay on this computer, outside the Lodestar install. Play, pause, previous, and next control the Spotify device that is already open.
+Spotify login uses Authorization Code with PKCE, so Lodestar does not keep a Spotify client secret. Create an app in the Spotify developer dashboard, add the redirect URI shown in **Settings**, and paste that app's Client ID. The desktop app listens for the login on `http://127.0.0.1:43821/spotify/callback`. After the first entry, Lodestar saves the Client ID in the local data folder and reuses it the next time the app starts. The login and tokens stay on this computer, outside the Lodestar install. Play, pause, previous, and next control the Spotify device that is already open.
 
 ## Roberts Space Industries terms
 
@@ -83,7 +83,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.11-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.11).
+The zip is written to `dist/Lodestar-0.1.12-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.12).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty.
 
