@@ -6,6 +6,8 @@ import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
 import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
+import { getCargoShip } from "../lib/ships";
+import { holdProfit, rankRoutes } from "../lib/trade-route";
 import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
 import { SAMPLE_GAME_LOG } from "../lib/sample-log";
 import type { BlueprintPool } from "../lib/types";
@@ -113,6 +115,37 @@ test("Hurston keeps its 5.0 position and lists Lorville from the game-file catal
   assert.equal(places.some((place) => place.name === "Lorville" && place.type === "LandingZone"), true);
   assert.equal(places.some((place) => place.name === "Everus Harbor"), true);
   assert.equal(map.places.some((place) => place.name === "Lorville"), true);
+});
+
+test("Cutlass Black cargo comes from the 5.0 ship extract", () => {
+  assert.equal(getCargoShip("Drake Cutlass Black")?.cargoScu, 46);
+});
+
+test("a ship's hold profit uses the smaller of cargo, buy stock, and sell demand", () => {
+  const hold = holdProfit({
+    buyPrice: 27550,
+    sellPrice: 31000,
+    buyStock: 129,
+    sellDemand: 28,
+    cargoScu: 46,
+  });
+  assert.equal(hold.loadedScu, 28);
+  assert.equal(hold.profit, 28 * (31000 - 27550));
+  assert.equal(hold.limitedBy, "sell demand");
+});
+
+test("the higher-profit route wins even when its buy price is not the cheapest", () => {
+  const ranked = rankRoutes(
+    [
+      { terminalId: 1, terminal: "Small pad", place: "Norgaard", system: "Stanton", price: 24360, stock: 1 },
+      { terminalId: 2, terminal: "Shubin SCD-1", place: "Daymar", system: "Stanton", price: 27550, stock: 129 },
+    ],
+    [{ terminalId: 3, terminal: "Area 18 TDD", place: "Area 18", system: "Stanton", price: 31000, stock: 945 }],
+    46,
+  );
+  assert.equal(ranked[0]?.buy.terminal, "Shubin SCD-1");
+  assert.equal(ranked[0]?.hold.profit, 46 * (31000 - 27550));
+  assert.ok((ranked[0]?.hold.profit ?? 0) > (ranked[1]?.hold.profit ?? 0));
 });
 
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {

@@ -10,12 +10,13 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
 - Your owned blueprints, stored on this computer.
+- Trade routes from UEX buy and sell prices, terminals, and distances. Pick a commodity, compare locations, and see which route pays more. A ship picker uses cargo SCU from the 5.0 game files and shows the profit for that hold.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.5](https://github.com/jayolic/Lodestar/releases/tag/v0.1.5), extract `Lodestar-0.1.5-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+On Windows, download [Lodestar 0.1.6](https://github.com/jayolic/Lodestar/releases/tag/v0.1.6), extract `Lodestar-0.1.6-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -57,7 +58,7 @@ Telemetry works only while Lodestar is running on the same computer as Star Citi
 
 Mission pools, drop chances, blueprints, and starmap positions come from the Alpha 5.0 game files, build `5.0.205.51942`, extracted 24 Dec 2026. The launcher live build is `5.0.0-LIVE`. A few Nyx bodies, including Nyx II, Nyx III, and Delamar, have no position in that extract, so they are omitted from the map. Contract titles the extract left blank were filled from the Star Citizen Wiki where that wiki still had the contract.
 
-Commodity prices come from the [UEX Corp API](https://uexcorp.space/api/documentation/). Those numbers are player reports. Other community tools open on their own sites.
+Commodity prices, terminals, and route distances come from the [UEX Corp API](https://uexcorp.space/api/documentation/). Those numbers are player reports. Ship cargo SCU comes from the same 5.0 game-file extract as the starmap. Other community tools open on their own sites.
 
 ## Build from source
 
@@ -72,9 +73,9 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.4-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.4).
+The zip is written to `dist/Lodestar-0.1.6-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.6).
 
-Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`.
+Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump.
 
 ## Checks
 
