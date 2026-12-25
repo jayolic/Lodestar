@@ -9,7 +9,7 @@ import { defaultOverlayState } from "../lib/overlay-state";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { codeChallenge, createCodeVerifier, playbackCommand, readSpotifyClientId, saveSpotifyClientId } from "../lib/spotify";
+import { DEFAULT_SPOTIFY_CLIENT_ID, codeChallenge, createCodeVerifier, playbackCommand, readSpotifyClientId, saveSpotifyClientId } from "../lib/spotify";
 import { missingTranslations, translate } from "../lib/messages";
 import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
 import { emptyTelemetry } from "../lib/telemetry-types";
@@ -310,6 +310,7 @@ test("a Spotify Client ID saved in the local data folder is reused", async () =>
   const previous = process.env.LODESTAR_DATA_DIR;
   process.env.LODESTAR_DATA_DIR = dir;
   try {
+    assert.equal(await readSpotifyClientId(), DEFAULT_SPOTIFY_CLIENT_ID);
     const clientId = "lodestarTestClient01";
     await saveSpotifyClientId(clientId);
     assert.equal(await readSpotifyClientId(), clientId);
