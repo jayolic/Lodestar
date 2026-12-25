@@ -26,10 +26,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.6 >/dev/null 2>&1; then
-            gh release upload v0.1.6 dist/Lodestar-0.1.6-windows.zip --clobber
+          if gh release view v0.1.7 >/dev/null 2>&1; then
+            gh release upload v0.1.7 dist/Lodestar-0.1.7-windows.zip --clobber
           else
-            gh release create v0.1.6 dist/Lodestar-0.1.6-windows.zip \
-              --title "Lodestar 0.1.6" \
-              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.6-windows.zip, extract it, and run Lodestar.exe. Trade routes use UEX buy and sell prices, terminals, and distances. Pick a ship to see profit for its 5.0 cargo hold. The starmap shows pictures of the planets and moons. Click a planet to open the locations on it. Planet images are from the Star Citizen Wiki via api.star-citizen.wiki. Map positions and locations stay on the 5.0 game-file catalog. The overlay leaves the desktop and game visible around each widget. Game.log is read automatically. Press F6 for the overlay editor and F7 to open the main window. This repository is private, so the download works only while you are signed in to GitHub as the repository owner. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
+            gh release create v0.1.7 dist/Lodestar-0.1.7-windows.zip \
+              --title "Lodestar 0.1.7" \
+              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.7-windows.zip, extract it, and run Lodestar.exe. Click a planet to show its moons around it, then click a moon for its locations. Hide or show the starmap from the header. Accepted contracts stay on the Contracts tab, and on Blueprints when a contract is pinned. Trade has buy and sell location search, a dark ship list, and draws a selected route on the starmap. Trade routes use UEX buy and sell prices, terminals, and distances. Planet images are from the Star Citizen Wiki via api.star-citizen.wiki. Map positions and locations stay on the 5.0 game-file catalog. The overlay leaves the desktop and game visible around each widget. Game.log is read automatically. Press F6 for the overlay editor and F7 to open the main window. This repository is private, so the download works only while you are signed in to GitHub as the repository owner. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
           fi

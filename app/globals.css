@@ -126,6 +126,7 @@
   }
   html {
     @apply font-sans;
+    color-scheme: dark;
   }
   html.overlay-desktop,
   body.overlay-desktop {

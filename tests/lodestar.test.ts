@@ -7,6 +7,8 @@ import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
 import { getCargoShip } from "../lib/ships";
+import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
+import { resolveTradeBody } from "../lib/trade-map";
 import { holdProfit, rankRoutes } from "../lib/trade-route";
 import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
 import { SAMPLE_GAME_LOG } from "../lib/sample-log";
@@ -146,6 +148,34 @@ test("the higher-profit route wins even when its buy price is not the cheapest",
   assert.equal(ranked[0]?.buy.terminal, "Shubin SCD-1");
   assert.equal(ranked[0]?.hold.profit, 46 * (31000 - 27550));
   assert.ok((ranked[0]?.hold.profit ?? 0) > (ranked[1]?.hold.profit ?? 0));
+});
+
+test("moons stay hidden until their planet is selected, then sit clear of the planet", () => {
+  const map = getSystemMap("stanton");
+  const hurston = map.bodies.find((body) => body.name === "Hurston");
+  assert.ok(hurston);
+  assert.equal(focusPlanetUuid(map.bodies, null, null), null);
+  assert.equal(focusPlanetUuid(map.bodies, hurston?.uuid ?? null, null), hurston?.uuid);
+  const moons = moonsOf(map.bodies, hurston!.uuid);
+  assert.deepEqual(
+    moons.map((moon) => moon.name),
+    ["Aberdeen", "Arial", "Ita", "Magda"],
+  );
+  const placed = placeMoonsAroundPlanet(
+    { id: hurston!.uuid, x: 200, y: 180, radius: 22 },
+    moons.map((moon) => ({ id: moon.uuid, x: 200, y: 180, radius: 11 })),
+  );
+  assert.equal(placed.moons.length, 4);
+  for (const moon of placed.moons) {
+    assert.equal(moonOverlapsPlanet({ id: hurston!.uuid, x: 200, y: 180, radius: 22 }, moon), false);
+  }
+});
+
+test("trade places resolve onto the planet or moon that holds them", () => {
+  const map = getSystemMap("stanton");
+  assert.equal(resolveTradeBody("Area 18", map.bodies, map.places)?.name, "ArcCorp");
+  assert.equal(resolveTradeBody("Lorville", map.bodies, map.places)?.name, "Hurston");
+  assert.equal(resolveTradeBody("Daymar", map.bodies, map.places)?.name, "Daymar");
 });
 
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {
