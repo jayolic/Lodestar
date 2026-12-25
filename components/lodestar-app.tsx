@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  Coins,
   Crosshair,
   FolderOpen,
   Map as MapIcon,
@@ -23,6 +24,7 @@ import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
+import { TradePanel } from "@/components/trade-panel";
 import { usePlayerFix } from "@/components/use-player-fix";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
 import { resolvePlayerBody } from "@/lib/locate";
@@ -49,7 +51,7 @@ import type {
   SystemMap,
 } from "@/lib/types";
 
-type Panel = "contracts" | "blueprints" | "tools" | "log" | "ship";
+type Panel = "contracts" | "blueprints" | "trade" | "tools" | "log" | "ship";
 type MapMode = "galaxy" | StarSystemId;
 
 const SYSTEMS: { id: MapMode; label: string }[] = [
@@ -920,6 +922,7 @@ export function LodestarApp() {
               [
                 ["contracts", "Contracts", Crosshair],
                 ["blueprints", "Blueprints", Orbit],
+                ["trade", "Trade", Coins],
                 ["tools", "Tools", Wrench],
                 ["log", "Game.log", FolderOpen],
                 ["ship", "Ship", Radio],
@@ -1055,6 +1058,8 @@ export function LodestarApp() {
                 </ul>
               </section>
             ) : null}
+
+            {panel === "trade" ? <TradePanel /> : null}
 
             {panel === "tools" ? <ToolsPanel /> : null}
 
@@ -1244,7 +1249,7 @@ export function LodestarApp() {
           )
         : null}
       <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
-        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions. RSI has not approved overlays or Game.log readers, and no tool can promise an account will never be banned.
+        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions. RSI has not approved overlays or Game.log readers.
       </p>
     </div>
   );
