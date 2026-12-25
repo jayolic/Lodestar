@@ -25,6 +25,8 @@ import { SettingsPanel } from "@/components/settings-panel";
 import { OverlayHud } from "@/components/overlay-hud";
 import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
+import { HangarAlertHost } from "@/components/hangar-alert";
+import { UpdatePrompt } from "@/components/update-prompt";
 import { HangarsPanel } from "@/components/hangars-panel";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
@@ -1352,6 +1354,8 @@ export function LodestarApp() {
       <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
         {t("footer")}
       </p>
+      <HangarAlertHost />
+      <UpdatePrompt />
     </div>
   );
 }

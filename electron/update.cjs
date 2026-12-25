@@ -39,8 +39,7 @@ async function checkForUpdate() {
       releaseUrl: RELEASES_PAGE,
       httpStatus: response.status,
       checkedUrl: LATEST_RELEASE_URL,
-      message:
-        "GitHub did not return the latest Lodestar release. A private repository hides that release unless the request is signed in. Lodestar does not store a GitHub token. After jayolic/Lodestar and its release are public, this check can read the release and install the Windows zip.",
+      message: "GitHub did not return the latest Lodestar release. Lodestar does not store a GitHub token.",
     };
   }
   if (!response.ok) {

@@ -2,8 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { saveHangarAlert, useHangarAlertEnabled } from "@/components/hangar-alert";
 import { useLocale } from "@/components/locale-provider";
-import type { HangarShip, HangarStatus } from "@/lib/hangars";
+import type { HangarLight, HangarShip, HangarStatus } from "@/lib/hangars";
+
+const LIGHT_CLASS: Record<HangarLight, string> = {
+  green: "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]",
+  red: "bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]",
+  off: "bg-cyan-50/15",
+};
 
 type HangarPayload = {
   status: HangarStatus;
@@ -17,6 +25,7 @@ export function HangarsPanel() {
   const { t } = useLocale();
   const [payload, setPayload] = useState<HangarPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const alertOn = useHangarAlertEnabled();
 
   useEffect(() => {
     let cancelled = false;
@@ -55,6 +64,17 @@ export function HangarsPanel() {
 
       <div className="rounded-lg border border-cyan-200/15 p-3">
         <p className="text-sm font-medium">{stateLabel}</p>
+        {status?.lightColors ? (
+          <div className="mt-3 flex items-center gap-2" aria-label={t("hangarLightsLabel")}>
+            {status.lightColors.map((color, index) => (
+              <span
+                key={`${color}-${index}`}
+                className={`size-4 rounded-full border border-cyan-50/20 ${LIGHT_CLASS[color]}`}
+                title={color}
+              />
+            ))}
+          </div>
+        ) : null}
         {status?.green == null ? (
           <p className="mt-1 text-xs leading-5 text-cyan-50/70">{t("hangarLightsUnknown")}</p>
         ) : status.red === 0 && status.green === 0 ? (
@@ -71,6 +91,17 @@ export function HangarsPanel() {
         ) : null}
         {status ? <p className="mt-2 text-xs leading-5 text-cyan-50/55">{t("hangarTimerNote")}</p> : null}
         {error ? <p className="mt-2 text-xs text-amber-100">{error}</p> : null}
+        <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+          <span>{t("hangarAlertOption")}</span>
+          <Switch
+            checked={alertOn}
+            aria-label={t("hangarAlertOption")}
+            onCheckedChange={(checked) => {
+              saveHangarAlert(checked);
+            }}
+          />
+        </label>
+        <p className="mt-1 text-xs leading-5 text-cyan-50/55">{t("hangarAlertHelp")}</p>
       </div>
 
       <div className="rounded-lg border border-cyan-200/15 p-3">

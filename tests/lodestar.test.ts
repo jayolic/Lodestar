@@ -9,8 +9,8 @@ import { defaultOverlayState } from "../lib/overlay-state";
 import { missingTranslations, translate } from "../lib/messages";
 import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
 import { emptyTelemetry } from "../lib/telemetry-types";
-import { hangarStatusAt, parseTrackerAnchor } from "../lib/hangars";
-import { compareVersions, interpretReleaseResponse } from "../lib/update";
+import { hangarAlertDue, hangarLightColors, hangarStatusAt, parseTrackerAnchor } from "../lib/hangars";
+import { compareVersions, interpretReleaseResponse, shouldOfferUpdate } from "../lib/update";
 import { getCargoShip } from "../lib/ships";
 import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
 import { resolveTradeBody } from "../lib/trade-map";
@@ -201,16 +201,34 @@ test("hangar timer reads the published community anchor and ship odds differ", (
   assert.equal(anchor, "2026-12-23T19:49:17.924-04:00");
   const open = hangarStatusAt(Date.parse("2026-12-23T23:49:17.924Z"), anchor!, "test");
   assert.equal(open.access, "open");
+  assert.deepEqual(open.lightColors, hangarLightColors(open.green ?? 0, open.red ?? 0));
+  assert.equal(open.lightColors?.filter((color) => color === "green").length, open.green);
   const closed = hangarStatusAt(Date.parse("2026-12-24T01:10:17.924Z"), anchor!, "test");
   assert.equal(closed.access, "closed");
+  assert.deepEqual(closed.lightColors, hangarLightColors(closed.green ?? 0, closed.red ?? 0));
+  assert.deepEqual(hangarLightColors(4, 0), ["green", "green", "green", "green", "off"]);
+  assert.deepEqual(hangarLightColors(1, 4), ["green", "red", "red", "red", "red"]);
+  assert.deepEqual(hangarLightColors(0, 0), ["off", "off", "off", "off", "off"]);
+  assert.equal(hangarAlertDue(Date.parse("2026-12-24T01:10:17.924Z"), closed.opensAt, closed.access), false);
+  const soon = Date.parse(closed.opensAt!) - 4 * 60 * 1000;
+  assert.equal(hangarAlertDue(soon, closed.opensAt, "closed"), true);
+  assert.equal(hangarAlertDue(soon, closed.opensAt, "open"), false);
 });
 
-test("update check needs no token and treats a hidden private release as unavailable", () => {
+test("update check needs no token and offers a newer public release", () => {
   assert.equal(compareVersions("0.1.9", "0.1.8"), 1);
   const hidden = interpretReleaseResponse("0.1.9", 404, null);
   assert.equal(hidden.updateAvailable, false);
   assert.equal(hidden.canInstall, false);
+  assert.equal(shouldOfferUpdate(hidden), false);
   assert.match(hidden.message, /does not store a GitHub token/);
+  const current = interpretReleaseResponse("0.1.9", 200, {
+    tag_name: "v0.1.9",
+    html_url: "https://github.com/jayolic/Lodestar/releases/tag/v0.1.9",
+    assets: [{ name: "Lodestar-0.1.9-windows.zip", browser_download_url: "https://example.test/Lodestar-0.1.9-windows.zip" }],
+  });
+  assert.equal(current.updateAvailable, false);
+  assert.equal(shouldOfferUpdate(current), false);
   const newer = interpretReleaseResponse("0.1.9", 200, {
     tag_name: "v0.2.0",
     html_url: "https://github.com/jayolic/Lodestar/releases/tag/v0.2.0",
@@ -218,6 +236,7 @@ test("update check needs no token and treats a hidden private release as unavail
   });
   assert.equal(newer.updateAvailable, true);
   assert.equal(newer.canInstall, true);
+  assert.equal(shouldOfferUpdate(newer), true);
 });
 
 test("telemetry snapshot states the official API limits", () => {

@@ -544,7 +544,6 @@ if (!gotLock) {
     createMainWindow();
     createTray();
     startAutoWatch();
-    void checkForUpdate().catch(() => null);
     const registered = globalShortcut.register(OVERLAY_HOTKEY, () => toggleOverlayConsole());
     if (!registered) {
       dialog.showErrorBox("Overlay hotkey unavailable", "F6 is already used by another app. Open the overlay from the Lodestar window.");

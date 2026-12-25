@@ -13,11 +13,11 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
-- Executive hangars: whether the Pyro hangars are open or closed, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides.
+- Executive hangars: whether the Pyro hangars are open or closed, a visual of the five green and red lights, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides. An opening alert can show an on-screen widget that closes itself after 10 seconds. The lights in the hangar are the authority if the community timer disagrees.
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.9](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9), extract `Lodestar-0.1.9-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.9](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9), extract `Lodestar-0.1.9-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -29,7 +29,7 @@ Lodestar finds that file and reads it automatically, including installs on other
 
 You can also track a contract by hand from the list. **Load sample session** in Settings plays a short pretend log against the 5.0 contract data.
 
-**Settings** also checks GitHub for a newer Lodestar release and can install the Windows zip when `jayolic/Lodestar` and that release are public. The app does not store a GitHub token. While the repository is private, GitHub hides the release from that check.
+On startup, Lodestar reads the version installed on the PC and checks the public GitHub release for `jayolic/Lodestar` in the background. There is no checking screen. If a newer version exists, Lodestar asks whether to update or keep the current version. Keeping the current version leaves that copy installed. **Settings** can run the same check. The app does not store a GitHub token.
 
 **Settings** also changes the UI color, the text size, and the language. Text size stays small, default, or large so the labels still fit the window. Languages are English, German, French, Chinese, Japanese, Spanish, and Russian. English is the default.
 

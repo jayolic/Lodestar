@@ -48,6 +48,10 @@ export type UpdateCheck = {
   message: string;
 };
 
+export function shouldOfferUpdate(check: Pick<UpdateCheck, "updateAvailable" | "latestVersion">): boolean {
+  return Boolean(check.updateAvailable && check.latestVersion);
+}
+
 export function interpretReleaseResponse(currentVersion: string, httpStatus: number, body: LatestRelease | null): UpdateCheck {
   const base = {
     currentVersion,
@@ -63,8 +67,7 @@ export function interpretReleaseResponse(currentVersion: string, httpStatus: num
   if (httpStatus === 404 || httpStatus === 401 || httpStatus === 403) {
     return {
       ...base,
-      message:
-        "GitHub did not return the latest Lodestar release. A private repository hides that release unless the request is signed in. Lodestar does not store a GitHub token. After jayolic/Lodestar and its release are public, this check can read the release and install the Windows zip.",
+      message: "GitHub did not return the latest Lodestar release. Lodestar does not store a GitHub token.",
     };
   }
   if (httpStatus < 200 || httpStatus >= 300 || !body?.tag_name) {
