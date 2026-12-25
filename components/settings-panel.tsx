@@ -61,9 +61,13 @@ export function SettingsPanel({
             checkedUrl: string;
             currentVersion: string;
             latestVersion: string | null;
+            updateAvailable: boolean;
           });
       setCanInstall(Boolean(result.canInstall));
-      setUpdateMessage(result.message);
+      if (result.httpStatus === 404 || result.httpStatus === 401 || result.httpStatus === 403) setUpdateMessage(t("updatePrivate"));
+      else if (result.updateAvailable) setUpdateMessage(t("updateAvailable"));
+      else if (result.latestVersion) setUpdateMessage(t("updateLatest"));
+      else setUpdateMessage(result.message || t("updateFailed"));
     } catch {
       setCanInstall(false);
       setUpdateMessage(t("updateFailed"));
