@@ -29,6 +29,7 @@ export function SpotifyWidget() {
   const { t } = useLocale();
   const [snapshot, setSnapshot] = useState<SpotifySnapshot>(EMPTY);
   const [clientId, setClientId] = useState("");
+  const [replacingClientId, setReplacingClientId] = useState(false);
   const clientIdReady = useRef(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export function SpotifyWidget() {
       const response = await fetch("/api/spotify/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ clientId: clientId.trim() }),
+        body: JSON.stringify(replacingClientId ? { clientId: clientId.trim() } : {}),
       });
       const payload = (await response.json()) as { authorizeUrl?: string; error?: string };
       if (!response.ok || !payload.authorizeUrl) throw new Error(payload.error ?? t("spotifyLoginFailed"));
@@ -102,21 +103,34 @@ export function SpotifyWidget() {
     return (
       <div className="space-y-2">
         <p className="text-xs leading-5 text-cyan-50/70">{t("spotifyHelp")}</p>
-        {snapshot.redirectUri ? (
-          <p className="break-all text-[11px] leading-4 text-cyan-50/55">
-            {t("spotifyRedirect", { uri: snapshot.redirectUri })}
-          </p>
+        {replacingClientId ? (
+          <>
+            {snapshot.redirectUri ? (
+              <p className="break-all text-[11px] leading-4 text-cyan-50/55">
+                {t("spotifyRedirect", { uri: snapshot.redirectUri })}
+              </p>
+            ) : null}
+            <Input
+              value={clientId}
+              onChange={(event) => setClientId(event.target.value)}
+              placeholder={t("spotifyClientId")}
+              aria-label={t("spotifyClientId")}
+              className="border-cyan-200/20 bg-white/5 text-sm"
+            />
+          </>
         ) : null}
-        <Input
-          value={clientId}
-          onChange={(event) => setClientId(event.target.value)}
-          placeholder={t("spotifyClientId")}
-          aria-label={t("spotifyClientId")}
-          className="border-cyan-200/20 bg-white/5 text-sm"
-        />
-        <Button size="sm" disabled={busy || clientId.trim().length === 0} onClick={() => void connect()}>
+        <Button
+          size="sm"
+          disabled={busy || (replacingClientId && clientId.trim().length === 0)}
+          onClick={() => void connect()}
+        >
           {t("spotifyConnect")}
         </Button>
+        {replacingClientId ? null : (
+          <Button size="xs" variant="ghost" onClick={() => setReplacingClientId(true)}>
+            {t("spotifyDifferentId")}
+          </Button>
+        )}
         {message || snapshot.error ? <p className="text-xs text-amber-100">{message ?? snapshot.error}</p> : null}
       </div>
     );

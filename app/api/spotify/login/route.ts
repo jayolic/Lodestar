@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     body !== null && typeof body === "object" && "clientId" in body && typeof body.clientId === "string"
       ? body.clientId.trim()
       : "";
-  const clientId = posted || (await readSpotifyClientId()) || "";
+  const clientId = posted || (await readSpotifyClientId());
   if (!isSpotifyClientId(clientId)) return jsonError("Enter the Client ID from the Spotify developer dashboard.", 400);
   try {
     const redirectUri = spotifyRedirectUri(request);

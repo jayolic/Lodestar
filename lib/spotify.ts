@@ -16,6 +16,7 @@ export const SPOTIFY_CALLBACK_PORT = 43821;
 export const SPOTIFY_DESKTOP_REDIRECT = `http://127.0.0.1:${SPOTIFY_CALLBACK_PORT}/spotify/callback`;
 
 const CLIENT_ID = /^[A-Za-z0-9]{16,64}$/;
+export const DEFAULT_SPOTIFY_CLIENT_ID = "c49bdda5cc054cdcb5daa7fb20d798cc";
 const LOGIN_TTL_MS = 10 * 60 * 1000;
 
 type Session = {
@@ -89,10 +90,10 @@ async function removeFile(name: string) {
   }
 }
 
-export async function readSpotifyClientId(): Promise<string | null> {
+export async function readSpotifyClientId(): Promise<string> {
   const saved = await readJson<{ clientId?: string }>("spotify-client.json");
   const clientId = saved?.clientId?.trim() ?? "";
-  return isSpotifyClientId(clientId) ? clientId : null;
+  return isSpotifyClientId(clientId) ? clientId : DEFAULT_SPOTIFY_CLIENT_ID;
 }
 
 export async function saveSpotifyClientId(clientId: string) {
@@ -101,7 +102,7 @@ export async function saveSpotifyClientId(clientId: string) {
 }
 
 export async function beginSpotifyLogin(clientId: string, redirectUri: string): Promise<string> {
-  await saveSpotifyClientId(clientId);
+  if (clientId !== DEFAULT_SPOTIFY_CLIENT_ID) await saveSpotifyClientId(clientId);
   const verifier = createCodeVerifier();
   const state = randomBytes(24).toString("base64url");
   const pending: PendingLogin = {

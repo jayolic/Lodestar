@@ -36,7 +36,7 @@ On startup, Lodestar reads the version installed on the PC and checks the public
 
 **Overlay** opens the widget editor and places the enabled widgets above the game. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
 
-Spotify login uses Authorization Code with PKCE, so Lodestar does not keep a Spotify client secret. Create an app in the Spotify developer dashboard, add the redirect URI shown in **Settings**, and paste that app's Client ID. The desktop app listens for the login on `http://127.0.0.1:43821/spotify/callback`. After the first entry, Lodestar saves the Client ID in the local data folder and reuses it the next time the app starts. The login and tokens stay on this computer, outside the Lodestar install. Play, pause, previous, and next control the Spotify device that is already open.
+Spotify login uses Authorization Code with PKCE, so Lodestar does not keep a Spotify client secret. Lodestar includes a Spotify Client ID, so Connect Spotify can start the sign-in without a paste. The desktop app listens for the login on `http://127.0.0.1:43821/spotify/callback`. A different Client ID can be entered in the Spotify widget, and Lodestar saves that replacement in the local data folder. The login and tokens stay on this computer, outside the Lodestar install. Play, pause, previous, and next control the Spotify device that is already open.
 
 ## Roberts Space Industries terms
 
