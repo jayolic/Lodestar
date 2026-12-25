@@ -28,8 +28,8 @@ export function loadState(): SavedState {
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Partial<SavedState>;
     return {
-      owned: Array.isArray(parsed.owned) ? parsed.owned : [],
-      contracts: Array.isArray(parsed.contracts) ? parsed.contracts : [],
+      owned: Array.isArray(parsed.owned) ? parsed.owned.flatMap(asOwned) : [],
+      contracts: Array.isArray(parsed.contracts) ? parsed.contracts.flatMap(asContract) : [],
       showUnreleased: parsed.showUnreleased === true,
     };
   } catch {
@@ -42,7 +42,46 @@ export function saveState(state: SavedState) {
 }
 
 export function ownedKeys(owned: OwnedBlueprint[]): string[] {
-  return owned.map((item) => item.key || normalizeName(item.name));
+  return owned.flatMap((item) => {
+    const key = item.key || (item.name ? normalizeName(item.name) : "");
+    return key ? [key] : [];
+  });
+}
+
+function asOwned(value: unknown): OwnedBlueprint[] {
+  if (!value || typeof value !== "object") return [];
+  const item = value as Partial<OwnedBlueprint>;
+  if (typeof item.name !== "string" || !item.name.trim()) return [];
+  const source = item.source === "manual" || item.source === "sample" ? item.source : "log";
+  return [
+    {
+      name: item.name,
+      key: typeof item.key === "string" && item.key ? item.key : normalizeName(item.name),
+      receivedAt: typeof item.receivedAt === "string" ? item.receivedAt : null,
+      source,
+    },
+  ];
+}
+
+function asContract(value: unknown): AcceptedContract[] {
+  if (!value || typeof value !== "object") return [];
+  const item = value as Partial<AcceptedContract>;
+  if (typeof item.id !== "string" || typeof item.title !== "string" || !item.title.trim()) return [];
+  const source = item.source === "manual" || item.source === "sample" ? item.source : "log";
+  const status = item.status === "complete" || item.status === "failed" ? item.status : "active";
+  return [
+    {
+      id: item.id,
+      title: item.title,
+      acceptedAt: typeof item.acceptedAt === "string" ? item.acceptedAt : new Date().toISOString(),
+      source,
+      status,
+      missionUuids: Array.isArray(item.missionUuids)
+        ? item.missionUuids.filter((uuid): uuid is string => typeof uuid === "string")
+        : [],
+      logMissionId: typeof item.logMissionId === "string" ? item.logMissionId : null,
+    },
+  ];
 }
 
 export function upsertOwned(

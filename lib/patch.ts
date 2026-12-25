@@ -27,7 +27,27 @@ type PatchSnapshot = {
   systems: GalaxySystem[];
 };
 
-const data = snapshot as PatchSnapshot;
+const raw = snapshot as PatchSnapshot;
+const data: PatchSnapshot = {
+  ...raw,
+  missions: uniqueMissions(raw.missions),
+};
+
+function uniqueMissions(missions: PatchMission[]): PatchMission[] {
+  const byId = new Map<string, PatchMission>();
+  for (const mission of missions) {
+    const existing = byId.get(mission.uuid);
+    if (!existing) {
+      byId.set(mission.uuid, { ...mission, systems: [...mission.systems] });
+      continue;
+    }
+    byId.set(mission.uuid, {
+      ...existing,
+      systems: [...new Set([...existing.systems, ...mission.systems])],
+    });
+  }
+  return [...byId.values()];
+}
 
 export function getGameVersion(): GameVersion {
   return {
@@ -47,6 +67,7 @@ export function searchMissions(params: {
   system?: string;
   location?: string;
   blueprint?: string;
+  includeUnreleased?: boolean;
   page: number;
 }): { missions: MissionSummary[]; page: number; lastPage: number; total: number } {
   const locationName = params.location
@@ -55,6 +76,12 @@ export function searchMissions(params: {
   const query = params.query?.trim() ?? "";
 
   const matched = data.missions.filter((mission) => {
+    if (!params.includeUnreleased && (!mission.released || mission.notForRelease)) {
+      return false;
+    }
+    if (/^\[[^\]]+\]$/.test(mission.title.trim())) {
+      return false;
+    }
     if (params.giver && !includes(mission.giver, params.giver) && !includes(mission.faction, params.giver)) {
       return false;
     }
@@ -103,7 +130,7 @@ export function getMission(uuid: string): MissionDetail {
 
 export function matchMissions(title: string): { exact: boolean; missions: MissionDetail[] } {
   const exact = data.missions.filter((mission) => titlesMatch(mission.title, title));
-  if (exact.length > 0) return { exact: true, missions: exact.slice(0, 24) };
+  if (exact.length > 0) return { exact: true, missions: exact };
   const loose = data.missions.filter(
     (mission) => includes(mission.title, title) || includes(mission.debugName, title),
   );

@@ -55,10 +55,21 @@ export function telemetrySnapshot(): TelemetrySnapshot {
   return store().snapshot;
 }
 
+export function remoteTelemetrySnapshot(): TelemetrySnapshot {
+  return {
+    ...EMPTY,
+    localOnly: false,
+    error: "Ship telemetry only works when Lodestar is running on the same computer as Star Citizen.",
+  };
+}
+
 export function isLocalHost(host: string | null): boolean {
   if (!host) return false;
-  const name = host.split(":")[0]?.toLowerCase();
-  return name === "127.0.0.1" || name === "localhost" || name === "[::1]";
+  const value = host.trim().toLowerCase();
+  if (value === "localhost" || value.startsWith("localhost:")) return true;
+  if (value === "127.0.0.1" || value.startsWith("127.0.0.1:")) return true;
+  if (value === "[::1]" || value.startsWith("[::1]:") || value === "::1") return true;
+  return false;
 }
 
 export function disconnectTelemetry() {
@@ -124,6 +135,8 @@ export async function connectTelemetry(passphrase: string): Promise<TelemetrySna
       error: friendlyError(error),
     };
     current.call = null;
+    current.client?.close();
+    current.client = null;
   });
   call.on("end", () => {
     if (current.snapshot.connected) {

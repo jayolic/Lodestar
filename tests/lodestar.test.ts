@@ -7,6 +7,8 @@ import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
 import { getCargoShip } from "../lib/ships";
+import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
+import { resolveTradeBody, resolveTradeEndpoint } from "../lib/trade-map";
 import { holdProfit, rankRoutes } from "../lib/trade-route";
 import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
 import { SAMPLE_GAME_LOG } from "../lib/sample-log";
@@ -106,6 +108,20 @@ test("reads the latest place from Game.log and puts it on the starmap", () => {
   assert.equal(resolvePlayerBody(getSystemMap("stanton").bodies, city)?.name, "microTech");
 });
 
+test("duplicate snapshot rows do not appear twice in contract search", () => {
+  const found = searchMissions({ query: "REFUEL REQUEST", system: "Stanton", page: 1 });
+  const keys = found.missions.map((mission) => mission.uuid);
+  assert.equal(keys.length, new Set(keys).size);
+});
+
+test("contract search hides unreleased missions unless asked", () => {
+  const hidden = searchMissions({ system: "Stanton", page: 1 });
+  const shown = searchMissions({ system: "Stanton", includeUnreleased: true, page: 1 });
+  assert.equal(hidden.total, 306);
+  assert.equal(shown.total, 346);
+  assert.equal(hidden.missions.every((mission) => mission.released && !mission.notForRelease), true);
+});
+
 test("Hurston keeps its 5.0 position and lists Lorville from the game-file catalog", () => {
   const map = getSystemMap("stanton");
   const hurston = map.bodies.find((body) => body.name === "Hurston");
@@ -146,6 +162,65 @@ test("the higher-profit route wins even when its buy price is not the cheapest",
   assert.equal(ranked[0]?.buy.terminal, "Shubin SCD-1");
   assert.equal(ranked[0]?.hold.profit, 46 * (31000 - 27550));
   assert.ok((ranked[0]?.hold.profit ?? 0) > (ranked[1]?.hold.profit ?? 0));
+});
+
+test("moons stay hidden until their planet is selected, then sit clear of the planet", () => {
+  const map = getSystemMap("stanton");
+  const hurston = map.bodies.find((body) => body.name === "Hurston");
+  assert.ok(hurston);
+  assert.equal(focusPlanetUuid(map.bodies, null, null), null);
+  assert.equal(focusPlanetUuid(map.bodies, hurston?.uuid ?? null, null), hurston?.uuid);
+  const daymar = map.bodies.find((body) => body.name === "Daymar");
+  const crusader = map.bodies.find((body) => body.name === "Crusader");
+  assert.equal(focusPlanetUuid(map.bodies, hurston?.uuid ?? null, null, [daymar?.uuid ?? null]), crusader?.uuid);
+  const moons = moonsOf(map.bodies, hurston!.uuid);
+  assert.deepEqual(
+    moons.map((moon) => moon.name),
+    ["Aberdeen", "Arial", "Ita", "Magda"],
+  );
+  const placed = placeMoonsAroundPlanet(
+    { id: hurston!.uuid, x: 200, y: 180, radius: 22 },
+    moons.map((moon) => ({ id: moon.uuid, x: 200, y: 180, radius: 11 })),
+  );
+  assert.equal(placed.moons.length, 4);
+  for (const moon of placed.moons) {
+    assert.equal(moonOverlapsPlanet({ id: hurston!.uuid, x: 200, y: 180, radius: 22 }, moon), false);
+  }
+});
+
+test("trade places resolve onto the planet or moon that holds them", () => {
+  const map = getSystemMap("stanton");
+  assert.equal(resolveTradeBody("Area 18", map.bodies, map.places)?.name, "ArcCorp");
+  assert.equal(resolveTradeBody("Lorville", map.bodies, map.places)?.name, "Hurston");
+  assert.equal(resolveTradeBody("Daymar", map.bodies, map.places)?.name, "Daymar");
+});
+
+test("trade routes fall back to the moon or planet when the station is missing from the map", () => {
+  const stanton = getSystemMap("stanton");
+  const pyro = getSystemMap("pyro");
+  const nyx = getSystemMap("nyx");
+  assert.equal(
+    resolveTradeEndpoint("CRU-L5 Beautiful Glen Station", "Stanton", stanton.bodies, stanton.places, [
+      null,
+      "Crusader Lagrange Point 5",
+      "Crusader",
+    ]).bodyName,
+    "Crusader",
+  );
+  assert.equal(
+    resolveTradeEndpoint("Green Imperial Housing Exchange", "Stanton", stanton.bodies, stanton.places, [
+      "Yela",
+      "Crusader",
+      "Crusader",
+    ]).bodyName,
+    "Yela",
+  );
+  assert.equal(
+    resolveTradeEndpoint("Rod's Fuel 'N Supplies", "Pyro", pyro.bodies, pyro.places, [null, "Pyro V Lagrange Point 4", "Pyro V"])
+      .bodyName,
+    "Pyro V",
+  );
+  assert.equal(resolveTradeBody("Pyro Gateway (Nyx)", nyx.bodies, nyx.places)?.name, "Pyro Gateway");
 });
 
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {

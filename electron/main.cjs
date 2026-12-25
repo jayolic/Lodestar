@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
+const { EMPTY_WATCH, readLogAdvance } = require("./log-watch.cjs");
 
 const CHANNELS = ["LIVE", "HOTFIX", "PTU", "EPTU", "TECH-PREVIEW"];
 
@@ -17,7 +18,7 @@ let serverProcess = null;
 let serverLog = "";
 let serverUrl = null;
 let watchPath = null;
-let watchOffset = 0;
+let watchCursor = { ...EMPTY_WATCH };
 let watchTimer = null;
 let watchText = "";
 let pendingChunks = [];
@@ -207,37 +208,27 @@ function startAutoWatch() {
 
 function readWatch() {
   if (!watchPath) return;
-  let stat;
+  let next;
   try {
-    stat = fs.statSync(watchPath);
+    next = readLogAdvance(watchPath, watchCursor);
   } catch {
     return;
   }
-  if (stat.size < watchOffset) {
-    watchOffset = 0;
+  watchCursor = next.cursor;
+  if (next.reset) {
     watchText = "";
     sendChunk({ path: watchPath, text: "", reset: true });
   }
-  if (stat.size === watchOffset) return;
-  const length = stat.size - watchOffset;
-  const buffer = Buffer.alloc(length);
-  const fd = fs.openSync(watchPath, "r");
-  try {
-    fs.readSync(fd, buffer, 0, length, watchOffset);
-  } finally {
-    fs.closeSync(fd);
-  }
-  watchOffset = stat.size;
-  const text = buffer.toString("utf8");
-  watchText += text;
-  sendChunk({ path: watchPath, text, reset: false });
+  if (!next.text) return;
+  watchText += next.text;
+  sendChunk({ path: watchPath, text: next.text, reset: false });
 }
 
 function stopWatch() {
   if (watchTimer) clearInterval(watchTimer);
   watchTimer = null;
   watchPath = null;
-  watchOffset = 0;
+  watchCursor = { ...EMPTY_WATCH };
   watchText = "";
 }
 
@@ -245,7 +236,7 @@ function startWatch(filePath) {
   watchPaused = false;
   stopWatch();
   watchPath = filePath;
-  watchOffset = 0;
+  watchCursor = { ...EMPTY_WATCH };
   readWatch();
   watchTimer = setInterval(readWatch, 1500);
   return { path: filePath };

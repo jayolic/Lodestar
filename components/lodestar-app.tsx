@@ -24,11 +24,15 @@ import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
-import { TradePanel } from "@/components/trade-panel";
+import { TradePanel, type RankedRoute } from "@/components/trade-panel";
+import { resolveTradeEndpoint, systemId } from "@/lib/trade-map";
+import type { StarMapRoute } from "@/components/star-map";
 import { usePlayerFix } from "@/components/use-player-fix";
+import { applyLogEvents } from "@/lib/contracts";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
+import { EMPTY_WATCH, readLogAdvance, type LogWatchCursor } from "@/lib/log-watch";
 import { resolvePlayerBody } from "@/lib/locate";
-import { displayTitle, normalizeName, titlesMatch } from "@/lib/names";
+import { displayTitle, normalizeName } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
 import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
 import { loadState, ownedKeys, saveState, upsertOwned } from "@/lib/storage";
@@ -65,6 +69,8 @@ export function LodestarApp() {
   const [version, setVersion] = useState<GameVersion | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<MapMode>("stanton");
+  const [mapOpen, setMapOpen] = useState(true);
+  const [tradeRoute, setTradeRoute] = useState<RankedRoute | null>(null);
   const [systemMap, setSystemMap] = useState<SystemMap | null>(null);
   const [galaxy, setGalaxy] = useState<GalaxySystem[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -81,12 +87,17 @@ export function LodestarApp() {
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<MissionSummary[]>([]);
   const [missionTotal, setMissionTotal] = useState(0);
+  const [missionPage, setMissionPage] = useState(1);
+  const [missionLastPage, setMissionLastPage] = useState(1);
+  const [missionLocation, setMissionLocation] = useState<string | null>(null);
   const [missionError, setMissionError] = useState<string | null>(null);
   const [missionLoading, setMissionLoading] = useState(false);
   const [openMission, setOpenMission] = useState<MissionDetail | null>(null);
 
   const [blueprints, setBlueprints] = useState<BlueprintSummary[]>([]);
   const [blueprintTotal, setBlueprintTotal] = useState(0);
+  const [blueprintPage, setBlueprintPage] = useState(1);
+  const [blueprintLastPage, setBlueprintLastPage] = useState(1);
   const [blueprintError, setBlueprintError] = useState<string | null>(null);
   const [blueprintLoading, setBlueprintLoading] = useState(false);
   const [openBlueprint, setOpenBlueprint] = useState<BlueprintDetail | null>(null);
@@ -112,8 +123,9 @@ export function LodestarApp() {
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const watchTimer = useRef<number | null>(null);
-  const watchOffset = useRef(0);
-  const fileHandle = useRef<FileSystemFileHandle | null>(null);
+  const watchCursor = useRef<LogWatchCursor>({ ...EMPTY_WATCH });
+  const directoryHandle = useRef<FileSystemDirectoryHandle | null>(null);
+  const watchBusy = useRef(false);
 
   const keys = useMemo(() => ownedKeys(owned), [owned]);
 
@@ -127,7 +139,11 @@ export function LodestarApp() {
 
   useEffect(() => {
     if (!hydrated) return;
-    saveState({ owned, contracts, showUnreleased });
+    saveState({
+      owned: owned.filter((item) => item.source !== "sample"),
+      contracts: contracts.filter((item) => item.source !== "sample"),
+      showUnreleased,
+    });
   }, [owned, contracts, showUnreleased, hydrated]);
 
   useEffect(() => {
@@ -205,37 +221,45 @@ export function LodestarApp() {
     };
   }, [selectedBody]);
 
-  const loadMissions = useCallback(async (text: string, system: MapMode) => {
+  const loadMissions = useCallback(async (text: string, system: MapMode, page: number, location: string | null) => {
     setMissionLoading(true);
     setMissionError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
     if (system !== "galaxy") params.set("system", system[0].toUpperCase() + system.slice(1));
+    if (location) params.set("location", location);
+    if (showUnreleased) params.set("unreleased", "1");
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/missions?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Mission search failed");
       setMissions(payload.missions ?? []);
       setMissionTotal(payload.total ?? 0);
+      setMissionPage(payload.page ?? page);
+      setMissionLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setMissions([]);
       setMissionError(error instanceof Error ? error.message : "Mission search failed");
     } finally {
       setMissionLoading(false);
     }
-  }, []);
+  }, [showUnreleased]);
 
-  const loadBlueprints = useCallback(async (text: string) => {
+  const loadBlueprints = useCallback(async (text: string, page: number) => {
     setBlueprintLoading(true);
     setBlueprintError(null);
     const params = new URLSearchParams();
     if (text.trim()) params.set("q", text.trim());
+    params.set("page", String(page));
     try {
       const response = await fetch(`/api/blueprints?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Blueprint search failed");
       setBlueprints(payload.blueprints ?? []);
       setBlueprintTotal(payload.total ?? 0);
+      setBlueprintPage(payload.page ?? page);
+      setBlueprintLastPage(payload.lastPage ?? 1);
     } catch (error) {
       setBlueprints([]);
       setBlueprintError(error instanceof Error ? error.message : "Blueprint search failed");
@@ -245,12 +269,17 @@ export function LodestarApp() {
   }, []);
 
   useEffect(() => {
+    setMissionPage(1);
+    setBlueprintPage(1);
+  }, [query, mapMode, panel]);
+
+  useEffect(() => {
     const handle = window.setTimeout(() => {
-      if (panel === "contracts") void loadMissions(query, mapMode);
-      if (panel === "blueprints") void loadBlueprints(query);
+      if (panel === "contracts") void loadMissions(query, mapMode, missionPage, missionLocation);
+      if (panel === "blueprints") void loadBlueprints(query, blueprintPage);
     }, 250);
     return () => window.clearTimeout(handle);
-  }, [panel, query, mapMode, loadMissions, loadBlueprints]);
+  }, [panel, query, mapMode, missionPage, missionLocation, blueprintPage, showUnreleased, loadMissions, loadBlueprints]);
 
   const resolveContract = useCallback(async (contract: AcceptedContract) => {
     if (details[contract.id] || matchErrors[contract.id]) return;
@@ -316,7 +345,7 @@ export function LodestarApp() {
     if (!desktop) return;
     let cancelled = false;
     const stop = desktop.onLogChunk((chunk) => {
-      if (chunk.reset) return;
+      if (!chunk.text) return;
       const events = parseGameLog(chunk.text);
       if (events.length > 0) applyEvents(events, "log");
     });
@@ -370,39 +399,7 @@ export function LodestarApp() {
   );
 
   function applyEvents(events: LogEvent[], source: AcceptedContract["source"]) {
-    setContracts((current) => {
-      let next = [...current];
-      for (const event of events) {
-        if (event.type === "contract_accepted") {
-          const existing = next.find(
-            (item) => item.status === "active" && titlesMatch(item.title, event.title),
-          );
-          if (!existing) {
-            next = [
-              {
-                id: crypto.randomUUID(),
-                title: event.title,
-                acceptedAt: event.at ?? new Date().toISOString(),
-                source,
-                status: "active",
-                missionUuids: [],
-              },
-              ...next,
-            ];
-          }
-        }
-        if (event.type === "contract_complete" || event.type === "contract_failed") {
-          next = next.map((item) =>
-            item.status === "active" &&
-            titlesMatch(item.title, event.title) &&
-            (source !== "sample" || item.source === "sample")
-              ? { ...item, status: event.type === "contract_complete" ? "complete" : "failed" }
-              : item,
-          );
-        }
-      }
-      return next.slice(0, 40);
-    });
+    setContracts((current) => applyLogEvents(current, events, source));
 
     setOwned((current) => {
       let next = current;
@@ -451,9 +448,9 @@ export function LodestarApp() {
     }
     try {
       const directory = await picker({ mode: "read" });
-      const handle = await directory.getFileHandle("Game.log");
-      fileHandle.current = handle;
-      watchOffset.current = 0;
+      await directory.getFileHandle("Game.log");
+      directoryHandle.current = directory;
+      watchCursor.current = { ...EMPTY_WATCH };
       if (watchTimer.current) window.clearInterval(watchTimer.current);
       setLogStatus({
         mode: "watching",
@@ -475,15 +472,22 @@ export function LodestarApp() {
   }
 
   async function pollLog() {
-    const handle = fileHandle.current;
-    if (!handle) return;
-    const file = await handle.getFile();
-    if (file.size < watchOffset.current) watchOffset.current = 0;
-    if (file.size === watchOffset.current) return;
-    const text = await file.slice(watchOffset.current).text();
-    watchOffset.current = file.size;
-    const events = parseGameLog(text);
-    if (events.length > 0) applyEvents(events, "log");
+    const directory = directoryHandle.current;
+    if (!directory || watchBusy.current) return;
+    watchBusy.current = true;
+    try {
+      const handle = await directory.getFileHandle("Game.log");
+      const file = await handle.getFile();
+      const next = await readLogAdvance(file, watchCursor.current);
+      watchCursor.current = next.cursor;
+      if (!next.text) return;
+      const events = parseGameLog(next.text);
+      if (events.length > 0) applyEvents(events, "log");
+    } catch {
+      // Game.log is rotated on every launch. Keep watching and pick up the new file.
+    } finally {
+      watchBusy.current = false;
+    }
   }
 
   async function pinMission(mission: MissionSummary | MissionDetail) {
@@ -499,6 +503,7 @@ export function LodestarApp() {
       source: "manual",
       status: "active",
       missionUuids: [mission.uuid],
+      logMissionId: null,
     };
     setContracts((current) => [contract, ...current]);
     setPanel("contracts");
@@ -671,6 +676,44 @@ export function LodestarApp() {
 
   const highlightNames = openMission?.locations.map((item) => item.name) ?? [];
   const activeContracts = contracts.filter((contract) => contract.status === "active");
+  const showAccepted = panel === "contracts" || (panel === "blueprints" && activeContracts.length > 0);
+  const plottedRoute = useMemo<StarMapRoute | null>(() => {
+    if (!tradeRoute) return null;
+    const buy = resolveTradeEndpoint(
+      tradeRoute.buy.place,
+      tradeRoute.buy.system,
+      systemMap?.bodies ?? [],
+      systemMap?.places ?? [],
+      [tradeRoute.buy.moon, tradeRoute.buy.orbit, tradeRoute.buy.planet],
+    );
+    const sell = resolveTradeEndpoint(
+      tradeRoute.sell.place,
+      tradeRoute.sell.system,
+      systemMap?.bodies ?? [],
+      systemMap?.places ?? [],
+      [tradeRoute.sell.moon, tradeRoute.sell.orbit, tradeRoute.sell.planet],
+    );
+    return {
+      buyUuid: buy.uuid,
+      sellUuid: sell.uuid,
+      buyLabel: tradeRoute.buy.place,
+      sellLabel: tradeRoute.sell.place,
+      buySystem: buy.system ?? systemId(tradeRoute.buy.system),
+      sellSystem: sell.system ?? systemId(tradeRoute.sell.system),
+    };
+  }, [tradeRoute, systemMap]);
+
+  const showTradeRoute = useCallback((route: RankedRoute | null) => {
+    setTradeRoute(route);
+    if (!route) return;
+    setMapOpen(true);
+    setMobilePane("map");
+    const buySystem = systemId(route.buy.system);
+    const sellSystem = systemId(route.sell.system);
+    if (buySystem && sellSystem && buySystem !== sellSystem) setMapMode("galaxy");
+    else if (buySystem) setMapMode(buySystem);
+    else if (sellSystem) setMapMode(sellSystem);
+  }, []);
 
   return (
     <div className="flex h-dvh max-w-full flex-col overflow-x-hidden bg-[#070b10] text-[#e7eef3]">
@@ -687,7 +730,12 @@ export function LodestarApp() {
           <Input
             ref={searchRef}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setMissionLocation(null);
+              setMissionPage(1);
+              setBlueprintPage(1);
+            }}
             placeholder="Search contracts, blueprints, places"
             className="border-cyan-200/20 bg-white/5 pl-8 text-sm"
             aria-label="Search"
@@ -713,6 +761,17 @@ export function LodestarApp() {
           <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
             {compact ? "Full deck" : "Compact"}
           </Button>
+          <Button
+            size="sm"
+            variant={mapOpen ? "outline" : "default"}
+            onClick={() => {
+              setMapOpen((open) => !open);
+              setMobilePane(mapOpen ? "tools" : "map");
+            }}
+          >
+            <MapIcon />
+            {mapOpen ? "Hide map" : "Show map"}
+          </Button>
         </div>
       </header>
 
@@ -722,17 +781,27 @@ export function LodestarApp() {
         </div>
       ) : null}
 
-      <div className="flex gap-2 border-b border-cyan-200/10 px-3 py-2 md:hidden">
-        <Button size="sm" variant={mobilePane === "map" ? "default" : "outline"} onClick={() => setMobilePane("map")}>
-          <MapIcon /> Map
-        </Button>
-        <Button size="sm" variant={mobilePane === "tools" ? "default" : "outline"} onClick={() => setMobilePane("tools")}>
-          <ScrollText /> Contracts
-        </Button>
-      </div>
+      {mapOpen ? (
+        <div className="flex gap-2 border-b border-cyan-200/10 px-3 py-2 md:hidden">
+          <Button size="sm" variant={mobilePane === "map" ? "default" : "outline"} onClick={() => setMobilePane("map")}>
+            <MapIcon /> Map
+          </Button>
+          <Button size="sm" variant={mobilePane === "tools" ? "default" : "outline"} onClick={() => setMobilePane("tools")}>
+            <ScrollText /> Contracts
+          </Button>
+        </div>
+      ) : null}
 
-      <main className="grid min-h-0 min-w-0 flex-1 overflow-x-hidden md:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)]">
-        <section className={`relative min-h-0 min-w-0 border-r border-cyan-200/10 ${mobilePane === "map" ? "block" : "hidden"} md:block`}>
+      <main
+        className={`grid min-h-0 min-w-0 flex-1 overflow-x-hidden ${
+          mapOpen ? "md:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)]" : "md:grid-cols-1"
+        }`}
+      >
+        <section
+          className={`relative min-h-0 min-w-0 border-r border-cyan-200/10 ${
+            mapOpen && mobilePane === "map" ? "block" : "hidden"
+          } ${mapOpen ? "md:block" : "md:hidden"}`}
+        >
           <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
             {SYSTEMS.map((system) => (
               <Button
@@ -741,6 +810,8 @@ export function LodestarApp() {
                 variant={mapMode === system.id ? "default" : "outline"}
                 onClick={() => {
                   setMapMode(system.id);
+                  setMissionLocation(null);
+                  setMissionPage(1);
                   setSelectedBody(null);
                   setMenuBody(null);
                   setMenuParent(null);
@@ -775,8 +846,11 @@ export function LodestarApp() {
                     : null
               }
               playerLabel={playerFix?.label ?? null}
+              route={plottedRoute}
               onSelectSystem={(system) => {
                 setMapMode(system);
+                setMissionLocation(null);
+                setMissionPage(1);
                 setSelectedBody(null);
                 setMenuBody(null);
                 setMenuParent(null);
@@ -784,11 +858,30 @@ export function LodestarApp() {
               onSelectBody={(body) => {
                 setSelectedBody(body);
                 setMenuParent(null);
-                if (body.type === "Planet" || body.type === "Moon") setMenuBody(body);
+                if (body.type === "Moon") setMenuBody(body);
                 else setMenuBody(null);
               }}
             />
           )}
+
+          {selectedBody?.type === "Planet" && !menuBody ? (
+            <div className="absolute top-12 left-3 z-10 flex items-center gap-2 rounded-full border border-cyan-200/20 bg-[#070b10]/90 px-3 py-1 text-xs">
+              <span>{selectedBody.name}</span>
+              <Button size="xs" variant="outline" onClick={() => setMenuBody(selectedBody)}>
+                Locations
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setSelectedBody(null);
+                  setMenuParent(null);
+                }}
+              >
+                Clear
+              </Button>
+            </div>
+          ) : null}
 
           {menuBody ? (
             <BodyLocations
@@ -819,7 +912,7 @@ export function LodestarApp() {
                 }
               }}
             />
-          ) : selectedBody ? (
+          ) : selectedBody && selectedBody.type !== "Planet" ? (
             <div className="absolute right-3 bottom-3 left-3 max-h-48 overflow-auto rounded-xl border border-cyan-200/20 bg-[#0b1218]/95 p-3 shadow-lg">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -897,16 +990,8 @@ export function LodestarApp() {
                     setPanel("contracts");
                     setMobilePane("tools");
                     setQuery("");
-                    void fetch(`/api/missions?location=${selectedBody.uuid}`)
-                      .then(async (response) => {
-                        const payload = await response.json();
-                        if (!response.ok) throw new Error(payload.error ?? "Mission search failed");
-                        setMissions(payload.missions ?? []);
-                        setMissionTotal(payload.total ?? 0);
-                      })
-                      .catch((error: unknown) => {
-                        setMissionError(error instanceof Error ? error.message : "Mission search failed");
-                      });
+                    setMissionPage(1);
+                    setMissionLocation(selectedBody.uuid);
                   }}
                 >
                   {location.missionCount} contracts here
@@ -916,7 +1001,11 @@ export function LodestarApp() {
           ) : null}
         </section>
 
-        <aside className={`flex min-h-0 min-w-0 max-w-full flex-col ${mobilePane === "tools" ? "flex" : "hidden"} md:flex`}>
+        <aside
+          className={`flex min-h-0 min-w-0 max-w-full flex-col ${
+            !mapOpen || mobilePane === "tools" ? "flex" : "hidden"
+          } md:flex`}
+        >
           <div className="flex flex-wrap items-center gap-1 border-b border-cyan-200/10 px-3 py-2">
             {(
               [
@@ -936,7 +1025,7 @@ export function LodestarApp() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-auto px-3 py-3">
-            {!compact ? (
+            {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
                 details={details}
@@ -955,26 +1044,7 @@ export function LodestarApp() {
                   setContracts((current) => current.filter((contract) => contract.id !== id))
                 }
               />
-            ) : (
-              <AcceptedList
-                contracts={activeContracts}
-                details={details}
-                matchErrors={matchErrors}
-                ownedKeys={keys}
-                onOpen={(uuid) => void openMissionDetail(uuid)}
-                onPick={(contractId, mission) => {
-                  setContracts((current) =>
-                    current.map((item) =>
-                      item.id === contractId ? { ...item, missionUuids: [mission.uuid] } : item,
-                    ),
-                  );
-                }}
-                onToggleOwned={toggleOwned}
-                onDismiss={(id) =>
-                  setContracts((current) => current.filter((contract) => contract.id !== id))
-                }
-              />
-            )}
+            ) : null}
 
             {panel === "contracts" && !compact ? (
               <section className="mt-4">
@@ -988,7 +1058,7 @@ export function LodestarApp() {
                 <p className="mb-2 text-xs text-cyan-50/55">
                   {missionLoading
                     ? "Searching…"
-                    : `Showing ${visibleMissions.length} of ${missionTotal} blueprint contracts`}
+                    : `Showing ${visibleMissions.length} of ${missionTotal} blueprint contracts · page ${missionPage} of ${missionLastPage}`}
                 </p>
                 {missionError ? <p className="text-sm text-amber-100">{missionError}</p> : null}
                 {!missionLoading && !missionError && visibleMissions.length === 0 ? (
@@ -998,7 +1068,7 @@ export function LodestarApp() {
                 ) : null}
                 <ul className="space-y-2">
                   {visibleMissions.map((mission) => (
-                    <li key={mission.uuid} className="rounded-lg border border-cyan-200/15 bg-white/[0.03] p-2.5">
+                    <li key={`${mission.uuid}:${mission.debugName ?? mission.title}`} className="rounded-lg border border-cyan-200/15 bg-white/[0.03] p-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <button className="min-w-0 flex-1 text-left" onClick={() => void openMissionDetail(mission.uuid)}>
                           <p className="text-sm font-medium">{displayTitle(mission.title)}</p>
@@ -1021,6 +1091,16 @@ export function LodestarApp() {
                     </li>
                   ))}
                 </ul>
+                {missionLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button size="xs" variant="outline" disabled={missionPage <= 1} onClick={() => setMissionPage((page) => Math.max(1, page - 1))}>
+                      Previous
+                    </Button>
+                    <Button size="xs" variant="outline" disabled={missionPage >= missionLastPage} onClick={() => setMissionPage((page) => page + 1)}>
+                      Next
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
@@ -1028,7 +1108,9 @@ export function LodestarApp() {
               <section className="mt-4">
                 <h2 className="mb-2 text-sm font-medium">Blueprint catalog</h2>
                 <p className="mb-2 text-xs text-cyan-50/55">
-                  {blueprintLoading ? "Searching…" : `${blueprints.length} shown · ${blueprintTotal} in the catalog`}
+                  {blueprintLoading
+                    ? "Searching…"
+                    : `${blueprints.length} shown · ${blueprintTotal} in the catalog · page ${blueprintPage} of ${blueprintLastPage}`}
                 </p>
                 {blueprintError ? <p className="text-sm text-amber-100">{blueprintError}</p> : null}
                 {!blueprintLoading && !blueprintError && blueprints.length === 0 ? (
@@ -1056,10 +1138,20 @@ export function LodestarApp() {
                     );
                   })}
                 </ul>
+                {blueprintLastPage > 1 ? (
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <Button size="xs" variant="outline" disabled={blueprintPage <= 1} onClick={() => setBlueprintPage((page) => Math.max(1, page - 1))}>
+                      Previous
+                    </Button>
+                    <Button size="xs" variant="outline" disabled={blueprintPage >= blueprintLastPage} onClick={() => setBlueprintPage((page) => page + 1)}>
+                      Next
+                    </Button>
+                  </div>
+                ) : null}
               </section>
             ) : null}
 
-            {panel === "trade" ? <TradePanel /> : null}
+            {panel === "trade" ? <TradePanel onRouteChange={showTradeRoute} /> : null}
 
             {panel === "tools" ? <ToolsPanel /> : null}
 
@@ -1142,7 +1234,9 @@ export function LodestarApp() {
                     onClick={() => {
                       if (window.lodestar) void window.lodestar.stopWatch();
                       if (watchTimer.current) window.clearInterval(watchTimer.current);
-                      fileHandle.current = null;
+                      watchTimer.current = null;
+                      directoryHandle.current = null;
+                      watchCursor.current = { ...EMPTY_WATCH };
                       setLogStatus({
                         mode: "idle",
                         label: "No log linked",
@@ -1179,6 +1273,7 @@ export function LodestarApp() {
                 onShowMap={() => {
                   const system = openMission.systems[0]?.toLowerCase();
                   if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
+                  setMapOpen(true);
                   setMobilePane("map");
                 }}
               />
@@ -1249,7 +1344,7 @@ export function LodestarApp() {
           )
         : null}
       <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
-        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions. RSI has not approved overlays or Game.log readers.
+        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions.
       </p>
     </div>
   );
@@ -1313,7 +1408,7 @@ function AcceptedList({
                     <p className="text-xs text-cyan-50/70">Several contracts share this title. Pick the one you accepted.</p>
                     {matches.map((mission) => (
                       <button
-                        key={mission.uuid}
+                        key={`${mission.uuid}:${mission.debugName ?? mission.title}`}
                         className="block w-full rounded-md border border-cyan-200/15 px-2 py-1 text-left text-xs"
                         onClick={() => onPick(contract.id, mission)}
                       >
