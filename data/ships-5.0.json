@@ -1,7 +1,13 @@
 {
   "build": "5.0.205.51942",
-  "source": "Alpha 5.0 game files, capabilities.cargo_scu",
+  "source": "Alpha 5.0 game files, capabilities.cargo_scu and cargo grid SCU",
   "ships": [
+    {
+      "name": "Aegis Avenger Stalker",
+      "cargoScu": 4,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Interceptor"
+    },
     {
       "name": "Aegis Avenger Titan",
       "cargoScu": 8,
@@ -13,6 +19,12 @@
       "cargoScu": 8,
       "manufacturer": "Aegis Dynamics",
       "role": "Light Freight"
+    },
+    {
+      "name": "Aegis Hammerhead",
+      "cargoScu": 64,
+      "manufacturer": "Aegis Dynamics",
+      "role": "Heavy Gunship"
     },
     {
       "name": "Aegis Idris-M",
@@ -111,6 +123,12 @@
       "role": "Dropship"
     },
     {
+      "name": "Argo MPUV",
+      "cargoScu": 16,
+      "manufacturer": "Argo Astronautics",
+      "role": "Light Freight"
+    },
+    {
       "name": "Argo MPUV Cargo",
       "cargoScu": 4,
       "manufacturer": "Argo Astronautics",
@@ -129,10 +147,28 @@
       "role": "Medium Freight"
     },
     {
+      "name": "Argo SRV",
+      "cargoScu": 12,
+      "manufacturer": "Argo Astronautics",
+      "role": "Recovery"
+    },
+    {
       "name": "Black Kite",
       "cargoScu": 420,
       "manufacturer": "Aegis Dynamics",
       "role": "Heavy Salvage"
+    },
+    {
+      "name": "C.O. Nomad",
+      "cargoScu": 24,
+      "manufacturer": "Consolidated Outland",
+      "role": "Starter / Light Freight"
+    },
+    {
+      "name": "C.O. Nomad Teach's Special",
+      "cargoScu": 24,
+      "manufacturer": "Consolidated Outland",
+      "role": "Starter / Light Freight"
     },
     {
       "name": "Corsair PYAM Exec",
@@ -169,6 +205,18 @@
       "cargoScu": 696,
       "manufacturer": "Crusader Industries",
       "role": "Medium Freight"
+    },
+    {
+      "name": "Crusader Intrepid",
+      "cargoScu": 4,
+      "manufacturer": "Crusader Industries",
+      "role": "Starter / Light Freight"
+    },
+    {
+      "name": "Crusader Intrepid Wikelo Work Special",
+      "cargoScu": 4,
+      "manufacturer": "Crusader Industries",
+      "role": "Starter / Light Freight"
     },
     {
       "name": "Crusader M2 Hercules Starlifter",
@@ -297,10 +345,34 @@
       "role": "Light Salvage"
     },
     {
+      "name": "Esperia Prowler Utility",
+      "cargoScu": 16,
+      "manufacturer": "Esperia",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Esperia Prowler Utility Wikelo Work Special",
+      "cargoScu": 16,
+      "manufacturer": "Esperia",
+      "role": "Light Freight"
+    },
+    {
+      "name": "Gatac Hyun",
+      "cargoScu": 32,
+      "manufacturer": "Gatac Manufacture",
+      "role": "Generalist"
+    },
+    {
       "name": "Gatac Railen",
       "cargoScu": 640,
       "manufacturer": "Gatac Manufacture",
       "role": "Medium Freight"
+    },
+    {
+      "name": "Gatac Syulen",
+      "cargoScu": 1,
+      "manufacturer": "Gatac Manufacture",
+      "role": "Starter / Pathfinder"
     },
     {
       "name": "Gatac Tyilui",
@@ -319,6 +391,24 @@
       "cargoScu": 576,
       "manufacturer": "Drake Interplanetary",
       "role": "Medium Freight"
+    },
+    {
+      "name": "MISC Fortune",
+      "cargoScu": 10,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Light Salvage"
+    },
+    {
+      "name": "MISC Fortune Teach's Special",
+      "cargoScu": 10,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Light Salvage"
+    },
+    {
+      "name": "MISC Fortune Wikelo Special",
+      "cargoScu": 10,
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "role": "Light Salvage"
     },
     {
       "name": "MISC Freelancer",
@@ -429,6 +519,12 @@
       "role": "Light Fighter"
     },
     {
+      "name": "Origin 135c",
+      "cargoScu": 4,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Light Freight"
+    },
+    {
       "name": "Origin 300i",
       "cargoScu": 8,
       "manufacturer": "Origin Jumpworks",
@@ -451,6 +547,12 @@
       "cargoScu": 4,
       "manufacturer": "Origin Jumpworks",
       "role": "Racing"
+    },
+    {
+      "name": "Origin 400i",
+      "cargoScu": 42,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Expedition"
     },
     {
       "name": "Origin 600i",
@@ -477,6 +579,18 @@
       "role": "Luxury Touring"
     },
     {
+      "name": "Origin M80",
+      "cargoScu": 2,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Heavy Fighter"
+    },
+    {
+      "name": "Origin M80 Wikelo Sneak Special",
+      "cargoScu": 2,
+      "manufacturer": "Origin Jumpworks",
+      "role": "Heavy Fighter"
+    },
+    {
       "name": "Pride of Arliss",
       "cargoScu": 420,
       "manufacturer": "Aegis Dynamics",
@@ -501,6 +615,36 @@
       "role": "Medical"
     },
     {
+      "name": "RSI Aurora Mk I CL",
+      "cargoScu": 6,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Light Freight"
+    },
+    {
+      "name": "RSI Aurora Mk I ES",
+      "cargoScu": 3,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Starter / Pathfinder"
+    },
+    {
+      "name": "RSI Constellation Mk IV Andromeda",
+      "cargoScu": 96,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medium Freight / Gun Ship"
+    },
+    {
+      "name": "RSI Constellation Mk IV Aquila",
+      "cargoScu": 96,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Expedition"
+    },
+    {
+      "name": "RSI Constellation Mk IV Phoenix",
+      "cargoScu": 80,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Luxury Touring"
+    },
+    {
       "name": "RSI Constellation Mk IV Taurus",
       "cargoScu": 6,
       "manufacturer": "Roberts Space Industries",
@@ -511,6 +655,12 @@
       "cargoScu": 6,
       "manufacturer": "Roberts Space Industries",
       "role": "Medium Freight"
+    },
+    {
+      "name": "RSI Constellation Mk V Centaurus",
+      "cargoScu": 240,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Medium Freight / Gun Ship"
     },
     {
       "name": "RSI Galaxy",
@@ -525,6 +675,12 @@
       "role": "Medium Freight"
     },
     {
+      "name": "RSI Perseus",
+      "cargoScu": 96,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Heavy Gunship"
+    },
+    {
       "name": "RSI Polaris",
       "cargoScu": 576,
       "manufacturer": "Roberts Space Industries",
@@ -535,6 +691,12 @@
       "cargoScu": 576,
       "manufacturer": "Roberts Space Industries",
       "role": "Corvette"
+    },
+    {
+      "name": "RSI Salvation",
+      "cargoScu": 6,
+      "manufacturer": "Roberts Space Industries",
+      "role": "Starter / Light Salvage"
     },
     {
       "name": "RSI Zeus Mk II CL",
@@ -559,6 +721,12 @@
       "cargoScu": 32,
       "manufacturer": "Roberts Space Industries",
       "role": "Expedition"
+    },
+    {
+      "name": "Syulen PYAM Exec",
+      "cargoScu": 1,
+      "manufacturer": "Gatac Manufacture",
+      "role": "Starter / Pathfinder"
     }
   ]
 }

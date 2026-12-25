@@ -11,7 +11,7 @@ import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } fro
 import { emptyTelemetry } from "../lib/telemetry-types";
 import { hangarAlertDue, hangarLightColors, hangarStatusAt, parseTrackerAnchor } from "../lib/hangars";
 import { compareVersions, interpretReleaseResponse, shouldOfferUpdate } from "../lib/update";
-import { getCargoShip } from "../lib/ships";
+import { getCargoShip, listCargoShips } from "../lib/ships";
 import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
 import { resolveTradeBody } from "../lib/trade-map";
 import { holdProfit, rankRoutes } from "../lib/trade-route";
@@ -137,6 +137,16 @@ test("Hurston keeps its 5.0 position and lists Lorville from the game-file catal
 
 test("Cutlass Black cargo comes from the 5.0 ship extract", () => {
   assert.equal(getCargoShip("Drake Cutlass Black")?.cargoScu, 46);
+});
+
+test("the trade ship list includes cargo ships whose hold is on the 5.0 cargo grid", () => {
+  assert.equal(getCargoShip("C.O. Nomad")?.cargoScu, 24);
+  assert.equal(getCargoShip("RSI Constellation Mk IV Andromeda")?.cargoScu, 96);
+  assert.equal(getCargoShip("RSI Aurora Mk I CL")?.cargoScu, 6);
+  assert.equal(
+    listCargoShips().every((ship) => ship.cargoScu > 0),
+    true,
+  );
 });
 
 test("a ship's hold profit uses the smaller of cargo, buy stock, and sell demand", () => {
