@@ -26,10 +26,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.10 >/dev/null 2>&1; then
-            gh release upload v0.1.10 dist/Lodestar-0.1.10-windows.zip --clobber
+          if gh release view v0.1.11 >/dev/null 2>&1; then
+            gh release upload v0.1.11 dist/Lodestar-0.1.11-windows.zip --clobber
           else
-            gh release create v0.1.10 dist/Lodestar-0.1.10-windows.zip \
-              --title "Lodestar 0.1.10" \
-              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.10-windows.zip and extract it. Quit Lodestar from the tray before starting the new Lodestar.exe, because closing the window leaves the previous copy running. The main window shows one task at a time. The Executive hangars tab shows the five hangar lights. An opening alert widget closes itself after 10 seconds. On startup, Lodestar reads the installed version and checks the latest public GitHub release in the background, then asks whether to update or keep the current version. Hide map sits next to the Outposts toggle on the starmap. Click a blueprint contract row to see the blueprints it can award, and click a catalog blueprint row to see the contracts that award it. Settings has the Game.log switch, UI color, text size, and language. The Ship tab uses the official Alpha 5.0 Telemetry API and the Game Telemetry Passphrase. Trade can find a ship by typing its name. Lodestar does not store a GitHub token. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
+            gh release create v0.1.11 dist/Lodestar-0.1.11-windows.zip \
+              --title "Lodestar 0.1.11" \
+              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.11-windows.zip and extract it. Quit Lodestar from the tray before starting the new Lodestar.exe, because closing the window leaves the previous copy running. The starmap stays open when you switch tasks. Hide map closes it, and Show map opens it again. Blueprint details list each awarding contract by name and system. Trade includes every ship whose 5.0 cargo hold can carry SCU, including ships the previous list left out. Contract lookup shows the reputation rank a contract requires and the faction or group that reputation is with. A contract with no reputation requirement says so. The overlay has a Spotify widget that shows the current song and can play, pause, and skip. Spotify needs a Client ID. The widget may ask for that Client ID before login. Lodestar does not include Discord. The Executive hangars tab still shows the five hangar lights, and the opening alert still closes itself after 10 seconds. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
           fi
