@@ -26,10 +26,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.12 >/dev/null 2>&1; then
-            gh release upload v0.1.12 dist/Lodestar-0.1.12-windows.zip --clobber
+          if gh release view v0.1.13 >/dev/null 2>&1; then
+            gh release upload v0.1.13 dist/Lodestar-0.1.13-windows.zip --clobber
           else
-            gh release create v0.1.12 dist/Lodestar-0.1.12-windows.zip \
-              --title "Lodestar 0.1.12" \
-              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.12-windows.zip and extract it. Quit Lodestar from the tray before starting the new Lodestar.exe, because closing the window leaves the previous copy running. The Spotify widget is ready to sign in and does not ask for a Client ID. A different Client ID can be entered, and Lodestar saves that replacement in the local data folder. Lodestar does not include a Spotify client secret. The overlay Spotify widget shows the current song and can play, pause, and skip. Lodestar does not include Discord. The starmap stays open when you switch tasks. Hide map closes it, and Show map opens it again. Blueprint details list each awarding contract by name and system. Trade includes every ship whose 5.0 cargo hold can carry SCU. Contract lookup shows the reputation rank a contract requires and the faction or group that reputation is with. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
+            gh release create v0.1.13 dist/Lodestar-0.1.13-windows.zip \
+              --title "Lodestar 0.1.13" \
+              --notes "Windows desktop build of Lodestar. Download Lodestar-0.1.13-windows.zip and extract it. Quit Lodestar from the tray before starting the new Lodestar.exe, because closing the window leaves the previous copy running. The Spotify login callback returns a page. The desktop app listens on http://127.0.0.1:43821/spotify/callback when that port is free. If the port is taken, Lodestar uses another local port and the login redirect follows it. The Spotify widget is ready to sign in and does not ask for a Client ID. A different Client ID can be entered, and Lodestar saves that replacement in the local data folder. Lodestar does not include a Spotify client secret. The overlay Spotify widget shows the current song and can play, pause, and skip. Lodestar does not include Discord. The starmap stays open when you switch tasks. Hide map closes it, and Show map opens it again. Blueprint details list each awarding contract by name and system. Trade includes every ship whose 5.0 cargo hold can carry SCU. Contract lookup shows the reputation rank a contract requires and the faction or group that reputation is with. Lodestar is unofficial and is not endorsed by Roberts Space Industries."
           fi
