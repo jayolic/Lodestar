@@ -123,6 +123,12 @@ export function refineryRemaining(startedAt: string, minutes: number, now = Date
   return { remainingMs: Math.max(0, remainingMs), ready: remainingMs <= 0 };
 }
 
+export function refineryMinutesLeft(remainingMs: number, durationMinutes: number): number {
+  const capped = Math.min(Math.max(0, remainingMs), Math.max(0, durationMinutes) * 60_000);
+  if (capped <= 0) return 0;
+  return Math.ceil(capped / 60_000);
+}
+
 export const SALVAGE_REFERENCE = [
   { name: "Recycled Material Composite", aka: "RMC", how: "Hull scraping", note: "Scrape hull panels. Sell RMC or keep it for crafting." },
   { name: "Construction Materials", aka: "CM", how: "Structural salvage", note: "Break down ship structure after the hull is scraped." },

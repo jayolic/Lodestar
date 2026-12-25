@@ -3,7 +3,8 @@ import test from "node:test";
 import { getRecipe, listRecipes, qualityEffect, shoppingList } from "../lib/craft";
 import { loadOrder } from "../lib/hauling";
 import { reputationLadders } from "../lib/ladders";
-import { getOre, loadoutAdvice, lookupSignature, rockScanHelp } from "../lib/mining";
+import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp } from "../lib/mining";
+import { shopPlaceLabel } from "../lib/shop-label";
 import { missionPay } from "../lib/mission-pay";
 import { getMission, searchMissions } from "../lib/patch";
 import { locateOnBody, parseShowLocation, surfaceNav } from "../lib/showlocation";
@@ -95,6 +96,19 @@ test("Wikelo trades list missing items against stock", () => {
   assert.equal(trades.length > 0, true);
   const missing = wikeloMissing(trades[0]!, { "Wikelo Favor": 1 });
   assert.equal(missing.some((item) => item.missing > 0), true);
+});
+
+test("a fresh refinery timer shows the full minute count", () => {
+  assert.equal(refineryMinutesLeft(20 * 60_000, 20), 20);
+  assert.equal(refineryMinutesLeft(20 * 60_000 + 1_500, 20), 20);
+  assert.equal(refineryMinutesLeft(19 * 60_000 + 1, 20), 20);
+  assert.equal(refineryMinutesLeft(0, 20), 0);
+});
+
+test("shop labels do not repeat a place that already names the terminal", () => {
+  assert.equal(shopPlaceLabel("Pyro Gateway", "Pyro Gateway (Stanton)"), "Pyro Gateway (Stanton)");
+  assert.equal(shopPlaceLabel("New Deal", "Lorville"), "New Deal · Lorville");
+  assert.equal(shopPlaceLabel("Lorville", "Lorville"), "Lorville");
 });
 
 test("overlay state keeps click-through off by default and stores widget hotkeys", () => {

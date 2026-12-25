@@ -12,7 +12,9 @@ import {
 } from "@/lib/companion-store";
 import { qualityEffect, type CraftRecipe } from "@/lib/craft";
 import { loadOrder } from "@/lib/hauling";
+import { refineryMinutesLeft } from "@/lib/mining";
 import { displayTitle } from "@/lib/names";
+import { shopPlaceLabel } from "@/lib/shop-label";
 import { locateOnBody, parseShowLocation, surfaceNav } from "@/lib/showlocation";
 import { wikeloMissing, type WikeloTrade } from "@/lib/verse";
 
@@ -194,8 +196,7 @@ export function FindPanel() {
           <li key={`${listing.terminal}-${listing.name}-${listing.place}-${index}`} className="rounded-lg border border-cyan-200/15 px-3 py-2 text-sm">
             {listing.name} · {listing.kind}
             <span className="block text-xs text-cyan-50/60">
-              {listing.terminal}
-              {listing.place && listing.place !== listing.terminal ? ` · ${listing.place}` : ""}
+              {shopPlaceLabel(listing.terminal, listing.place)}
               {listing.priceBuy ? ` · buy ${listing.priceBuy.toLocaleString()} aUEC` : ""}
               {listing.priceSell ? ` · sell ${listing.priceSell.toLocaleString()} aUEC` : ""}
             </span>
@@ -296,7 +297,9 @@ export function MinePanel() {
         </select>
         <Button
           size="sm"
-          onClick={() =>
+          onClick={() => {
+            const started = Date.now();
+            setNow(started);
             update({
               ...state,
               refinery: [
@@ -307,14 +310,14 @@ export function MinePanel() {
                   quality: null,
                   method,
                   station,
-                  startedAt: new Date().toISOString(),
+                  startedAt: new Date(started).toISOString(),
                   minutes: Number(minutes) || 1,
                   collected: false,
                 },
                 ...state.refinery,
               ],
-            })
-          }
+            });
+          }}
         >
           Start timer
         </Button>
@@ -324,7 +327,7 @@ export function MinePanel() {
             const left = Math.max(0, readyAt - now);
             return (
               <li key={order.id}>
-                {order.ore} · {order.scu} SCU · {order.method} at {order.station} · {order.collected ? "collected" : left === 0 ? "ready" : `${Math.ceil(left / 60000)} min left`}
+                {order.ore} · {order.scu} SCU · {order.method} at {order.station} · {order.collected ? "collected" : left === 0 ? "ready" : `${refineryMinutesLeft(left, order.minutes)} min left`}
                 {!order.collected ? (
                   <button
                     className="ml-2 underline"

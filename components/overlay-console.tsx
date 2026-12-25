@@ -36,6 +36,7 @@ function subscribe(onStoreChange: () => void) {
 export function OverlayConsole() {
   const overlay = useSyncExternalStore(subscribe, readClientOverlay, () => SERVER_OVERLAY);
   const [logNote, setLogNote] = useState("Looking for Game.log…");
+  const [hotkeyNote, setHotkeyNote] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -133,6 +134,7 @@ export function OverlayConsole() {
 
       <section className="mt-4">
         <h2 className="text-sm font-medium">Widgets</h2>
+        {hotkeyNote ? <p className="mt-1 text-xs text-amber-100">{hotkeyNote}</p> : null}
         <ul className="mt-2 space-y-2">
           {overlay.widgets.map((widget) => (
             <li key={widget.id} className="flex items-center gap-2 rounded-xl border border-cyan-100/10 px-3 py-2">
@@ -164,7 +166,12 @@ export function OverlayConsole() {
                   const next = event.target.value.toUpperCase().replace(/[^F0-9]/g, "");
                   const allowed = next === "" || /^F(8|9|1[0-2])$/.test(next);
                   const taken = next !== "" && overlay.widgets.some((item) => item.id !== widget.id && item.hotkey === next);
-                  const hotkey = allowed && !taken ? next : widget.hotkey;
+                  if (taken) {
+                    setHotkeyNote(`${next} is already used by another widget.`);
+                    return;
+                  }
+                  setHotkeyNote("");
+                  const hotkey = allowed ? next : widget.hotkey;
                   update({
                     ...overlay,
                     widgets: overlay.widgets.map((item) => (item.id === widget.id ? { ...item, hotkey } : item)),
