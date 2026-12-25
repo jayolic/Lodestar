@@ -285,6 +285,9 @@ export const en = {
   updateNow: "Update",
   keepCurrent: "Keep current version",
   updateNeedsDesktop: "Installing the update needs the packaged Windows app. This copy stays on {current}.",
+  status: "Status",
+  tasks: "Tasks",
+  detailPanel: "Details",
   uexUnavailable: "UEX routes unavailable",
 } as const;
 
@@ -576,6 +579,9 @@ const de: Record<MessageKey, string> = {
   updateNow: "Aktualisieren",
   keepCurrent: "Aktuelle Version behalten",
   updateNeedsDesktop: "Die Installation braucht die gepackte Windows-App. Diese Kopie bleibt auf {current}.",
+  status: "Status",
+  tasks: "Aufgaben",
+  detailPanel: "Details",
   uexUnavailable: "UEX-Routen nicht verfügbar",
 };
 
@@ -864,6 +870,9 @@ const fr: Record<MessageKey, string> = {
   updateNow: "Mettre à jour",
   keepCurrent: "Garder la version actuelle",
   updateNeedsDesktop: "L'installation demande l'application Windows empaquetée. Cette copie reste en {current}.",
+  status: "État",
+  tasks: "Tâches",
+  detailPanel: "Détails",
   uexUnavailable: "Routes UEX indisponibles",
 };
 
@@ -1147,6 +1156,9 @@ const zh: Record<MessageKey, string> = {
   updateNow: "更新",
   keepCurrent: "保留当前版本",
   updateNeedsDesktop: "安装更新需要打包的 Windows 应用。此副本仍停留在 {current}。",
+  status: "状态",
+  tasks: "任务",
+  detailPanel: "详情",
   uexUnavailable: "UEX 路线不可用",
 };
 
@@ -1432,6 +1444,9 @@ const ja: Record<MessageKey, string> = {
   updateNow: "更新する",
   keepCurrent: "現在のバージョンを残す",
   updateNeedsDesktop: "更新のインストールにはパッケージ版の Windows アプリが必要です。このコピーは {current} のままです。",
+  status: "状態",
+  tasks: "作業",
+  detailPanel: "詳細",
   uexUnavailable: "UEX ルートを利用できません",
 };
 
@@ -1720,6 +1735,9 @@ const es: Record<MessageKey, string> = {
   updateNow: "Actualizar",
   keepCurrent: "Conservar la versión actual",
   updateNeedsDesktop: "Instalar la actualización necesita la aplicación de Windows empaquetada. Esta copia se queda en {current}.",
+  status: "Estado",
+  tasks: "Tareas",
+  detailPanel: "Detalles",
   uexUnavailable: "Rutas UEX no disponibles",
 };
 
@@ -2008,6 +2026,9 @@ const ru: Record<MessageKey, string> = {
   updateNow: "Обновить",
   keepCurrent: "Оставить текущую версию",
   updateNeedsDesktop: "Для установки обновления нужна упакованная программа Windows. Эта копия остаётся на {current}.",
+  status: "Статус",
+  tasks: "Задачи",
+  detailPanel: "Подробности",
   uexUnavailable: "Маршруты UEX недоступны",
 };
 
