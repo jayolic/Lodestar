@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LodestarMark } from "@/components/lodestar-mark";
-import { syncOverlayWindows } from "@/components/sync-overlay-windows";
+import { listenWidgetVisibility, syncOverlayWindows } from "@/components/sync-overlay-windows";
 import {
   OVERLAY_HOTKEY,
   defaultOverlayState,
@@ -36,6 +36,7 @@ function subscribe(onStoreChange: () => void) {
 export function OverlayConsole() {
   const overlay = useSyncExternalStore(subscribe, readClientOverlay, () => SERVER_OVERLAY);
   const [logNote, setLogNote] = useState("Looking for Game.log…");
+  const [hotkeyNote, setHotkeyNote] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -53,12 +54,14 @@ export function OverlayConsole() {
   }, []);
 
   useEffect(() => {
-    syncOverlayWindows(overlay.widgets);
+    syncOverlayWindows(overlay.widgets, overlay.clickThrough);
   }, [overlay]);
+
+  useEffect(() => listenWidgetVisibility(), []);
 
   function update(next: OverlayState) {
     saveOverlayState(next);
-    syncOverlayWindows(next.widgets);
+    syncOverlayWindows(next.widgets, next.clickThrough);
   }
 
   return (
@@ -71,7 +74,7 @@ export function OverlayConsole() {
         </div>
       </div>
       <p className="mt-3 text-sm leading-6 text-cyan-50/70">
-        {OVERLAY_HOTKEY} opens this panel while you fly. F7 opens the main Lodestar window. Each widget is its own small window, so the desktop stays usable around them.
+        {OVERLAY_HOTKEY} opens this panel while you fly. F7 opens the main Lodestar window when it is closed or hidden, and minimizes it when it is already open. Each widget is its own small window, so the desktop stays usable around them.
       </p>
 
       <section className="mt-4 rounded-2xl border border-cyan-100/15 bg-white/[0.03] p-3">
@@ -95,6 +98,17 @@ export function OverlayConsole() {
             onChange={(event) => update({ ...overlay, locked: event.target.checked })}
           />
         </label>
+        <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+          Click-through while flying
+          <input
+            type="checkbox"
+            checked={overlay.clickThrough}
+            onChange={(event) => update({ ...overlay, clickThrough: event.target.checked })}
+          />
+        </label>
+        <p className="mt-1 text-xs text-cyan-50/55">
+          When the overlay editor is closed, clicks pass through the widgets to the game. Open F6 to move or hide a widget. F6 and F7 stay the overlay and main-window keys.
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             className="rounded-full border border-cyan-100/20 px-3 py-1 text-xs"
@@ -120,6 +134,7 @@ export function OverlayConsole() {
 
       <section className="mt-4">
         <h2 className="text-sm font-medium">Widgets</h2>
+        {hotkeyNote ? <p className="mt-1 text-xs text-amber-100">{hotkeyNote}</p> : null}
         <ul className="mt-2 space-y-2">
           {overlay.widgets.map((widget) => (
             <li key={widget.id} className="flex items-center gap-2 rounded-xl border border-cyan-100/10 px-3 py-2">
@@ -142,6 +157,27 @@ export function OverlayConsole() {
               >
                 {widget.minimized ? "Expand" : "Minimize"}
               </button>
+              <input
+                className="w-16 rounded-md border border-cyan-100/20 bg-transparent px-1 py-1 text-[11px]"
+                value={widget.hotkey}
+                placeholder="F8-F12"
+                aria-label={`${widget.title} hotkey`}
+                onChange={(event) => {
+                  const next = event.target.value.toUpperCase().replace(/[^F0-9]/g, "");
+                  const allowed = next === "" || /^F(8|9|1[0-2])$/.test(next);
+                  const taken = next !== "" && overlay.widgets.some((item) => item.id !== widget.id && item.hotkey === next);
+                  if (taken) {
+                    setHotkeyNote(`${next} is already used by another widget.`);
+                    return;
+                  }
+                  setHotkeyNote("");
+                  const hotkey = allowed ? next : widget.hotkey;
+                  update({
+                    ...overlay,
+                    widgets: overlay.widgets.map((item) => (item.id === widget.id ? { ...item, hotkey } : item)),
+                  });
+                }}
+              />
               <button
                 className={`rounded-full px-2 py-1 text-[11px] ${widget.visible ? "bg-cyan-200 text-[#071016]" : "border border-cyan-100/20"}`}
                 onClick={() =>

@@ -7,12 +7,13 @@ contextBridge.exposeInMainWorld("lodestar", {
   stopWatch: () => ipcRenderer.invoke("stop-watch"),
   resumeWatch: () => ipcRenderer.invoke("resume-watch"),
   openOverlay: () => ipcRenderer.invoke("open-overlay"),
+  pressKey: (key) => ipcRenderer.invoke("press-key", key),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   showMain: () => ipcRenderer.invoke("show-main"),
   quitApp: () => ipcRenderer.invoke("quit-app"),
   checkUpdate: () => ipcRenderer.invoke("check-update"),
   installUpdate: () => ipcRenderer.invoke("install-update"),
-  syncOverlayWindows: (widgets) => ipcRenderer.invoke("sync-overlay-windows", widgets),
+  syncOverlayWindows: (widgets, clickThrough) => ipcRenderer.invoke("sync-overlay-windows", widgets, clickThrough),
   moveOverlayWindow: (id, x, y) => ipcRenderer.invoke("move-overlay-window", { id, x, y }),
   resizeOverlayWindow: (id, height) => ipcRenderer.invoke("resize-overlay-window", { id, height }),
   getWatchStatus: () => ipcRenderer.invoke("watch-status"),
@@ -21,5 +22,10 @@ contextBridge.exposeInMainWorld("lodestar", {
     const listener = (_event, chunk) => callback(chunk);
     ipcRenderer.on("log-chunk", listener);
     return () => ipcRenderer.removeListener("log-chunk", listener);
+  },
+  onWidgetVisibility: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("widget-visibility", listener);
+    return () => ipcRenderer.removeListener("widget-visibility", listener);
   },
 });

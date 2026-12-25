@@ -53,13 +53,26 @@ export function remoteTelemetrySnapshot(): TelemetrySnapshot {
   });
 }
 
-export function isLocalHost(host: string | null): boolean {
-  if (!host) return false;
+export function hostName(host: string | null): string {
+  if (!host) return "";
   const value = host.trim().toLowerCase();
-  const name = value.startsWith("[")
-    ? value.slice(0, value.indexOf("]") + 1)
-    : (value.split(":")[0] ?? "");
+  return value.startsWith("[") ? value.slice(0, value.indexOf("]") + 1) : (value.split(":")[0] ?? "");
+}
+
+export function isLocalHost(host: string | null): boolean {
+  const name = hostName(host);
   return name === "127.0.0.1" || name === "localhost" || name === "[::1]" || name === "::1";
+}
+
+export function isPrivateHost(host: string | null): boolean {
+  if (isLocalHost(host)) return true;
+  const name = hostName(host);
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(name)) return true;
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(name)) return true;
+  const match = /^172\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(name);
+  if (!match) return false;
+  const second = Number(match[1]);
+  return second >= 16 && second <= 31;
 }
 
 export function disconnectTelemetry() {
@@ -158,6 +171,7 @@ function shapeFrame(
   const actor = asRecord(frame.actor);
   const state = asRecord(actor.state);
   const vitals = asRecord(actor.vitals);
+  const environment = asRecord(actor.environment);
   const location = asRecord(state.location);
   const hierarchy = Array.isArray(location.hierarchy) ? location.hierarchy : [];
   const contract = asRecord(state.trackedContract);
@@ -181,6 +195,13 @@ function shapeFrame(
   const jurisdiction = asRecord(location.jurisdiction);
   const health = asRecord(vitals.health);
   const oxygen = asRecord(vitals.oxygen);
+  const hunger = asRecord(vitals.hunger);
+  const thirst = asRecord(vitals.thirst);
+  const bodyTemperature = asRecord(vitals.bodyTemperature);
+  const boost = asRecord(instruments.boost);
+  const masterMode = asRecord(vehicle.masterMode);
+  const weapons = asRecord(frame.weapons);
+  const countermeasures = Array.isArray(weapons.countermeasures) ? weapons.countermeasures : [];
   const annunciators = asRecord(vehicle.annunciators);
   const powerState = asRecord(vehicle.power);
   const hull = number(vehicle.health);
@@ -215,6 +236,19 @@ function shapeFrame(
     crimeStat: number(state.crimeStat),
     health: ratio(health),
     oxygen: ratio(oxygen),
+    hunger: ratio(hunger),
+    thirst: ratio(thirst),
+    bodyTemperature: number(bodyTemperature.current),
+    heartRate: number(vitals.heartRate),
+    gravity: number(vitals.gravity),
+    pressure: number(vitals.pressure),
+    intoxication: number(vitals.intoxicationLevel),
+    externalTemperature: number(environment.externalTemperature),
+    radiation: number(environment.ambientRadiationRate),
+    breathable: typeof environment.breathableAtmosphere === "boolean" ? environment.breathableAtmosphere : null,
+    armistice: typeof location.armisticeZone === "boolean" ? location.armisticeZone : null,
+    wallet: number(state.uecBalance),
+    locomotion: label(state.locomotion),
     trackedContract: tracked.title,
     trackedObjective: tracked.objective,
     vehicle: text(vehicle.name) ?? text(vehicle.className),
@@ -226,14 +260,43 @@ function shapeFrame(
     shieldFaces: faces,
     hull,
     hitWarning,
+    missileWarning: label(annunciators.misl),
     damageNotes: damage.notes,
     quantum: label(quantum.state),
     quantumDestination: text(destination.displayName),
+    quantumEtaSeconds: number(quantum.etaSeconds),
+    quantumDistanceM: number(quantum.remainingDistanceM),
     landed: typeof flightState.isLanded === "boolean" ? flightState.isLanded : null,
     hydrogenFuel: number(instruments.hydrogenFuel),
     quantumFuel: number(instruments.quantumFuel),
+    altitude: number(instruments.altitude),
+    radarAltitude: number(instruments.radarAltitude),
+    heading: number(instruments.heading),
+    verticalSpeed: number(instruments.verticalSpeedIndicator),
+    boostReserves: number(boost.reserves),
+    boostEngaged: typeof boost.engaged === "boolean" ? boost.engaged : null,
+    boostCritical: typeof boost.critical === "boolean" ? boost.critical : null,
+    gear: label(flightState.gear),
+    masterMode: label(masterMode.mode),
+    lights: typeof vehicle.lightsEnabled === "boolean" ? vehicle.lightsEnabled : null,
+    flares: countermeasureAmount(countermeasures, "COUNTERMEASURE_TYPE_DECOY"),
+    noise: countermeasureAmount(countermeasures, "COUNTERMEASURE_TYPE_NOISE"),
     power: powerSystems(powerState),
   });
+}
+
+function countermeasureAmount(entries: unknown[], type: string): number | null {
+  let total = 0;
+  let found = false;
+  for (const entry of entries) {
+    const row = asRecord(entry);
+    if (row.type !== type) continue;
+    const amount = number(row.amount);
+    if (amount == null) continue;
+    total += amount;
+    found = true;
+  }
+  return found ? total : null;
 }
 
 function noteDrop(
@@ -281,7 +344,9 @@ function text(value: unknown): string | null {
 }
 
 function number(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) return Number(value);
+  return null;
 }
 
 function ratio(gauge: Record<string, unknown>): number | null {

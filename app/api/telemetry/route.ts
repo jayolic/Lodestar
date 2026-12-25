@@ -3,9 +3,11 @@ import {
   connectTelemetry,
   disconnectTelemetry,
   isLocalHost,
+  isPrivateHost,
   remoteTelemetrySnapshot,
   telemetrySnapshot,
 } from "@/lib/telemetry";
+import { readTelemetryPassphrase, saveTelemetryPassphrase } from "@/lib/telemetry-passphrase";
 
 function localRequest(request: Request): boolean {
   return isLocalHost(request.headers.get("host"));
@@ -22,7 +24,7 @@ function refuseCrossSite(request: Request): Response | null {
 export async function GET(request: Request) {
   const blocked = refuseCrossSite(request);
   if (blocked) return blocked;
-  if (!localRequest(request)) {
+  if (!isPrivateHost(request.headers.get("host"))) {
     return Response.json(remoteTelemetrySnapshot());
   }
   return Response.json(telemetrySnapshot());
@@ -41,15 +43,17 @@ export async function POST(request: Request) {
   } catch {
     return jsonError("Send the telemetry passphrase", 400);
   }
-  const passphrase =
+  const typed =
     body !== null && typeof body === "object" && "passphrase" in body && typeof body.passphrase === "string"
       ? body.passphrase
       : "";
+  const passphrase = typed || (await readTelemetryPassphrase()) || "";
   if (!/^[\x20-\x7E]{1,128}$/.test(passphrase)) {
     return jsonError("Passphrase must be 1 to 128 plain characters", 400);
   }
 
   const snapshot = await connectTelemetry(passphrase);
+  if (typed) await saveTelemetryPassphrase(typed);
   return Response.json(snapshot);
 }
 

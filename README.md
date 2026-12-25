@@ -10,17 +10,26 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
 - Your owned blueprints, stored on this computer.
-- Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap.
+- Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap. A trade plan under that board adds a budget, the best buyer for cargo already held, an origin-to-destination trip, and cargo-grid fit.
+- Crafting recipes from the 5.0 blueprint catalog: ingredients, craft time, material quality, and a craft-plan checklist.
+- An item and shop finder that asks UEX who sells an item, ship, or component, at what price, and where.
+- Mining and salvage modeled on Motherlode without a Motherlode account: ore locations, signature lookup, typed rock-scan help, laser advice, local refinery timers, and a salvage reference. Lodestar does not scrape another player's screen.
+- Local inventory by location, in-transit cargo, and an aUEC ledger.
+- Hauling contracts with an accepted haul list, drop-offs, and a load order against the ship hold.
+- Reputation ladders by faction, plus mission pay and duration when the wiki snapshot has them. Contract lookup still shows the reputation rank a contract requires.
+- Surface navigation from a Star Citizen `/showlocation` clipboard line: nearest body, heading, distance, and arrival height.
+- Wikelo trades measured against stock, and contested-zone routes for the executive hangar boards.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
-- Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
+- Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Lodestar reads the stream and does not call telemetry actions.
+- A cockpit for flight, on-foot vitals, contracts, mining, blueprints, and alerts. Controls press the key you type from your own Star Citizen binds. A phone or second screen can open a look-only cockpit on the home network.
 - Executive hangars: whether the Pyro hangars are open or closed, a visual of the five green and red lights, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides. An opening alert can show an on-screen widget that closes itself after 10 seconds. The lights in the hangar are the authority if the community timer disagrees.
 - A Spotify overlay widget that shows the current song and can play, pause, and skip. It uses Spotify's official Web API and a user login. Playback control needs Spotify Premium and an open Spotify device. Lodestar does not include Discord.
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.14](https://github.com/jayolic/Lodestar/releases/tag/v0.1.14), extract `Lodestar-0.1.14-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.17](https://github.com/jayolic/Lodestar/releases/tag/v0.1.17), extract `Lodestar-0.1.17-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
-Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. F6 and F7 work while Star Citizen is focused, including borderless mode. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
+Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window when it is closed or hidden. If the main window is already open, **F7** minimizes it. F6 and F7 work while Star Citizen is focused, including borderless mode. On packaged Windows, Lodestar starts the F6/F7 keyboard hook from a real file outside `app.asar`, because PowerShell cannot run that script from inside the archive. From the editor you can show, hide, or minimize each widget, lock the layout, turn on click-through while flying, and give a widget an F8–F12 hotkey. F6 and F7 stay the overlay and main-window keys. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. When click-through is on and the overlay editor is closed, clicks pass through the widgets to the game. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 
@@ -40,9 +49,9 @@ Spotify login uses Authorization Code with PKCE, so Lodestar does not keep a Spo
 
 ## Roberts Space Industries terms
 
-Lodestar is built to stay inside the published RSI rules. It does not automate gameplay, send macros, inject into the game process, read game memory, change game files, or ask for an RSI account password.
+Lodestar is built to stay inside the published RSI rules. It does not inject into the game process, read game memory, change game files, or ask for an RSI account password. Cockpit controls press the key the player types from their own binds. They do not rewrite the controls file.
 
-Ship telemetry uses the official Telemetry API on `127.0.0.1:2942`. That API is published for companion apps. Lodestar only reads the stream. It does not call `TriggerGameAction` or `ListTriggerableActions`. Leave Game Telemetry Actions off.
+Ship telemetry uses the official Telemetry API on `127.0.0.1:2942`. That API is published for companion apps. Lodestar reads the stream. It does not call `TriggerGameAction` or `ListTriggerableActions`. Leave Game Telemetry Actions off.
 
 Game.log reading and the always-on-top overlay are separate from that API. RSI Support has said third-party overlays and companion tools are not endorsed or sanctioned, and the Fandom FAQ says unauthorized tools can lead to account action. Those parts are optional. You can use the starmap, contract list, and manual tracking without them.
 
@@ -52,7 +61,7 @@ No one can promise that an RSI account will never be banned. RSI decides enforce
 
 ## Ship telemetry
 
-The official Alpha 5.0 Telemetry API requires the Game Telemetry Passphrase on every call. Lodestar cannot turn telemetry on without it. After you connect once, Lodestar keeps that passphrase on this computer and reconnects on the next launch.
+The official Alpha 5.0 Telemetry API requires the Game Telemetry Passphrase on every call. Lodestar cannot turn telemetry on without it. After you connect once, Lodestar saves that passphrase in the local data folder and reconnects on the next launch. The Ship tab says a passphrase is saved. It does not show the passphrase again. Replace or Clear changes that saved value.
 
 1. In Star Citizen, open Options, then Comms, FOIP, VR & Head Tracking.
 2. Set Game Telemetry to Yes. Leave Game Telemetry Actions off.
@@ -62,7 +71,7 @@ The official Alpha 5.0 Telemetry API requires the Game Telemetry Passphrase on e
 
 The Ship tab shows the current ship, hull and shield damage as new frames arrive, and which ship systems are powered. The API does not send discrete damage events, cargo load, or power-distribution percentages, and Lodestar says so on that tab.
 
-Telemetry works only while Lodestar is running on the same computer as Star Citizen, because the game listens on `127.0.0.1:2942`. Lodestar reads the stream and does not trigger game actions.
+Telemetry works only while Lodestar is running on the same computer as Star Citizen, because the game listens on `127.0.0.1:2942`. Lodestar reads the stream and does not trigger game actions. The look-only cockpit page can be opened from a phone on the same home network. That page cannot press keys or read the saved passphrase.
 
 ## Data
 
@@ -83,7 +92,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.14-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.14).
+The zip is written to `dist/Lodestar-0.1.17-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.17).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty.
 

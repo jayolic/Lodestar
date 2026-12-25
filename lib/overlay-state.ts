@@ -11,11 +11,13 @@ export type OverlayWidget = {
   x: number;
   y: number;
   width: number;
+  hotkey: string;
 };
 
 export type OverlayState = {
   opacity: number;
   locked: boolean;
+  clickThrough: boolean;
   widgets: OverlayWidget[];
 };
 
@@ -39,6 +41,7 @@ export function defaultOverlayState(): OverlayState {
       x: 24,
       y,
       width: item.width,
+      hotkey: "",
     });
     if (item.visible) y += 220;
   }
@@ -51,9 +54,10 @@ export function defaultOverlayState(): OverlayState {
       x: 380 + (index % 3) * 250,
       y: 24 + Math.floor(index / 3) * 150,
       width: 230,
+      hotkey: "",
     });
   });
-  return { opacity: 0.92, locked: false, widgets };
+  return { opacity: 0.92, locked: false, clickThrough: false, widgets };
 }
 
 export function readOverlayState(): OverlayState {
@@ -67,6 +71,7 @@ export function readOverlayState(): OverlayState {
     return {
       opacity: clamp(parsed.opacity ?? fallback.opacity, 0.45, 1),
       locked: parsed.locked === true,
+      clickThrough: parsed.clickThrough === true,
       widgets: fallback.widgets.map((widget) => {
         const next = saved.get(widget.id);
         if (!next) return widget;
@@ -77,6 +82,7 @@ export function readOverlayState(): OverlayState {
           x: Number.isFinite(next.x) ? next.x : widget.x,
           y: Number.isFinite(next.y) ? next.y : widget.y,
           width: Number.isFinite(next.width) ? next.width : widget.width,
+          hotkey: typeof next.hotkey === "string" && /^F(8|9|1[0-2])$/.test(next.hotkey) ? next.hotkey : "",
         };
       }),
     };
