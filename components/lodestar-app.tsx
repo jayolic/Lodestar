@@ -1645,12 +1645,13 @@ function BlueprintSheet({
           blueprint.missions.map((mission) => (
             <button
               key={`${mission.title}-${mission.debugName ?? mission.webUrl}`}
-              className="block text-left text-xs text-cyan-100 underline-offset-2 hover:underline"
+              className="block w-full text-left underline-offset-2 hover:underline"
               onClick={() => onOpenMission(mission.title)}
             >
-              {displayTitle(mission.title)}
-              {mission.debugName ? ` · ${mission.debugName}` : ""}
-              {mission.chance != null ? ` · ${t("poolRollsShort", { chance: formatChance(mission.chance) })}` : ""}
+              <span className="block text-xs text-cyan-100">{displayTitle(mission.title)}</span>
+              {(mission.systems?.length ?? 0) > 0 ? (
+                <span className="block text-[11px] text-cyan-50/60">{mission.systems?.join(" · ")}</span>
+              ) : null}
             </button>
           ))
         )}

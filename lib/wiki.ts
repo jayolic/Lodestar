@@ -135,6 +135,9 @@ export async function getBlueprint(id: string): Promise<BlueprintDetail> {
         rewardScope: stringOf(row.reward_scope),
         chance: numberOf(row.chance),
         webUrl: stringOf(row.web_url),
+        systems: Array.isArray(row.star_systems)
+          ? row.star_systems.filter((system): system is string => typeof system === "string")
+          : [],
       };
     }),
     webUrl: stringOf(data.web_url),

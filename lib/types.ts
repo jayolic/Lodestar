@@ -78,6 +78,7 @@ export type UnlockingMission = {
   rewardScope: string | null;
   chance: number | null;
   webUrl: string | null;
+  systems?: string[];
 };
 
 export type BlueprintDetail = BlueprintSummary & {

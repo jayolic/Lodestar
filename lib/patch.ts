@@ -139,7 +139,17 @@ export function getBlueprint(id: string): BlueprintDetail {
     data.blueprints.find((entry) => entry.uuid === id) ??
     data.blueprints.find((entry) => normalizeName(entry.name) === normalizeName(id.replace(/-/g, " ")));
   if (!blueprint) throw new Error("Blueprint not found in the 5.0 data");
-  return blueprint;
+  const systemsByDebug = new Map<string, string[]>();
+  for (const mission of data.missions) {
+    if (mission.debugName) systemsByDebug.set(mission.debugName, mission.systems);
+  }
+  return {
+    ...blueprint,
+    missions: blueprint.missions.map((mission) => ({
+      ...mission,
+      systems: mission.debugName ? (systemsByDebug.get(mission.debugName) ?? []) : [],
+    })),
+  };
 }
 
 export function getSystemMap(system: StarSystemId): SystemMap {

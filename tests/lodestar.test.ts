@@ -15,7 +15,7 @@ import { getCargoShip } from "../lib/ships";
 import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
 import { resolveTradeBody } from "../lib/trade-map";
 import { holdProfit, rankRoutes } from "../lib/trade-route";
-import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
+import { getBlueprint, getGameVersion, matchMissions, searchBlueprints, searchMissions } from "../lib/patch";
 import { SAMPLE_GAME_LOG } from "../lib/sample-log";
 import type { BlueprintPool } from "../lib/types";
 
@@ -80,6 +80,17 @@ test("5.0 data labels the live patch and keeps Rayari pools at 25 percent", () =
   const matched = matchMissions("Additional Resources For Research");
   const detail = matched.missions.find((mission) => mission.debugName === "Rayari_Rank3_IrradiatedPearls");
   assert.equal(detail?.pools[0]?.dropChance, 0.25);
+});
+
+test("a blueprint lists each awarding contract by name and system", () => {
+  const found = searchBlueprints({ query: "11-Series Broadsword Cannon", page: 1 });
+  const summary = found.blueprints.find((blueprint) => blueprint.name === "11-Series Broadsword Cannon");
+  assert.ok(summary);
+  const blueprint = getBlueprint(summary.uuid);
+  const contract = blueprint.missions.find((mission) => mission.title.includes("needs stomping"));
+  assert.ok(contract);
+  assert.deepEqual(contract.systems, ["Pyro"]);
+  assert.equal(contract.debugName, "HH_Pyro_RegionA_VLRT_Criminals_KillShip");
 });
 
 test("placeholder contract titles match the resolved Game.log title", () => {
