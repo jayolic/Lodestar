@@ -179,6 +179,7 @@ export async function getSystemMap(system: StarSystemId): Promise<SystemMap> {
   return {
     system,
     bodies,
+    places: [],
     connections: connections.flatMap((entry) => {
       const row = asRecord(entry);
       const entryUuid = stringOf(row.entry_uuid);
