@@ -16,7 +16,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.8](https://github.com/jayolic/Lodestar/releases/tag/v0.1.8), extract `Lodestar-0.1.8-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+On Windows, download [Lodestar 0.1.9](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9), extract `Lodestar-0.1.9-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -73,7 +73,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.8-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.8).
+The zip is written to `dist/Lodestar-0.1.9-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump.
 

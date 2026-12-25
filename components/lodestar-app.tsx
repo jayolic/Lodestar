@@ -533,6 +533,7 @@ export function LodestarApp() {
       setMissionError(payload.error ?? "Could not open contract");
       return;
     }
+    setOpenBlueprint(null);
     setOpenMission(payload.mission);
   }
 
@@ -543,6 +544,7 @@ export function LodestarApp() {
       setBlueprintError(payload.error ?? "Could not open blueprint");
       return;
     }
+    setOpenMission(null);
     setOpenBlueprint(payload.blueprint);
   }
 
@@ -753,17 +755,18 @@ export function LodestarApp() {
           <Button size="sm" variant={compact ? "default" : "outline"} onClick={() => setCompact((value) => !value)}>
             {compact ? "Full deck" : "Compact"}
           </Button>
-          <Button
-            size="sm"
-            variant={mapOpen ? "outline" : "default"}
-            onClick={() => {
-              setMapOpen((open) => !open);
-              setMobilePane(mapOpen ? "tools" : "map");
-            }}
-          >
-            <MapIcon />
-            {mapOpen ? "Hide map" : "Show map"}
-          </Button>
+          {mapOpen ? null : (
+            <Button
+              size="sm"
+              onClick={() => {
+                setMapOpen(true);
+                setMobilePane("map");
+              }}
+            >
+              <MapIcon />
+              Show map
+            </Button>
+          )}
         </div>
       </header>
 
@@ -811,10 +814,23 @@ export function LodestarApp() {
               </Button>
             ))}
           </div>
-          <label className="absolute top-3 right-3 z-10 flex items-center gap-2 rounded-full border border-cyan-200/15 bg-[#070b10]/80 px-2 py-1 text-[11px]">
-            <Switch size="sm" checked={showOutposts} onCheckedChange={setShowOutposts} />
-            Outposts
-          </label>
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setMapOpen(false);
+                setMobilePane("tools");
+              }}
+            >
+              <MapIcon />
+              Hide map
+            </Button>
+            <label className="flex items-center gap-2 rounded-full border border-cyan-200/15 bg-[#070b10]/80 px-2 py-1 text-[11px]">
+              <Switch size="sm" checked={showOutposts} onCheckedChange={setShowOutposts} />
+              Outposts
+            </label>
+          </div>
 
           {mapLoading ? (
             <div className="flex h-full items-center justify-center text-sm text-cyan-50/60">Plotting the starmap…</div>
@@ -1021,6 +1037,33 @@ export function LodestarApp() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-auto px-3 py-3">
+            {openMission ? (
+              <MissionSheet
+                mission={openMission}
+                ownedKeys={keys}
+                onClose={() => setOpenMission(null)}
+                onTrack={() => pinMission(openMission)}
+                onToggleOwned={toggleOwned}
+                onShowMap={() => {
+                  const system = openMission.systems[0]?.toLowerCase();
+                  if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
+                  setMapOpen(true);
+                  setMobilePane("map");
+                }}
+              />
+            ) : null}
+
+            {openBlueprint ? (
+              <BlueprintSheet
+                blueprint={openBlueprint}
+                onClose={() => setOpenBlueprint(null)}
+                onOpenMission={(title) => {
+                  setQuery(title);
+                  setPanel("contracts");
+                }}
+              />
+            ) : null}
+
             {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
@@ -1064,26 +1107,38 @@ export function LodestarApp() {
                 ) : null}
                 <ul className="space-y-2">
                   {visibleMissions.map((mission) => (
-                    <li key={mission.uuid} className="rounded-lg border border-cyan-200/15 bg-white/[0.03] p-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <button className="min-w-0 flex-1 text-left" onClick={() => void openMissionDetail(mission.uuid)}>
-                          <p className="text-sm font-medium">{displayTitle(mission.title)}</p>
-                          <p className="text-xs text-cyan-50/60">
-                            {[mission.giver, mission.systems.join(", "), mission.rewardScope].filter(Boolean).join(" · ")}
-                          </p>
-                          {duplicateTitles.has(mission.title) && mission.debugName ? (
-                            <p className="text-[11px] text-cyan-50/45">{mission.debugName}</p>
-                          ) : null}
-                        </button>
-                        <Button size="xs" className="shrink-0" onClick={() => pinMission(mission)}>
-                          Track
-                        </Button>
+                    <li key={mission.uuid}>
+                      <div
+                        className="cursor-pointer rounded-lg border border-cyan-200/15 bg-white/[0.03] p-2.5"
+                        onClick={() => void openMissionDetail(mission.uuid)}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <button className="min-w-0 flex-1 text-left" onClick={() => void openMissionDetail(mission.uuid)}>
+                            <p className="text-sm font-medium">{displayTitle(mission.title)}</p>
+                            <p className="text-xs text-cyan-50/60">
+                              {[mission.giver, mission.systems.join(", "), mission.rewardScope].filter(Boolean).join(" · ")}
+                            </p>
+                            {duplicateTitles.has(mission.title) && mission.debugName ? (
+                              <p className="text-[11px] text-cyan-50/45">{mission.debugName}</p>
+                            ) : null}
+                          </button>
+                          <Button
+                            size="xs"
+                            className="shrink-0"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              pinMission(mission);
+                            }}
+                          >
+                            Track
+                          </Button>
+                        </div>
+                        <p className="mt-1 text-xs text-cyan-50/70">
+                          {mission.blueprintCount} blueprints
+                          {mission.standing ? ` · ${mission.standing}` : ""}
+                          {mission.illegal ? " · Illegal" : ""}
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-cyan-50/70">
-                        {mission.blueprintCount} blueprints
-                        {mission.standing ? ` · ${mission.standing}` : ""}
-                        {mission.illegal ? " · Illegal" : ""}
-                      </p>
                     </li>
                   ))}
                 </ul>
@@ -1106,18 +1161,30 @@ export function LodestarApp() {
                   {blueprints.map((blueprint) => {
                     const isOwned = keys.includes(normalizeName(blueprint.name));
                     return (
-                      <li key={blueprint.uuid} className="flex items-center justify-between gap-2 rounded-lg border border-cyan-200/15 p-2.5">
-                        <button className="text-left" onClick={() => void openBlueprintDetail(blueprint.uuid)}>
-                          <p className="text-sm">{blueprint.name}</p>
-                          <p className="text-xs text-cyan-50/60">
-                            {[blueprint.typeLabel, blueprint.craftTimeLabel, `${blueprint.missionCount} contracts`]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        </button>
-                        <Button size="xs" variant={isOwned ? "default" : "outline"} onClick={() => toggleOwned(blueprint.name)}>
-                          {isOwned ? "Owned" : "Need"}
-                        </Button>
+                      <li key={blueprint.uuid}>
+                        <div
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-cyan-200/15 p-2.5"
+                          onClick={() => void openBlueprintDetail(blueprint.uuid)}
+                        >
+                          <button className="min-w-0 flex-1 text-left" onClick={() => void openBlueprintDetail(blueprint.uuid)}>
+                            <p className="text-sm">{blueprint.name}</p>
+                            <p className="text-xs text-cyan-50/60">
+                              {[blueprint.typeLabel, blueprint.craftTimeLabel, `${blueprint.missionCount} contracts`]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          </button>
+                          <Button
+                            size="xs"
+                            variant={isOwned ? "default" : "outline"}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              toggleOwned(blueprint.name);
+                            }}
+                          >
+                            {isOwned ? "Owned" : "Need"}
+                          </Button>
+                        </div>
                       </li>
                     );
                   })}
@@ -1235,77 +1302,6 @@ export function LodestarApp() {
               </section>
             ) : null}
 
-            {openMission ? (
-              <MissionSheet
-                mission={openMission}
-                ownedKeys={keys}
-                onClose={() => setOpenMission(null)}
-                onTrack={() => pinMission(openMission)}
-                onToggleOwned={toggleOwned}
-                onShowMap={() => {
-                  const system = openMission.systems[0]?.toLowerCase();
-                  if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
-                  setMapOpen(true);
-                  setMobilePane("map");
-                }}
-              />
-            ) : null}
-
-            {openBlueprint ? (
-              <div className="mt-4 rounded-xl border border-cyan-200/20 bg-[#0d161d] p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-[10px] tracking-[0.18em] text-cyan-200/60 uppercase">Blueprint</p>
-                    <h3 className="text-base font-medium">{openBlueprint.name}</h3>
-                  </div>
-                  <Button size="xs" variant="ghost" onClick={() => setOpenBlueprint(null)}>
-                    Close
-                  </Button>
-                </div>
-                <p className="mt-1 text-xs text-cyan-50/65">
-                  {[openBlueprint.typeLabel, openBlueprint.craftTimeLabel].filter(Boolean).join(" · ")}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                  <a className="text-cyan-100 hover:underline" href={toolSearchUrl("cstone", openBlueprint.name)} target="_blank" rel="noreferrer">
-                    Find in CStone
-                  </a>
-                  <a className="text-cyan-100 hover:underline" href={toolSearchUrl("scmdb", openBlueprint.name)} target="_blank" rel="noreferrer">
-                    SCMDB
-                  </a>
-                  <a className="text-cyan-100 hover:underline" href="https://erkul.games/" target="_blank" rel="noreferrer">
-                    Erkul
-                  </a>
-                </div>
-                <ul className="mt-2 space-y-1 text-xs text-cyan-50/75">
-                  {openBlueprint.ingredients.map((ingredient) => (
-                    <li key={ingredient.name}>
-                      {ingredient.name}
-                      {ingredient.quantityLabel ? ` · ${ingredient.quantityLabel}` : ""}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-3 space-y-1">
-                  {openBlueprint.missions.length === 0 ? (
-                    <p className="text-xs text-cyan-50/60">No mission unlock is listed for this blueprint.</p>
-                  ) : (
-                    openBlueprint.missions.map((mission) => (
-                      <button
-                        key={`${mission.title}-${mission.debugName ?? mission.webUrl}`}
-                        className="block text-left text-xs text-cyan-100 underline-offset-2 hover:underline"
-                        onClick={() => {
-                          setQuery(mission.title);
-                          setPanel("contracts");
-                        }}
-                      >
-                        {displayTitle(mission.title)}
-                        {mission.debugName ? ` · ${mission.debugName}` : ""}
-                        {mission.chance != null ? ` · pool rolls ${formatChance(mission.chance)}` : ""}
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            ) : null}
           </div>
         </aside>
       </main>
@@ -1422,6 +1418,9 @@ function OddsBlock({
         <Badge variant="outline">Expect {odds.expectedNew.toFixed(2)} new</Badge>
       </div>
       <div className="mt-2 space-y-2">
+        {odds.pools.every((pool) => pool.items.length === 0) ? (
+          <p className="text-xs text-cyan-50/60">No blueprints are listed for this contract.</p>
+        ) : null}
         {odds.pools.map((pool, index) => (
           <div key={pool.poolUuid}>
             <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-100/60 uppercase">
@@ -1461,7 +1460,7 @@ function MissionSheet({
   onShowMap: () => void;
 }) {
   return (
-    <div className="mt-4 rounded-xl border border-cyan-200/20 bg-[#0d161d] p-3">
+    <div className="mb-4 rounded-xl border border-cyan-200/20 bg-[#0d161d] p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-mono text-[10px] tracking-[0.18em] text-cyan-200/60 uppercase">Contract</p>
@@ -1496,6 +1495,69 @@ function MissionSheet({
       <p className="mt-2 text-[11px] leading-4 text-cyan-50/50">
         Odds use the 5.0 pool roll and equal weight among blueprints you do not own. Click a name to mark it owned.
       </p>
+    </div>
+  );
+}
+
+function BlueprintSheet({
+  blueprint,
+  onClose,
+  onOpenMission,
+}: {
+  blueprint: BlueprintDetail;
+  onClose: () => void;
+  onOpenMission: (title: string) => void;
+}) {
+  return (
+    <div className="mb-4 rounded-xl border border-cyan-200/20 bg-[#0d161d] p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-mono text-[10px] tracking-[0.18em] text-cyan-200/60 uppercase">Blueprint</p>
+          <h3 className="text-base font-medium">{blueprint.name}</h3>
+        </div>
+        <Button size="xs" variant="ghost" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+      <p className="mt-1 text-xs text-cyan-50/65">
+        {[blueprint.typeLabel, blueprint.craftTimeLabel].filter(Boolean).join(" · ")}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs">
+        <a className="text-cyan-100 hover:underline" href={toolSearchUrl("cstone", blueprint.name)} target="_blank" rel="noreferrer">
+          Find in CStone
+        </a>
+        <a className="text-cyan-100 hover:underline" href={toolSearchUrl("scmdb", blueprint.name)} target="_blank" rel="noreferrer">
+          SCMDB
+        </a>
+        <a className="text-cyan-100 hover:underline" href="https://erkul.games/" target="_blank" rel="noreferrer">
+          Erkul
+        </a>
+      </div>
+      <ul className="mt-2 space-y-1 text-xs text-cyan-50/75">
+        {blueprint.ingredients.map((ingredient) => (
+          <li key={ingredient.name}>
+            {ingredient.name}
+            {ingredient.quantityLabel ? ` · ${ingredient.quantityLabel}` : ""}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 space-y-1">
+        {blueprint.missions.length === 0 ? (
+          <p className="text-xs text-cyan-50/60">No contracts are listed for this blueprint.</p>
+        ) : (
+          blueprint.missions.map((mission) => (
+            <button
+              key={`${mission.title}-${mission.debugName ?? mission.webUrl}`}
+              className="block text-left text-xs text-cyan-100 underline-offset-2 hover:underline"
+              onClick={() => onOpenMission(mission.title)}
+            >
+              {displayTitle(mission.title)}
+              {mission.debugName ? ` · ${mission.debugName}` : ""}
+              {mission.chance != null ? ` · pool rolls ${formatChance(mission.chance)}` : ""}
+            </button>
+          ))
+        )}
+      </div>
     </div>
   );
 }
