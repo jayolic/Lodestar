@@ -457,7 +457,6 @@ export function LodestarApp() {
       label,
       detail: `${contractsFound} contracts accepted, ${blueprintsFound} blueprints in this read.`,
     });
-    setMapOpen(false);
     setPanel("contracts");
   }
 
@@ -535,7 +534,6 @@ export function LodestarApp() {
       missionUuids: [mission.uuid],
     };
     setContracts((current) => [contract, ...current]);
-    setMapOpen(false);
     setPanel("contracts");
 
     try {
@@ -808,11 +806,16 @@ export function LodestarApp() {
           <Button size="sm" variant={statusOpen ? "default" : "outline"} onClick={() => setStatusOpen((value) => !value)}>
             {t("status")}
           </Button>
+          {mapOpen ? null : (
+            <Button size="sm" variant="outline" onClick={() => setMapOpen(true)}>
+              <MapIcon />
+              {t("showMap")}
+            </Button>
+          )}
           <Button
             size="sm"
-            variant={!mapOpen && panel === "settings" ? "default" : "outline"}
+            variant={panel === "settings" ? "default" : "outline"}
             onClick={() => {
-              setMapOpen(false);
               setPanel("settings");
               setStatusOpen(false);
             }}
@@ -880,9 +883,8 @@ export function LodestarApp() {
           <Button
             key={id}
             size="sm"
-            variant={!mapOpen && panel === id ? "default" : "outline"}
+            variant={panel === id ? "default" : "outline"}
             onClick={() => {
-              setMapOpen(false);
               setPanel(id);
               setOpenMission(null);
               setOpenBlueprint(null);
@@ -894,7 +896,7 @@ export function LodestarApp() {
         ))}
       </div>
 
-      <main className="flex min-h-0 min-w-0 flex-1 overflow-x-hidden">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden md:flex-row">
         <nav className="lodestar-rail hidden w-[7.75rem] shrink-0 flex-col gap-1 border-r border-cyan-200/10 px-2 py-3 md:flex" aria-label={t("tasks")}>
           <p className="sc-label px-2 pb-2 text-cyan-200/55">{t("tasks")}</p>
           <Button
@@ -924,10 +926,9 @@ export function LodestarApp() {
             <Button
               key={id}
               size="sm"
-              variant={!mapOpen && panel === id ? "default" : "ghost"}
+              variant={panel === id ? "default" : "ghost"}
               className="justify-start"
               onClick={() => {
-                setMapOpen(false);
                 setPanel(id);
                 setStatusOpen(false);
                 setOpenMission(null);
@@ -940,7 +941,7 @@ export function LodestarApp() {
           ))}
         </nav>
         <section
-          className={`relative min-h-0 min-w-0 flex-1 ${mapOpen ? "block" : "hidden"}`}
+          className={`relative min-h-0 min-w-0 ${mapOpen ? "block h-[42vh] shrink-0 md:h-full md:flex-1" : "hidden"}`}
         >
           <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
             {SYSTEMS.map((system) => (
@@ -1135,7 +1136,6 @@ export function LodestarApp() {
                   className="mt-2"
                   variant="outline"
                   onClick={() => {
-                    setMapOpen(false);
                     setPanel("contracts");
                     setQuery("");
                     void fetch(`/api/missions?location=${selectedBody.uuid}`)
@@ -1158,7 +1158,11 @@ export function LodestarApp() {
         </section>
 
         <aside
-          className={`min-h-0 min-w-0 max-w-full flex-1 flex-col md:flex-row ${mapOpen ? "hidden" : "flex"}`}
+          className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col ${
+            mapOpen
+              ? "border-t border-cyan-200/10 md:w-[min(34rem,42%)] md:flex-none md:border-t-0 md:border-l"
+              : "md:flex-row"
+          }`}
         >
           <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
             <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
@@ -1365,7 +1369,11 @@ export function LodestarApp() {
 
           </div>
           {openMission || openBlueprint ? (
-            <div className="lodestar-detail flex max-h-[46vh] w-full shrink-0 flex-col overflow-auto border-t border-cyan-200/15 px-4 py-4 md:max-h-none md:w-[26rem] md:border-t-0">
+            <div
+              className={`lodestar-detail flex max-h-[46vh] w-full shrink-0 flex-col overflow-auto border-t border-cyan-200/15 px-4 py-4 md:max-h-none md:border-t-0 ${
+                mapOpen ? "md:max-h-[46%]" : "md:w-[26rem]"
+              }`}
+            >
               <p className="sc-label mb-3 text-cyan-200/60">{t("detailPanel")}</p>
               {openMission ? (
                 <MissionSheet
@@ -1389,7 +1397,6 @@ export function LodestarApp() {
                     setQuery(mission.title);
                     const system = mission.systems?.[0]?.toLowerCase();
                     if (system === "stanton" || system === "pyro" || system === "nyx") setMapMode(system);
-                    setMapOpen(false);
                     setPanel("contracts");
                     setOpenBlueprint(null);
                   }}
