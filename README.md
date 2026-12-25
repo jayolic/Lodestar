@@ -18,9 +18,9 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.13](https://github.com/jayolic/Lodestar/releases/tag/v0.1.13), extract `Lodestar-0.1.13-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.14](https://github.com/jayolic/Lodestar/releases/tag/v0.1.14), extract `Lodestar-0.1.14-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
-Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
+Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. F6 and F7 work while Star Citizen is focused, including borderless mode. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
 Star Citizen writes `Game.log` in the channel folder, usually:
 
@@ -83,7 +83,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.13-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.13).
+The zip is written to `dist/Lodestar-0.1.14-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.14).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty.
 
