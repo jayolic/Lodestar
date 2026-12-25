@@ -1,6 +1,6 @@
 {
   "name": "lodestar",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "author": "Lodestar",
   "description": "Personal Star Citizen companion with a starmap, blueprint drop odds, and a while-flying overlay.",

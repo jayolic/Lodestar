@@ -1316,7 +1316,7 @@ export function LodestarApp() {
           )
         : null}
       <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
-        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions. RSI has not approved overlays or Game.log readers.
+        Unofficial and not endorsed by Roberts Space Industries. Lodestar does not inject into the game, change game files, or send game actions.
       </p>
     </div>
   );
