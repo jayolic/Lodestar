@@ -1164,7 +1164,7 @@ export function LodestarApp() {
               : "md:flex-row"
           }`}
         >
-          <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
+          <div className="@container min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
             <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
             {showAccepted ? (
               <AcceptedList
