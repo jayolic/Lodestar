@@ -2,10 +2,12 @@ const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeI
 const { spawn } = require("node:child_process");
 const { checkForUpdate, installUpdate } = require("./update.cjs");
 const { EMPTY_WATCH, readLogAdvance } = require("./log-watch.cjs");
-const { resolveHotkeyHookScript } = require("./hotkey-path.cjs");
+const { resolveHotkeyHookScript, resolvePressKeyScript } = require("./hotkey-path.cjs");
+const { mainWindowHotkeyAction } = require("./main-window-hotkey.cjs");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
+const os = require("node:os");
 const path = require("node:path");
 
 const CHANNELS = ["LIVE", "HOTFIX", "PTU", "EPTU", "TECH-PREVIEW"];
@@ -100,16 +102,18 @@ async function startServer() {
   serverUrl = `http://127.0.0.1:${port}`;
   serverLog = "";
   let exited = false;
+  const lookHost = lanAddress();
   serverProcess = spawn(process.execPath, [entry], {
     cwd: dir,
     env: {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
       PORT: String(port),
-      HOSTNAME: "127.0.0.1",
+      HOSTNAME: "0.0.0.0",
       NODE_ENV: "production",
       LODESTAR_DATA_DIR: app.getPath("userData"),
       LODESTAR_SPOTIFY_REDIRECT: spotifyRedirect,
+      LODESTAR_LOOK_URL: lookHost ? `http://${lookHost}:${port}/cockpit?look=1` : "",
     },
     stdio: "pipe",
   });
@@ -493,6 +497,15 @@ function requestMainWindow() {
   const now = Date.now();
   if (now - lastMainHotkeyAt < 250) return;
   lastMainHotkeyAt = now;
+  const action = mainWindowHotkeyAction({
+    exists: Boolean(mainWindow && !mainWindow.isDestroyed()),
+    visible: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()),
+    minimized: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMinimized()),
+  });
+  if (action === "minimize") {
+    mainWindow.minimize();
+    return;
+  }
   showMainWindow();
 }
 
@@ -700,7 +713,37 @@ function stopSpotifyCallback() {
   spotifyCallback = null;
 }
 
+function lanAddress() {
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      if (entry.family === "IPv4" && !entry.internal) return entry.address;
+    }
+  }
+  return null;
+}
+
+function pressKeyScript() {
+  return resolvePressKeyScript(path.join(__dirname, "press-key.ps1"), app.getPath("userData"));
+}
+
 function registerIpc() {
+  ipcMain.handle("press-key", async (_event, key) => {
+    const normalized = String(key || "").trim().toUpperCase();
+    if (!/^(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|SPACE|TAB|ENTER|SHIFT|CTRL|ALT|UP|DOWN|LEFT|RIGHT)$/.test(normalized)) {
+      return { ok: false, error: "Use a letter, number, F1–F12, or a named key such as SPACE." };
+    }
+    if (process.platform !== "win32") return { ok: false, error: "Key presses run on the Windows Lodestar app." };
+    const script = pressKeyScript();
+    if (!script) return { ok: false, error: "The key press script is missing from this install." };
+    await new Promise((resolve, reject) => {
+      const child = spawn("powershell.exe", ["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script, "-Key", normalized], {
+        windowsHide: true,
+      });
+      child.on("error", reject);
+      child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error("Windows did not press that key."))));
+    });
+    return { ok: true };
+  });
   ipcMain.handle("watch-status", () => (watchPath ? { path: watchPath } : null));
   ipcMain.handle("log-snapshot", () => (watchPath ? { path: watchPath, text: watchText } : null));
   ipcMain.handle("stop-watch", () => {

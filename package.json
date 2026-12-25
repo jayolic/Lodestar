@@ -1,6 +1,6 @@
 {
   "name": "lodestar",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "private": true,
   "author": "Lodestar",
   "description": "Personal Star Citizen companion with a starmap, blueprint drop odds, and a while-flying overlay.",
@@ -64,7 +64,8 @@
     ],
     "asar": true,
     "asarUnpack": [
-      "electron/hotkey-hook.ps1"
+      "electron/hotkey-hook.ps1",
+      "electron/press-key.ps1"
     ],
     "icon": "electron/icon.png",
     "win": {

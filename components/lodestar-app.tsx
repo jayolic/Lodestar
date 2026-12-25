@@ -14,6 +14,7 @@ import {
   PictureInPicture2,
   Radio,
   Recycle,
+  Gauge,
   Search,
   Settings,
   ShoppingBag,
@@ -36,6 +37,7 @@ import { HangarAlertHost } from "@/components/hangar-alert";
 import { UpdatePrompt } from "@/components/update-prompt";
 import { HangarsPanel } from "@/components/hangars-panel";
 import { TelemetryReadout } from "@/components/telemetry-readout";
+import { CockpitPanel } from "@/components/cockpit-panel";
 import { ToolsPanel } from "@/components/tools-panel";
 import { TradePanel, type RankedRoute } from "@/components/trade-panel";
 import { listenWidgetVisibility } from "@/components/sync-overlay-windows";
@@ -104,6 +106,7 @@ type Panel =
   | "tools"
   | "hangars"
   | "ship"
+  | "cockpit"
   | "settings";
 
 const TASKS = [
@@ -121,6 +124,7 @@ const TASKS = [
   ["tools", "tools", Wrench],
   ["hangars", "hangars", Warehouse],
   ["ship", "ship", Radio],
+  ["cockpit", "cockpit", Gauge],
 ] as const;
 type MapMode = "galaxy" | StarSystemId;
 
@@ -186,6 +190,8 @@ export function LodestarApp() {
   const [statusOpen, setStatusOpen] = useState(false);
   const [telemetryOn, setTelemetryOn] = useState(false);
   const [passphrase, setPassphrase] = useState("");
+  const [passphraseSaved, setPassphraseSaved] = useState(false);
+  const [replacingPassphrase, setReplacingPassphrase] = useState(false);
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
   const [telemetryBusy, setTelemetryBusy] = useState(false);
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
@@ -662,11 +668,14 @@ export function LodestarApp() {
       const response = await fetch("/api/telemetry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ passphrase }),
+        body: JSON.stringify({ passphrase: replacingPassphrase || !passphraseSaved ? passphrase : "" }),
       });
       const payload = (await response.json()) as TelemetrySnapshot & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? "Could not connect telemetry");
-      window.localStorage.setItem("lodestar.telemetry.passphrase", passphrase);
+      window.localStorage.removeItem("lodestar.telemetry.passphrase");
+      setPassphrase("");
+      setPassphraseSaved(true);
+      setReplacingPassphrase(false);
       setTelemetry(payload);
       setTelemetryOn(true);
     } catch (error) {
@@ -683,30 +692,52 @@ export function LodestarApp() {
 
   async function disconnectShip() {
     await fetch("/api/telemetry", { method: "DELETE" });
-    window.localStorage.removeItem("lodestar.telemetry.passphrase");
     setTelemetryOn(false);
     setTelemetry(null);
+  }
+
+  async function clearPassphrase() {
+    await fetch("/api/telemetry", { method: "DELETE" });
+    await fetch("/api/telemetry/passphrase", { method: "DELETE" });
+    window.localStorage.removeItem("lodestar.telemetry.passphrase");
+    setPassphraseSaved(false);
+    setReplacingPassphrase(false);
     setPassphrase("");
+    setTelemetryOn(false);
+    setTelemetry(null);
   }
 
   useEffect(() => {
     if (!hydrated) return;
-    const saved = window.localStorage.getItem("lodestar.telemetry.passphrase") ?? "";
-    if (!saved) return;
-    setPassphrase(saved);
-    void fetch("/api/telemetry", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ passphrase: saved }),
-    })
-      .then(async (response) => {
-        const payload = (await response.json()) as TelemetrySnapshot;
-        setTelemetry(payload);
-        setTelemetryOn(true);
-      })
-      .catch(() => {
-        setTelemetry(emptyTelemetry({ error: "Could not connect telemetry" }));
+    let cancelled = false;
+    void (async () => {
+      const legacy = window.localStorage.getItem("lodestar.telemetry.passphrase") ?? "";
+      if (legacy) {
+        await fetch("/api/telemetry/passphrase", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ passphrase: legacy }),
+        });
+        window.localStorage.removeItem("lodestar.telemetry.passphrase");
+      }
+      const status = (await fetch("/api/telemetry/passphrase").then((response) => response.json())) as { saved?: boolean };
+      if (cancelled || !status.saved) return;
+      setPassphraseSaved(true);
+      const response = await fetch("/api/telemetry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passphrase: "" }),
       });
+      const payload = (await response.json()) as TelemetrySnapshot;
+      if (cancelled) return;
+      setTelemetry(payload);
+      setTelemetryOn(response.ok);
+    })().catch(() => {
+      if (!cancelled) setTelemetry(emptyTelemetry({ error: "Could not connect telemetry" }));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [hydrated]);
 
   async function openOverlay() {
@@ -1425,27 +1456,47 @@ export function LodestarApp() {
                 <p className="rounded-lg border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-sm text-amber-100">
                   {t("passphraseRequired")}
                 </p>
-                <label className="block text-xs text-cyan-50/70">
-                  {t("passphrase")}
-                  <Input
-                    type="password"
-                    value={passphrase}
-                    onChange={(event) => setPassphrase(event.target.value)}
-                    autoComplete="off"
-                    className="mt-1 border-cyan-200/20 bg-white/5"
-                  />
-                </label>
+                {passphraseSaved && !replacingPassphrase ? (
+                  <p className="text-sm text-cyan-50/80">{t("passphraseSaved")}</p>
+                ) : (
+                  <label className="block text-xs text-cyan-50/70">
+                    {t("passphrase")}
+                    <Input
+                      type="password"
+                      value={passphrase}
+                      onChange={(event) => setPassphrase(event.target.value)}
+                      autoComplete="off"
+                      className="mt-1 border-cyan-200/20 bg-white/5"
+                    />
+                  </label>
+                )}
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" disabled={telemetryBusy || passphrase.length === 0} onClick={() => void connectShip()}>
+                  <Button
+                    size="sm"
+                    disabled={telemetryBusy || ((!passphraseSaved || replacingPassphrase) && passphrase.length === 0)}
+                    onClick={() => void connectShip()}
+                  >
                     {telemetryBusy ? t("connecting") : t("connect")}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => void disconnectShip()}>
                     {t("disconnect")}
                   </Button>
+                  {passphraseSaved ? (
+                    <Button size="sm" variant="outline" onClick={() => setReplacingPassphrase(true)}>
+                      {t("replacePassphrase")}
+                    </Button>
+                  ) : null}
+                  {passphraseSaved ? (
+                    <Button size="sm" variant="outline" onClick={() => void clearPassphrase()}>
+                      {t("clearPassphrase")}
+                    </Button>
+                  ) : null}
                 </div>
                 <TelemetryReadout snapshot={telemetry ?? emptyTelemetry()} />
               </section>
             ) : null}
+
+            {panel === "cockpit" ? <CockpitPanel /> : null}
 
             <input
               id="lodestar-log-file"
@@ -1848,6 +1899,7 @@ declare global {
         checkedUrl: string;
       }>;
       installUpdate?: () => Promise<{ installed: boolean; message: string }>;
+      pressKey?: (key: string) => Promise<{ ok: boolean; error?: string }>;
       syncOverlayWindows?: (
         widgets: { id: string; visible: boolean; minimized: boolean; x: number; y: number; width: number; hotkey?: string }[],
         clickThrough?: boolean,

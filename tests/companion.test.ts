@@ -5,6 +5,12 @@ import { loadOrder } from "../lib/hauling";
 import { reputationLadders } from "../lib/ladders";
 import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp } from "../lib/mining";
 import { shopPlaceLabel } from "../lib/shop-label";
+import { cockpitAlerts, demoTelemetry } from "../lib/cockpit-alerts";
+import { normalizeGameKey } from "../lib/game-keys";
+import { clearTelemetryPassphrase, readTelemetryPassphrase, saveTelemetryPassphrase, telemetryPassphraseSaved } from "../lib/telemetry-passphrase";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { missionPay } from "../lib/mission-pay";
 import { getMission, searchMissions } from "../lib/patch";
 import { locateOnBody, parseShowLocation, surfaceNav } from "../lib/showlocation";
@@ -109,6 +115,34 @@ test("shop labels do not repeat a place that already names the terminal", () => 
   assert.equal(shopPlaceLabel("Pyro Gateway", "Pyro Gateway (Stanton)"), "Pyro Gateway (Stanton)");
   assert.equal(shopPlaceLabel("New Deal", "Lorville"), "New Deal · Lorville");
   assert.equal(shopPlaceLabel("Lorville", "Lorville"), "Lorville");
+});
+
+test("a saved telemetry passphrase stays in the local data folder and is not returned by the saved check", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "lodestar-pass-"));
+  const previous = process.env.LODESTAR_DATA_DIR;
+  process.env.LODESTAR_DATA_DIR = dir;
+  try {
+    assert.equal(await telemetryPassphraseSaved(), false);
+    await saveTelemetryPassphrase("plain-pass");
+    assert.equal(await telemetryPassphraseSaved(), true);
+    assert.equal(await readTelemetryPassphrase(), "plain-pass");
+    const saved = await readFile(path.join(dir, "telemetry-passphrase.json"), "utf8");
+    assert.equal(saved.includes("plain-pass"), true);
+    await clearTelemetryPassphrase();
+    assert.equal(await telemetryPassphraseSaved(), false);
+  } finally {
+    if (previous === undefined) delete process.env.LODESTAR_DATA_DIR;
+    else process.env.LODESTAR_DATA_DIR = previous;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("cockpit alerts name a missile warning and a low hull", () => {
+  const alerts = cockpitAlerts({ ...demoTelemetry(), missileWarning: "major on", hull: 0.1 });
+  assert.equal(alerts.some((alert) => alert.id === "missile"), true);
+  assert.equal(alerts.some((alert) => alert.id === "hull"), true);
+  assert.equal(normalizeGameKey("n"), "N");
+  assert.equal(normalizeGameKey("mouse1"), null);
 });
 
 test("overlay state keeps click-through off by default and stores widget hotkeys", () => {

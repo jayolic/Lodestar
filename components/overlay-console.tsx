@@ -74,7 +74,7 @@ export function OverlayConsole() {
         </div>
       </div>
       <p className="mt-3 text-sm leading-6 text-cyan-50/70">
-        {OVERLAY_HOTKEY} opens this panel while you fly. F7 opens the main Lodestar window. Each widget is its own small window, so the desktop stays usable around them.
+        {OVERLAY_HOTKEY} opens this panel while you fly. F7 opens the main Lodestar window when it is closed or hidden, and minimizes it when it is already open. Each widget is its own small window, so the desktop stays usable around them.
       </p>
 
       <section className="mt-4 rounded-2xl border border-cyan-100/15 bg-white/[0.03] p-3">

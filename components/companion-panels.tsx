@@ -625,25 +625,61 @@ export function HaulPanel() {
 }
 
 export function RankPanel() {
-  const [ladders, setLadders] = useState<{ faction: string; ranks: { rank: string; contracts: { title: string; pay: number | null; minutes: number | null }[] }[] }[]>([]);
+  const [ladders, setLadders] = useState<
+    { faction: string; ranks: { rank: string; contracts: { title: string; pay: number | null; minutes: number | null }[] }[] }[]
+  >([]);
+  const [query, setQuery] = useState("");
+  const [openFaction, setOpenFaction] = useState<string | null>(null);
   useEffect(() => {
     void fetch("/api/reputation")
       .then((response) => response.json())
       .then((payload) => setLadders(payload.ladders ?? []));
   }, []);
+  const needle = query.trim().toLowerCase();
+  const shown = ladders.filter((ladder) => !needle || ladder.faction.toLowerCase().includes(needle));
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Reputation ladders by faction. Contract lookup still shows the rank a contract requires.</p>
-      {ladders.map((ladder) => (
-        <div key={ladder.faction} className="rounded-lg border border-cyan-200/15 px-3 py-2">
-          <p className="text-sm font-medium">{ladder.faction}</p>
-          {ladder.ranks.map((rank) => (
-            <p key={rank.rank} className="mt-1 text-xs text-cyan-50/65">
-              {rank.rank}: {rank.contracts.map((contract) => `${displayTitle(contract.title)}${contract.pay ? ` (${contract.pay.toLocaleString()} aUEC` : ""}${contract.minutes ? `${contract.pay ? ", " : " ("}${contract.minutes} min)` : contract.pay ? ")" : ""}`).join("; ")}
-            </p>
-          ))}
-        </div>
-      ))}
+      <p className="text-sm leading-6 text-cyan-50/70">
+        Reputation by faction. Open a faction, then open a rank to see its contracts. Contract lookup still shows the rank a contract requires.
+      </p>
+      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Faction" aria-label="Faction" />
+      {shown.map((ladder) => {
+        const open = openFaction === ladder.faction;
+        return (
+          <div key={ladder.faction} className="rounded-lg border border-cyan-200/15">
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left"
+              onClick={() => setOpenFaction(open ? null : ladder.faction)}
+            >
+              <span className="text-sm font-medium">{ladder.faction}</span>
+              <span className="text-xs text-cyan-50/55">{ladder.ranks.length} ranks</span>
+            </button>
+            {open
+              ? ladder.ranks.map((rank) => (
+                  <details key={rank.rank} className="border-t border-cyan-200/10 px-3 py-2">
+                    <summary className="cursor-pointer text-sm">
+                      {rank.rank}
+                      <span className="ml-2 text-xs text-cyan-50/55">{rank.contracts.length} contracts</span>
+                    </summary>
+                    <ul className="mt-2 space-y-2">
+                      {rank.contracts.map((contract, index) => (
+                        <li key={`${contract.title}-${index}`} className="text-sm leading-5">
+                          <span className="block break-words">{displayTitle(contract.title)}</span>
+                          <span className="block text-xs text-cyan-50/55">
+                            {[contract.pay ? `${contract.pay.toLocaleString()} aUEC` : null, contract.minutes ? `${contract.minutes} min` : null]
+                              .filter(Boolean)
+                              .join(" · ") || "Pay not listed"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))
+              : null}
+          </div>
+        );
+      })}
     </section>
   );
 }
