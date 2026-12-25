@@ -30,7 +30,17 @@ export function CockpitRoute() {
   return <CockpitPanel lookOnly={lookOnly} />;
 }
 
-export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boolean; onLeaveDeck?: () => void }) {
+export function CockpitPanel({
+  lookOnly = false,
+  embedded = false,
+  onLeaveDeck,
+  onOpenMode,
+}: {
+  lookOnly?: boolean;
+  embedded?: boolean;
+  onLeaveDeck?: () => void;
+  onOpenMode?: (mode: "map" | "contracts") => void;
+}) {
   const [tab, setTab] = useState<Tab>("Flight");
   const [autoFollow, setAutoFollow] = useState(true);
   const [live, setLive] = useState<TelemetrySnapshot>(emptyTelemetry());
@@ -45,7 +55,7 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
   const [blueprintQuery, setBlueprintQuery] = useState("");
   const [blueprints, setBlueprints] = useState<{ uuid: string; name: string }[]>([]);
   const [hunt, setHunt] = useState<string[]>(() => readJson(HUNT_KEY, []));
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   const [contracts] = useState(() =>
     typeof window === "undefined" ? [] : loadState().contracts.map((contract) => ({ title: contract.title, status: contract.status })),
   );
@@ -75,8 +85,21 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    const tick = () => setNow(new Date());
+    const start = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    function reloadLock() {
+      setLayout(parseCockpitLayout(readJson(LAYOUT_KEY, defaultCockpitLayout())));
+    }
+    window.addEventListener("lodestar-lock", reloadLock);
+    return () => window.removeEventListener("lodestar-lock", reloadLock);
   }, []);
 
   useEffect(() => {
@@ -100,7 +123,15 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
   const remoteLook = typeof window !== "undefined" && window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost";
   const viewing = lookOnly || remoteLook;
   const demo = !live.connected;
-  const snapshot = demo ? demoTelemetry() : live;
+  const [demoShip, setDemoShip] = useState<"cutlass" | "aurora">("cutlass");
+  const snapshot = demo
+    ? {
+        ...demoTelemetry(),
+        vehicle: demoShip === "aurora" ? "RSI Aurora Mk II" : "Drake Cutlass Black",
+        vehicleClass: demoShip === "aurora" ? "Aurora Mk II" : "Cutlass Black",
+        vehicleManufacturer: demoShip === "aurora" ? "Roberts Space Industries" : "Drake Interplanetary",
+      }
+    : live;
   const alerts = cockpitAlerts(snapshot);
   const hits = useMemo(() => lookupSignature(Number(signature) || 0), [signature]);
   const ores = useMemo(() => listOres(oreQuery), [oreQuery]);
@@ -172,12 +203,14 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
   const enginesOn = snapshot.power?.find((system) => system.id === "engines")?.on ?? null;
 
   return (
-    <section className="cockpit-hud flex min-h-full flex-1 flex-col gap-2 text-[#d7eef6]">
+    <section className="cockpit-hud flex min-h-full flex-col gap-2 text-[#d7eef6]">
       <header className="flex flex-wrap items-center gap-2 border-b border-cyan-300/15 pb-2">
-        <div className="mr-auto">
-          <p className="font-heading text-sm tracking-[0.22em] text-cyan-100 uppercase">Lodestar // Systems</p>
-          <p className="text-[11px] text-cyan-50/50">Independent cockpit. No live value is invented.</p>
-        </div>
+        {embedded ? null : (
+          <div className="mr-auto">
+            <p className="font-heading text-sm tracking-[0.22em] text-cyan-100 uppercase">Lodestar</p>
+            <p className="text-[11px] text-cyan-50/50">Independent cockpit. No live value is invented.</p>
+          </div>
+        )}
         {onLeaveDeck ? (
           <button type="button" className="cockpit-tab" onClick={onLeaveDeck}>
             Deck
@@ -197,6 +230,11 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
               {item}
             </button>
           ))}
+          {onOpenMode ? (
+            <button type="button" className="cockpit-tab" onClick={() => onOpenMode("map")}>
+              Map
+            </button>
+          ) : null}
           <button type="button" className={`cockpit-tab ${autoFollow ? "cockpit-tab-on" : ""}`} onClick={() => setAutoFollow((value) => !value)}>
             Auto
           </button>
@@ -249,7 +287,7 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
       ) : null}
 
       {activeTab === "On foot" ? (
-        <div className="grid min-h-[calc(100dvh-9rem)] flex-1 gap-2 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="grid gap-2 lg:grid-cols-[18rem_minmax(0,1fr)]">
           {hiddenFoot(layout, "identity") ? null : (
             <HudPanel title="Personal systems" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "identity") })}>
               <p className="text-sm">{snapshot.player ?? "No player reported"}</p>
@@ -342,7 +380,7 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
       ) : null}
 
       {activeTab === "Flight" || activeTab === "Ground" ? (
-        <div className="grid min-h-0 flex-1 gap-2">
+        <div className="grid gap-2 xl:grid-cols-[28rem_minmax(0,1fr)_15rem]">
           {hiddenFlight(layout, "vehicle") ? null : (
             <HudPanel
               title="Active vehicle"
@@ -350,15 +388,26 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
               onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "vehicle") })}
             >
               <ShipViewer
+                key={snapshot.vehicle ?? "none"}
                 vehicle={snapshot.vehicle}
                 manufacturer={snapshot.vehicleManufacturer}
                 role={snapshot.vehicleClass}
                 className={snapshot.vehicleClass}
                 vehicleType={activeTab === "Ground" ? snapshot.vehicleType ?? "ground" : snapshot.vehicleType}
               />
+              {demo ? (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  <button type="button" className={`cockpit-tab ${demoShip === "cutlass" ? "cockpit-tab-on" : ""}`} onClick={() => setDemoShip("cutlass")}>
+                    Cutlass Black
+                  </button>
+                  <button type="button" className={`cockpit-tab ${demoShip === "aurora" ? "cockpit-tab-on" : ""}`} onClick={() => setDemoShip("aurora")}>
+                    Aurora Mk II
+                  </button>
+                </div>
+              ) : null}
               <p className="mt-2 text-lg font-medium tracking-wide">{snapshot.vehicle ?? "No ship reported"}</p>
               <p className="text-xs text-cyan-50/60">{[snapshot.vehicleManufacturer, snapshot.vehicleClass, snapshot.vehicleType].filter(Boolean).join(" · ") || "No manufacturer reported"}</p>
-              <p className="mt-2 text-xs text-cyan-200">{snapshot.landed == null ? "Landed state not reported" : snapshot.landed ? "Landed" : "Not landed"}</p>
+              <p className="mt-2 text-xs text-cyan-200">{snapshot.landed == null ? "Landed state not reported" : snapshot.landed ? "Landed" : "In flight"}</p>
               <div className="mt-3 grid grid-cols-3 gap-1 text-center text-[11px]">
                 <MiniStat label="Gear" value={snapshot.gear} />
                 <MiniStat label="Mode" value={snapshot.masterMode} />
@@ -366,20 +415,17 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
               </div>
               <Bar label="Hull" value={snapshot.hull} />
               <Bar label="Shields" value={snapshot.shield} />
-              <div className="mt-2 grid grid-cols-3 gap-1 text-[11px]">
-                <MiniStat label="Health" value={percent(snapshot.health)} />
-                <MiniStat label="Hunger" value={percent(snapshot.hunger)} />
-                <MiniStat label="Thirst" value={percent(snapshot.thirst)} />
-              </div>
+              <Bar label="Hydrogen" value={snapshot.hydrogenFuel} />
+              <Bar label="Quantum" value={snapshot.quantumFuel} />
+              <p className="mt-2 text-[11px] text-cyan-50/50">Official RSI hologram. Drag the ship to rotate it. Lodestar does not download the mesh.</p>
             </HudPanel>
           )}
           <div className="grid gap-2">
-            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
               {hiddenFlight(layout, "velocity") ? null : (
                 <HudPanel title="Velocity" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "velocity") })}>
                   <p className="text-4xl font-medium">{snapshot.speed != null ? Math.round(snapshot.speed) : "—"}</p>
-                  <p className="text-xs text-cyan-50/50">m/s</p>
-                  <p className="mt-3 text-[11px] text-cyan-50/50">Boost {percent(snapshot.boostReserves) ?? "not reported"}</p>
+                  <p className="text-xs text-cyan-50/50">{(snapshot.masterMode ?? "scm").toUpperCase()} · Boost {percent(snapshot.boostReserves) ?? "not reported"}</p>
                   <Bar label="Boost" value={snapshot.boostReserves} />
                 </HudPanel>
               )}
@@ -394,17 +440,11 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
                   <p className="text-3xl font-medium">{snapshot.heading != null ? `${Math.round(snapshot.heading).toString().padStart(3, "0")}°` : "—"}</p>
                 </HudPanel>
               )}
-              {hiddenFlight(layout, "hydrogen") ? null : (
-                <HudPanel title="Hydrogen" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "hydrogen") })}>
-                  <p className="text-3xl font-medium">{percent(snapshot.hydrogenFuel) ?? "—"}</p>
-                  <Bar label="Hydrogen" value={snapshot.hydrogenFuel} />
-                </HudPanel>
-              )}
               {hiddenFlight(layout, "quantum") ? null : (
                 <HudPanel title="Quantum" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "quantum") })}>
-                  <p className="text-sm">{[snapshot.quantum, snapshot.quantumDestination].filter(Boolean).join(" · ") || "Not reported"}</p>
-                  <p className="mt-2 text-xs text-cyan-50/55">Fuel {percent(snapshot.quantumFuel) ?? "not reported"}</p>
-                  <p className="text-xs text-cyan-50/55">ETA {snapshot.quantumEtaSeconds != null ? `${Math.round(snapshot.quantumEtaSeconds)} s` : "not reported"}</p>
+                  <p className="text-2xl font-medium uppercase">{snapshot.quantum ?? "Not reported"}</p>
+                  <p className="mt-2 text-xs text-cyan-50/55">{snapshot.quantumDestination ?? "ETA not reported"}</p>
+                  <p className="text-xs text-cyan-50/55">Fuel {percent(snapshot.quantumFuel) ?? "not reported"}</p>
                 </HudPanel>
               )}
             </div>
@@ -417,14 +457,13 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
               {hiddenFlight(layout, "gload") ? null : (
                 <HudPanel title="G-load" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "gload") })}>
                   <p className="text-2xl font-medium">—</p>
-                  <p className="text-xs text-cyan-50/50">Telemetry does not send G-load.</p>
+                  <p className="text-xs text-cyan-50/50">Not in telemetry</p>
                 </HudPanel>
               )}
               {hiddenFlight(layout, "controls") ? null : (
-                <HudPanel title="Controls" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "controls") })}>
-                  <p className="mb-2 text-[11px] text-cyan-50/50">Presses the key you typed from your own binds.</p>
+                <HudPanel title="Controls · presses your own binds" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "controls") })}>
                   <div className="grid grid-cols-2 gap-1">
-                    {COCKPIT_CONTROLS.slice(0, 8).map((control) => (
+                    {COCKPIT_CONTROLS.slice(0, 4).map((control) => (
                       <ControlChip
                         key={control.id}
                         label={control.label}
@@ -438,10 +477,14 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
                 </HudPanel>
               )}
             </div>
+            {hiddenFlight(layout, "hydrogen") ? null : (
+              <HudPanel title="Hydrogen" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "hydrogen") })}>
+                <p className="text-2xl font-medium">{percent(snapshot.hydrogenFuel) ?? "—"}</p>
+              </HudPanel>
+            )}
             {hiddenFlight(layout, "power") ? null : (
-              <HudPanel title="Power management" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "power") })}>
-                <p className="text-[11px] text-cyan-50/50">On or off from telemetry. Priority levels are not reported.</p>
-                <div className="mt-2 grid gap-2 md:grid-cols-4">
+              <HudPanel title="Power management · on/off from telemetry · levels are not reported" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFlight: toggleHidden(layout.hiddenFlight, "power") })}>
+                <div className="mt-1 grid gap-2 md:grid-cols-4">
                   <PowerCard
                     title="Power plant"
                     on={powerOn}
@@ -451,7 +494,7 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
                     onPress={() => void press("power")}
                   />
                   <PowerCard title="Weapons" on={weaponsOn} bind={binds.weapons ?? ""} disabled={viewing} onBind={(value) => saveBind("weapons", value)} onPress={() => void press("weapons")} />
-                  <PowerCard title="Engines" on={enginesOn} bind={binds.engines ?? ""} disabled={viewing} onBind={(value) => saveBind("engines", value)} onPress={() => void press("engines")} />
+                  <PowerCard title="Thrusters" on={enginesOn} bind={binds.engines ?? ""} disabled={viewing} onBind={(value) => saveBind("engines", value)} onPress={() => void press("engines")} />
                   <PowerCard
                     title="Shields"
                     on={snapshot.power?.find((system) => system.id === "shieldGenerators")?.on ?? null}
@@ -461,18 +504,6 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
                     onPress={() => void press("shields")}
                   />
                 </div>
-                {snapshot.power ? (
-                  <ul className="mt-2 grid grid-cols-2 gap-1 text-[11px] md:grid-cols-3">
-                    {snapshot.power.map((system) => (
-                      <li key={system.id} className="flex justify-between rounded-sm border border-cyan-300/10 px-2 py-1">
-                        <span>{system.id}</span>
-                        <span>{system.on ? "On" : "Off"}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs text-cyan-50/55">Power groups are not reported.</p>
-                )}
               </HudPanel>
             )}
             {hiddenFlight(layout, "status") ? null : (
@@ -482,6 +513,19 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
               </HudPanel>
             )}
           </div>
+          <aside className="grid gap-2">
+            <HudPanel title="Contracts">
+              <p className="text-sm">Tracked</p>
+              <p className="mt-1 text-cyan-50">{snapshot.trackedContract ?? "None"}</p>
+              <p className="mt-1 text-xs text-cyan-50/60">{snapshot.trackedObjective ?? "No live objective."}</p>
+              <p className="mt-3 text-sm">Party</p>
+              <p className="mt-1 text-xs text-cyan-50/60">Party is not reported by telemetry.</p>
+            </HudPanel>
+            <HudPanel title="Pilot">
+              <p className="text-sm">{snapshot.player ?? "No player reported"}</p>
+              <p className="mt-1 text-xs text-cyan-50/60">Health {percent(snapshot.health) ?? "not reported"} · Thirst {percent(snapshot.thirst) ?? "not reported"}</p>
+            </HudPanel>
+          </aside>
         </div>
       ) : null}
 
@@ -631,14 +675,14 @@ export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boo
 
       {controlNote && activeTab !== "Controls" ? <p className="text-xs text-amber-100">{controlNote}</p> : null}
 
-      <footer className="mt-auto flex flex-wrap items-center gap-3 border-t border-cyan-300/15 pt-2 text-[11px] text-cyan-50/60">
+      <footer className="mt-auto flex flex-wrap items-center gap-3 border-t border-cyan-300/15 bg-[#020508] pt-2 text-[11px] text-cyan-50/60">
         <span className={alerts.length === 0 ? "text-emerald-300" : "text-amber-200"}>{alerts.length === 0 ? "All systems nominal" : `${alerts.length} alert${alerts.length === 1 ? "" : "s"}`}</span>
         <span>Pwr {powerOn == null ? "—" : powerOn ? "on" : "off"}</span>
         <span>Wpn {weaponsOn == null ? "—" : weaponsOn ? "on" : "off"}</span>
         <span>Thr {enginesOn == null ? "—" : enginesOn ? "on" : "off"}</span>
         <span>{snapshot.locomotion ?? "No stance"}</span>
         <span>{snapshot.location ?? "No location"}</span>
-        <span className="ml-auto">{now.toLocaleTimeString()}</span>
+        <span className="ml-auto">{now ? now.toLocaleTimeString() : ""}</span>
       </footer>
     </section>
   );

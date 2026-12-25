@@ -18,16 +18,17 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Hauling contracts with an accepted haul list, drop-offs, and a load order against the ship hold.
 - Reputation ladders by faction, plus mission pay and duration when the wiki snapshot has them. Contract lookup still shows the reputation rank a contract requires.
 - Surface navigation from a Star Citizen `/showlocation` clipboard line: nearest body, heading, distance, and arrival height.
-- Wikelo trades measured against stock, and contested-zone routes for the executive hangar boards.
+- Wikelo trades measured against stock. Contested-zone routes for the executive hangar boards are on the Exec Hangars tab.
+- Social: the current party from Game.log, contracts accepted while that party was active, and a help call that copies your own place and tracked contract to the clipboard. Names stay on this computer. A member known only by a game id is labeled that way. Lodestar does not accept shared contracts, post to Discord, upload the help call, run a party server, or show other players' live places.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity. Those sites open inside Lodestar. A site that blocks embedding opens in a Lodestar window on the desktop app, and the page says so when a browser cannot embed it.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Lodestar reads the stream and does not call telemetry actions.
-- A cockpit for flight, on-foot vitals, contracts, mining, blueprints, and alerts. Flight shows the official RSI ship page for the ship telemetry names. Open Technical specs on that page, then drag the hologram to rotate it. Lodestar does not download the ship mesh. Controls press the key you type from your own Star Citizen binds. A phone or second screen can open a look-only cockpit on the home network.
+- A cockpit for flight, on-foot vitals, contracts, mining, blueprints, and alerts. Flight shows the official RSI hologram for the ship telemetry names. Drag the hologram to rotate it. Lodestar does not download the ship mesh. Controls press the key you type from your own Star Citizen binds. A phone or second screen can open a look-only cockpit on the home network.
 - Executive hangars: whether the Pyro hangars are open or closed, a visual of the five green and red lights, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides. An opening alert can show an on-screen widget that closes itself after 10 seconds. The lights in the hangar are the authority if the community timer disagrees.
 - A Spotify overlay widget that shows the current song and can play, pause, and skip. It uses Spotify's official Web API and a user login. Playback control needs Spotify Premium and an open Spotify device. Lodestar does not include Discord.
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.20](https://github.com/jayolic/Lodestar/releases/tag/v0.1.20), extract `Lodestar-0.1.20-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.21](https://github.com/jayolic/Lodestar/releases/tag/v0.1.21), extract `Lodestar-0.1.21-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window when it is closed or hidden. If the main window is already open, **F7** minimizes it. F6 and F7 work while Star Citizen is focused, including borderless mode. On packaged Windows, Lodestar starts the F6/F7 keyboard hook from a real file outside `app.asar`, because PowerShell cannot run that script from inside the archive. From the editor you can show, hide, or minimize each widget, lock the layout, turn on click-through while flying, and give a widget an F8–F12 hotkey. F6 and F7 stay the overlay and main-window keys. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. When click-through is on and the overlay editor is closed, clicks pass through the widgets to the game. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -35,7 +36,7 @@ Star Citizen writes `Game.log` in the channel folder, usually:
 
 `Roberts Space Industries\StarCitizen\LIVE\Game.log`
 
-Lodestar finds that file and reads it automatically, including installs on other drives. There is no Game.log tab. Reading stays on by default, and **Settings** has the switch that turns it off. If the file is somewhere else, open **Settings** and choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, and the place you are in update the companion. The log never leaves your computer.
+Lodestar finds that file and reads it automatically, including installs on other drives. There is no Game.log tab. Reading stays on by default, and **Settings** has the switch that turns it off. If the file is somewhere else, open **Settings** and choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, party join and leave, and the place you are in update the companion. The log never leaves your computer.
 
 You can also track a contract by hand from the list. **Load sample session** in Settings plays a short pretend log against the 5.0 contract data.
 
@@ -92,7 +93,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.20-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.20).
+The zip is written to `dist/Lodestar-0.1.21-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.21).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty. The trade ship list also includes cargo ships from `data/ship-grids-5.0.json` when that UEX snapshot has a hold the 5.0 extract left out.
 

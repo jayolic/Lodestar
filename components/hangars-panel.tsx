@@ -18,6 +18,9 @@ type HangarPayload = {
   status: HangarStatus;
   ships: HangarShip[];
   boards: { zone: string; boards: string }[];
+  contested?: {
+    zones: { name: string; system: string; boards: string; route: string[] }[];
+  };
   oddsNote: string;
   guides: { label: string; href: string }[];
 };
@@ -131,6 +134,23 @@ export function HangarsPanel() {
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-medium">Contested-zone routes</h3>
+        {(payload?.contested?.zones ?? []).map((zone) => (
+          <div key={zone.name} className="rounded-lg border border-cyan-200/15 px-3 py-2">
+            <p className="text-sm font-medium">
+              {zone.name} · {zone.boards}
+            </p>
+            <p className="text-xs text-cyan-50/55">{zone.system}</p>
+            <ol className="mt-1 list-decimal pl-4 text-xs text-cyan-50/70">
+              {zone.route.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        ))}
       </div>
 
       <div className="flex flex-col gap-2">

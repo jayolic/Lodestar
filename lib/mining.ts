@@ -45,7 +45,47 @@ export function miningMeta() {
 
 export function listOres(query = ""): OreRecord[] {
   const needle = query.trim().toLowerCase();
-  return data.ores.filter((ore) => !needle || ore.name.toLowerCase().includes(needle));
+  return data.ores.filter((ore) => !needle || ore.name.toLowerCase().includes(needle) || ore.kind.toLowerCase().includes(needle));
+}
+
+export type MiningPlace = {
+  name: string;
+  system: string;
+  type: string | null;
+  parent: string | null;
+  ores: { name: string; spawnPercent: number | null; kind: string }[];
+};
+
+export function listMiningPlaces(query = ""): MiningPlace[] {
+  const needle = query.trim().toLowerCase();
+  const places = new Map<string, MiningPlace>();
+  for (const ore of data.ores) {
+    for (const location of ore.locations) {
+      const key = `${location.system}::${location.name}`;
+      const current = places.get(key) ?? {
+        name: location.name,
+        system: location.system,
+        type: location.type,
+        parent: location.parent,
+        ores: [],
+      };
+      if (!current.ores.some((entry) => entry.name === ore.name)) {
+        current.ores.push({ name: ore.name, spawnPercent: location.spawnPercent, kind: ore.kind });
+      }
+      places.set(key, current);
+    }
+  }
+  return [...places.values()]
+    .filter((place) => {
+      if (!needle) return true;
+      return (
+        place.name.toLowerCase().includes(needle) ||
+        place.system.toLowerCase().includes(needle) ||
+        (place.parent ?? "").toLowerCase().includes(needle) ||
+        place.ores.some((ore) => ore.name.toLowerCase().includes(needle))
+      );
+    })
+    .sort((a, b) => a.system.localeCompare(b.system) || a.name.localeCompare(b.name));
 }
 
 export function getOre(name: string): OreRecord | null {
@@ -146,3 +186,16 @@ export const SALVAGE_REFERENCE = [
   { name: "Construction Rubble", aka: "Rubble", how: "Fracture salvage", note: "Leftover from a fracture. Lower value than RMC." },
   { name: "Ship weapons and components", aka: "Loot", how: "Component salvage", note: "Pull guns, coolers, and shields before you scrape, or after a soft-death." },
 ];
+
+export const SALVAGE_SHIPS = [
+  { name: "Drake Vulture", role: "Light salvage", note: "One scrape head. Fits a small crew and a short wreck run." },
+  { name: "MISC Fortune", role: "Light salvage", note: "Salvage starter with a scrape head and a small cargo hold." },
+  { name: "Aegis Reclaimer", role: "Heavy salvage", note: "Fracture and scrape a large hull. Needs a crew for the full loop." },
+  { name: "Aegis Salvation", role: "Salvage", note: "Salvage hull listed with the 5.0 ship pages Lodestar already maps." },
+];
+
+export function rankLabel(value: number): string {
+  if (value >= 3) return "High";
+  if (value <= 1) return "Low";
+  return "Medium";
+}

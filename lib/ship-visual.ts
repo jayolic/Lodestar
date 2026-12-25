@@ -122,6 +122,18 @@ export function resolveShipVisual(
   };
 }
 
+export function hologramFrameSrc(pageUrl: string | null): string | null {
+  if (!pageUrl) return null;
+  try {
+    const url = new URL(pageUrl);
+    if (url.hostname !== "robertsspaceindustries.com" && url.hostname !== "www.robertsspaceindustries.com") return null;
+    if (!url.pathname.includes("/pledge/ships/")) return null;
+    return url.pathname;
+  } catch {
+    return null;
+  }
+}
+
 export function catalogShipVisuals(): ShipVisual[] {
   return listCargoShips().map((ship) => resolveShipVisual(ship.name, { manufacturer: ship.manufacturer, role: ship.role }));
 }

@@ -3,7 +3,8 @@ import test from "node:test";
 import { getRecipe, listRecipes, qualityEffect, shoppingList } from "../lib/craft";
 import { loadOrder } from "../lib/hauling";
 import { reputationLadders } from "../lib/ladders";
-import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp, signatureTable } from "../lib/mining";
+import { getOre, listMiningPlaces, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp, signatureTable } from "../lib/mining";
+import { hologramFrameSrc } from "../lib/ship-visual";
 import { embedModeFor } from "../lib/linked-tools";
 import { defaultCockpitLayout, parseCockpitLayout, toggleHidden } from "../lib/cockpit-layout";
 import { listCargoShips } from "../lib/ships";
@@ -173,6 +174,8 @@ test("linked tools name sites that block embedding", () => {
   assert.equal(embedModeFor("https://starcitizen.tools/"), "blocked");
   assert.equal(embedModeFor("https://robertsspaceindustries.com/"), "blocked");
   assert.equal(signatureTable().some((row) => row.ore === "Quantainium" && row.signature === 3170), true);
+  assert.equal(listMiningPlaces("Lyria").some((place) => place.ores.some((ore) => ore.name === "Quantainium")), true);
+  assert.equal(hologramFrameSrc("https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Black"), "/en/pledge/ships/drake-cutlass/Cutlass-Black");
   const layout = parseCockpitLayout({ hiddenFlight: ["power"], locked: true });
   assert.deepEqual(toggleHidden(layout.hiddenFlight, "power"), []);
   assert.equal(defaultCockpitLayout().locked, false);
