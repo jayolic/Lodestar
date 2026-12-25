@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } = require("electron");
 const { spawn } = require("node:child_process");
+const { checkForUpdate, installUpdate } = require("./update.cjs");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
@@ -460,6 +461,10 @@ function registerIpc() {
     stopWatch();
     return null;
   });
+  ipcMain.handle("resume-watch", () => {
+    watchPaused = false;
+    return watchNewestLog();
+  });
   ipcMain.handle("open-overlay", () => {
     openOverlayConsole();
     return Boolean(overlayConsole);
@@ -473,6 +478,8 @@ function registerIpc() {
     app.quit();
     return true;
   });
+  ipcMain.handle("check-update", () => checkForUpdate());
+  ipcMain.handle("install-update", () => installUpdate());
   ipcMain.handle("sync-overlay-windows", (_event, widgets) => {
     syncWidgetWindows(widgets);
     return true;

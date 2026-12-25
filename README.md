@@ -6,17 +6,18 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## What it shows
 
-- A starmap of the galaxy view plus Stanton, Pyro, and Nyx, with pictures of the planets and moons. Click a planet or moon to open the locations on it, including cities, stations, and outposts from the 5.0 game files. Your own position follows Game.log, and ship telemetry when that is connected. Planet and moon pictures come from the Star Citizen Wiki through api.star-citizen.wiki.
+- A starmap of the galaxy view plus Stanton, Pyro, and Nyx, with pictures of the planets and moons. Click a planet to place its moons around it, then click a moon to open the locations on it, including cities, stations, and outposts from the 5.0 game files. Hide the map to give the rest of the window the full width, and show it again from the header. Your own position follows Game.log, and ship telemetry when that is connected. Planet and moon pictures come from the Star Citizen Wiki through api.star-citizen.wiki.
 - Blueprint contracts from the 5.0 game files, including the pool and the roll chance.
 - Personal odds for each accepted contract. A pool rolls at the chance listed in the game data. Inside a pool, every blueprint you do not already own has the same weight. A blueprint you already own is not awarded again, so the remaining odds go up.
 - Your owned blueprints, stored on this computer.
-- Trade routes from UEX buy and sell prices, terminals, and distances. Pick a commodity, compare locations, and see which route pays more. A ship picker uses cargo SCU from the 5.0 game files and shows the profit for that hold.
+- Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
+- Executive hangars: whether the Pyro hangars are open or closed, a visual of the five green and red lights, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides. An opening alert can show an on-screen widget that closes itself after 10 seconds. The lights in the hangar are the authority if the community timer disagrees.
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.6](https://github.com/jayolic/Lodestar/releases/tag/v0.1.6), extract `Lodestar-0.1.6-windows.zip`, and run `Lodestar.exe`. The repository is private, so sign in to GitHub as the repository owner before the download.
+On Windows, download [Lodestar 0.1.9](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9), extract `Lodestar-0.1.9-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window while the overlay is up. From the editor you can show, hide, or minimize each widget and lock the layout. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -24,9 +25,13 @@ Star Citizen writes `Game.log` in the channel folder, usually:
 
 `Roberts Space Industries\StarCitizen\LIVE\Game.log`
 
-Lodestar finds that file and reads it automatically, including installs on other drives. If the file is somewhere else, choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, and the place you are in update the companion. The log never leaves your computer.
+Lodestar finds that file and reads it automatically, including installs on other drives. There is no Game.log tab. Reading stays on by default, and **Settings** has the switch that turns it off. If the file is somewhere else, open **Settings** and choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, and the place you are in update the companion. The log never leaves your computer.
 
-You can also track a contract by hand from the list. **Load sample session** plays a short pretend log against the 5.0 contract data.
+You can also track a contract by hand from the list. **Load sample session** in Settings plays a short pretend log against the 5.0 contract data.
+
+On startup, Lodestar reads the version installed on the PC and checks the public GitHub release for `jayolic/Lodestar` in the background. There is no checking screen. If a newer version exists, Lodestar asks whether to update or keep the current version. Keeping the current version leaves that copy installed. **Settings** can run the same check. The app does not store a GitHub token.
+
+**Settings** also changes the UI color, the text size, and the language. Text size stays small, default, or large so the labels still fit the window. Languages are English, German, French, Chinese, Japanese, Spanish, and Russian. English is the default.
 
 **Overlay** opens the widget editor and places the enabled widgets above the game. Use borderless windowed mode. Exclusive fullscreen hides every overlay, including this one. **Compact** keeps the accepted-contract odds readable on a second screen.
 
@@ -44,13 +49,15 @@ No one can promise that an RSI account will never be banned. RSI decides enforce
 
 ## Ship telemetry
 
-Telemetry is off until you connect it.
+The official Alpha 5.0 Telemetry API requires the Game Telemetry Passphrase on every call. Lodestar cannot turn telemetry on without it. After you connect once, Lodestar keeps that passphrase on this computer and reconnects on the next launch.
 
 1. In Star Citizen, open Options, then Comms, FOIP, VR & Head Tracking.
 2. Set Game Telemetry to Yes. Leave Game Telemetry Actions off.
 3. Copy the Game Telemetry Passphrase.
 4. Run Lodestar on that same computer and open **Ship**.
 5. Paste the passphrase and choose Connect.
+
+The Ship tab shows the current ship, hull and shield damage as new frames arrive, and which ship systems are powered. The API does not send discrete damage events, cargo load, or power-distribution percentages, and Lodestar says so on that tab.
 
 Telemetry works only while Lodestar is running on the same computer as Star Citizen, because the game listens on `127.0.0.1:2942`. Lodestar reads the stream and does not trigger game actions.
 
@@ -73,7 +80,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.6-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.6).
+The zip is written to `dist/Lodestar-0.1.9-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.9).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump.
 

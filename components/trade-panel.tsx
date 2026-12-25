@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { useLocale } from "@/components/locale-provider";
+import { planetForBody } from "@/lib/starmap-layout";
+import { resolveTradeBody } from "@/lib/trade-map";
+import type { SystemMap } from "@/lib/types";
 
 type CargoShip = {
   name: string;
@@ -29,7 +33,7 @@ type HoldProfit = {
   profitPerScu: number;
 };
 
-type RankedRoute = {
+export type RankedRoute = {
   buy: RouteQuote;
   sell: RouteQuote;
   distanceGm: number | null;
@@ -49,16 +53,35 @@ type TradeBoard = {
 
 const DEFAULT_SHIP = "Drake Cutlass Black";
 
-export function TradePanel() {
+export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRoute | null) => void }) {
+  const { t } = useLocale();
   const [ships, setShips] = useState<CargoShip[]>([]);
   const [shipName, setShipName] = useState(DEFAULT_SHIP);
+  const [shipQuery, setShipQuery] = useState("");
+  const [shipOpen, setShipOpen] = useState(false);
   const [commodity, setCommodity] = useState("Gold");
   const [buyId, setBuyId] = useState<number | null>(null);
   const [sellId, setSellId] = useState<number | null>(null);
+  const [buyQuery, setBuyQuery] = useState("");
+  const [sellQuery, setSellQuery] = useState("");
   const [board, setBoard] = useState<TradeBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [shipsError, setShipsError] = useState<string | null>(null);
+  const [maps, setMaps] = useState<SystemMap[]>([]);
+
+  useEffect(() => {
+    void Promise.all(
+      (["stanton", "pyro", "nyx"] as const).map(async (system) => {
+        const response = await fetch(`/api/map?system=${system}`);
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error ?? "Map unavailable");
+        return payload as SystemMap;
+      }),
+    )
+      .then(setMaps)
+      .catch(() => setMaps([]));
+  }, []);
 
   useEffect(() => {
     void fetch("/api/ships")
@@ -83,20 +106,41 @@ export function TradePanel() {
     return () => window.clearTimeout(handle);
   }, [commodity, shipName, buyId, sellId]);
 
+  useEffect(() => {
+    onRouteChange?.(board?.selected ?? null);
+  }, [board?.selected, onRouteChange]);
+
+  useEffect(() => {
+    function close(event: MouseEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      const root = document.getElementById("lodestar-ship-picker");
+      if (root && !root.contains(target)) setShipOpen(false);
+    }
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, []);
+
   const selectedShip = ships.find((ship) => ship.name === shipName) ?? board?.ship ?? null;
+  const shipNeedle = shipQuery.trim().toLowerCase();
+  const matchingShips = shipNeedle
+    ? ships.filter((ship) => ship.name.toLowerCase().includes(shipNeedle))
+    : ships;
+  const listedShips = shipOpen || shipNeedle ? matchingShips : [];
+  const buyQuotes = useMemo(() => filterQuotes(board?.buys ?? [], buyQuery, maps), [board?.buys, buyQuery, maps]);
+  const sellQuotes = useMemo(() => filterQuotes(board?.sells ?? [], sellQuery, maps), [board?.sells, sellQuery, maps]);
 
   return (
     <section className="mt-4 space-y-3">
       <div>
-        <h2 className="text-sm font-medium">Trade routes</h2>
+        <h2 className="text-sm font-medium">{t("tradeRoutes")}</h2>
         <p className="mt-1 text-xs leading-5 text-cyan-50/60">
-          Buy and sell prices, stock, and distances come from UEX player reports. Cargo holds are the
-          SCU values in the 5.0 game files. Check the terminal in game before you commit a load.
+          {t("tradeHelp")}
         </p>
       </div>
 
       <label className="block text-xs text-cyan-50/70">
-        Commodity
+        {t("commodity")}
         <Input
           value={commodity}
           onChange={(event) => {
@@ -106,61 +150,109 @@ export function TradePanel() {
           }}
           placeholder="Gold, Quantainium, Laranite"
           className="mt-1 border-cyan-200/20 bg-white/5"
-          aria-label="Trade commodity"
+          aria-label={t("tradeCommodity")}
         />
       </label>
 
-      <div>
-        <label className="block text-xs text-cyan-50/70">
-          Ship
-          <select
-            value={shipName}
-            onChange={(event) => setShipName(event.target.value)}
-            className="mt-1 h-8 w-full rounded-lg border border-cyan-200/20 bg-white/5 px-2 text-sm text-cyan-50"
-            aria-label="Cargo ship"
+      <div id="lodestar-ship-picker" className="relative">
+        <p className="text-xs text-cyan-50/70">{t("ship")}</p>
+        <Input
+          value={shipQuery}
+          onChange={(event) => {
+            setShipQuery(event.target.value);
+            setShipOpen(true);
+          }}
+          placeholder={t("findShip")}
+          className="mt-1 border-cyan-200/20 bg-white/5"
+          aria-label={t("findShip")}
+        />
+        <button
+          type="button"
+          className="mt-1 flex h-8 w-full items-center justify-between rounded-lg border border-cyan-200/20 bg-[#0d161d] px-2 text-left text-sm text-cyan-50"
+          aria-label={t("cargoShip")}
+          aria-expanded={shipOpen}
+          aria-haspopup="listbox"
+          onClick={() => setShipOpen((open) => !open)}
+        >
+          <span>
+            {selectedShip ? `${selectedShip.name} · ${formatScu(selectedShip.cargoScu)}` : shipName}
+          </span>
+          <span className="text-cyan-100/70">{shipOpen ? "▴" : "▾"}</span>
+        </button>
+        {listedShips.length > 0 ? (
+          <ul
+            role="listbox"
+            aria-label={t("cargoShips")}
+            className="mt-1 max-h-40 w-full overflow-auto rounded-lg border border-cyan-200/25 bg-[#0d161d] py-1 shadow-lg"
           >
-            {ships.map((ship) => (
-              <option key={ship.name} value={ship.name}>
-                {ship.name} · {formatScu(ship.cargoScu)}
-              </option>
-            ))}
-          </select>
-        </label>
+            {listedShips.map((ship) => {
+              const active = ship.name === shipName;
+              return (
+                <li key={ship.name}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    className={`block w-full px-2 py-1.5 text-left text-sm ${
+                      active ? "bg-cyan-200/15 text-cyan-50" : "text-cyan-50 hover:bg-cyan-200/10"
+                    }`}
+                    onClick={() => {
+                      setShipName(ship.name);
+                      setShipQuery(ship.name);
+                      setShipOpen(false);
+                    }}
+                  >
+                    {ship.name} · {formatScu(ship.cargoScu)}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {shipNeedle && matchingShips.length === 0 ? (
+          <p className="mt-2 text-xs text-cyan-50/60">{t("noShipMatch")}</p>
+        ) : null}
         {shipsError ? <p className="mt-2 text-xs text-amber-100">{shipsError}</p> : null}
         {selectedShip ? (
           <p className="mt-2 text-xs text-cyan-50/70">
-            {selectedShip.name} holds {formatScu(selectedShip.cargoScu)} from the 5.0 game files
+            {t("shipHolds", { ship: selectedShip.name, scu: formatScu(selectedShip.cargoScu) })}
             {selectedShip.role ? ` · ${selectedShip.role}` : ""}
           </p>
         ) : null}
       </div>
 
-      {loading ? <p className="text-xs text-cyan-50/60">Reading UEX prices and distances…</p> : null}
+      {loading ? <p className="text-xs text-cyan-50/60">{t("readingUex")}</p> : null}
       {error ? <p className="text-xs text-amber-100">{error}</p> : null}
       {!loading && !error && commodity.trim() && !board ? (
-        <p className="text-xs text-cyan-50/60">No UEX commodity matches that name.</p>
+        <p className="text-xs text-cyan-50/60">{t("noCommodity")}</p>
       ) : null}
 
       {board ? (
         <div className="space-y-3">
           <p className="text-xs text-cyan-50/70">
             {board.commodity.name}
-            {board.commodity.illegal ? " · Illegal" : ""}
-            {board.reportedVersion ? ` · UEX data marked ${board.reportedVersion}` : ""}
+            {board.commodity.illegal ? ` · ${t("illegal")}` : ""}
+            {board.reportedVersion ? ` · ${t("uexMarked", { version: board.reportedVersion })}` : ""}
           </p>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <QuoteColumn
-              title="Buy across locations"
-              empty="No buy prices reported."
-              quotes={board.buys}
+              title={t("buyAcross")}
+              empty={t("noBuyPrices")}
+              searchLabel={t("findBuy")}
+              query={buyQuery}
+              onQuery={setBuyQuery}
+              quotes={buyQuotes}
               selectedId={buyId}
               onPick={setBuyId}
             />
             <QuoteColumn
-              title="Sell across locations"
-              empty="No sell prices reported."
-              quotes={board.sells}
+              title={t("sellAcross")}
+              empty={t("noSellPrices")}
+              searchLabel={t("findSell")}
+              query={sellQuery}
+              onQuery={setSellQuery}
+              quotes={sellQuotes}
               selectedId={sellId}
               onPick={setSellId}
             />
@@ -168,20 +260,20 @@ export function TradePanel() {
 
           {board.selected ? (
             <RouteCard
-              title="Your route"
+              title={t("yourRoute")}
               route={board.selected}
               highlight={board.best != null && sameRoute(board.selected, board.best)}
             />
           ) : (
-            <p className="text-xs text-cyan-50/55">Pick a buy location and a sell location to price that route.</p>
+            <p className="text-xs text-cyan-50/55">{t("pickRoute")}</p>
           )}
 
           <div>
             <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-100/60 uppercase">
-              Routes by profit for this hold
+              {t("routesByProfit")}
             </p>
             {board.routes.length === 0 ? (
-              <p className="mt-1 text-xs text-cyan-50/55">No profitable route is reported for this commodity.</p>
+              <p className="mt-1 text-xs text-cyan-50/55">{t("noProfitRoute")}</p>
             ) : (
               <ul className="mt-2 space-y-2">
                 {board.routes.map((route, index) => (
@@ -194,7 +286,7 @@ export function TradePanel() {
                       }}
                     >
                       <RouteCard
-                        title={index === 0 ? "Highest profit" : `Route ${index + 1}`}
+                        title={index === 0 ? t("highestProfit") : t("routeN", { n: index + 1 })}
                         route={route}
                         highlight={index === 0}
                       />
@@ -215,19 +307,33 @@ function QuoteColumn({
   quotes,
   selectedId,
   empty,
+  searchLabel,
+  query,
+  onQuery,
   onPick,
 }: {
   title: string;
   quotes: RouteQuote[];
   selectedId: number | null;
   empty: string;
+  searchLabel: string;
+  query: string;
+  onQuery: (value: string) => void;
   onPick: (id: number) => void;
 }) {
+  const { t } = useLocale();
   return (
     <div>
       <p className="font-mono text-[10px] tracking-[0.14em] text-cyan-100/60 uppercase">{title}</p>
+      <Input
+        value={query}
+        onChange={(event) => onQuery(event.target.value)}
+        placeholder={searchLabel}
+        className="mt-1 border-cyan-200/20 bg-white/5"
+        aria-label={searchLabel}
+      />
       {quotes.length === 0 ? (
-        <p className="mt-1 text-xs text-cyan-50/55">{empty}</p>
+        <p className="mt-1 text-xs text-cyan-50/55">{query.trim() ? t("noLocationMatch") : empty}</p>
       ) : (
         <ul className="mt-1 max-h-56 space-y-1 overflow-auto">
           {quotes.map((quote) => (
@@ -246,7 +352,7 @@ function QuoteColumn({
                 </span>
                 <span className="mt-0.5 block text-cyan-50/50">
                   {[quote.system, quote.terminal].filter(Boolean).join(" · ")}
-                  {quote.stock > 0 ? ` · ${formatScu(quote.stock)}` : " · stock not reported"}
+                  {quote.stock > 0 ? ` · ${formatScu(quote.stock)}` : ` · ${t("stockMissing")}`}
                 </span>
               </button>
             </li>
@@ -258,6 +364,7 @@ function QuoteColumn({
 }
 
 function RouteCard({ title, route, highlight }: { title: string; route: RankedRoute; highlight: boolean }) {
+  const { t } = useLocale();
   return (
     <div
       className={`rounded-lg border p-2.5 ${
@@ -272,18 +379,38 @@ function RouteCard({ title, route, highlight }: { title: string; route: RankedRo
         {route.buy.terminal} → {route.sell.terminal}
       </p>
       <p className="mt-1 text-xs text-cyan-50/75">
-        Buy {formatAuec(route.buy.price)} · Sell {formatAuec(route.sell.price)} ·{" "}
-        {route.distanceGm == null ? "Distance not reported" : `${formatDistance(route.distanceGm)}`}
+        {t("buyPrice", { price: formatAuec(route.buy.price) })} · {t("sellPrice", { price: formatAuec(route.sell.price) })} ·{" "}
+        {route.distanceGm == null ? t("distanceMissing") : `${formatDistance(route.distanceGm)}`}
       </p>
       <p className="mt-1 text-sm font-medium text-cyan-50">
-        {formatAuec(route.hold.profit)} profit on {formatScu(route.hold.loadedScu)}
+        {t("profitOn", { profit: formatAuec(route.hold.profit), scu: formatScu(route.hold.loadedScu) })}
       </p>
       <p className="text-[11px] text-cyan-50/60">
-        Ship hold {formatScu(route.hold.cargoScu)} · {route.hold.profitPerScu.toLocaleString("en-US")} aUEC per SCU ·
-        load limited by {route.hold.limitedBy} · cost {formatAuec(route.hold.investment)}
+        {t("holdLine", {
+          hold: formatScu(route.hold.cargoScu),
+          per: route.hold.profitPerScu.toLocaleString("en-US"),
+          limit: route.hold.limitedBy,
+          cost: formatAuec(route.hold.investment),
+        })}
       </p>
     </div>
   );
+}
+
+function filterQuotes(quotes: RouteQuote[], query: string, maps: SystemMap[]): RouteQuote[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return quotes;
+  const bodies = maps.flatMap((map) => map.bodies);
+  const places = maps.flatMap((map) => map.places);
+  return quotes.filter((quote) => {
+    const body = resolveTradeBody(quote.place, bodies, places) ?? resolveTradeBody(quote.terminal, bodies, places);
+    const planet = body ? planetForBody(bodies, body.uuid) : null;
+    return [quote.place, quote.terminal, quote.system, body?.name, planet?.name]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(needle);
+  });
 }
 
 function sameRoute(left: RankedRoute, right: RankedRoute): boolean {

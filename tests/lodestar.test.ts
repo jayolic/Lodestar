@@ -6,7 +6,14 @@ import { latestPlayerFix, resolvePlayerBody } from "../lib/locate";
 import { getSystemMap, locationsOn } from "../lib/patch";
 import { missionOdds } from "../lib/odds";
 import { defaultOverlayState } from "../lib/overlay-state";
+import { missingTranslations, translate } from "../lib/messages";
+import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
+import { emptyTelemetry } from "../lib/telemetry-types";
+import { hangarAlertDue, hangarLightColors, hangarStatusAt, parseTrackerAnchor } from "../lib/hangars";
+import { compareVersions, interpretReleaseResponse, shouldOfferUpdate } from "../lib/update";
 import { getCargoShip } from "../lib/ships";
+import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
+import { resolveTradeBody } from "../lib/trade-map";
 import { holdProfit, rankRoutes } from "../lib/trade-route";
 import { getGameVersion, matchMissions, searchMissions } from "../lib/patch";
 import { SAMPLE_GAME_LOG } from "../lib/sample-log";
@@ -146,6 +153,98 @@ test("the higher-profit route wins even when its buy price is not the cheapest",
   assert.equal(ranked[0]?.buy.terminal, "Shubin SCD-1");
   assert.equal(ranked[0]?.hold.profit, 46 * (31000 - 27550));
   assert.ok((ranked[0]?.hold.profit ?? 0) > (ranked[1]?.hold.profit ?? 0));
+});
+
+test("moons stay hidden until their planet is selected, then sit clear of the planet", () => {
+  const map = getSystemMap("stanton");
+  const hurston = map.bodies.find((body) => body.name === "Hurston");
+  assert.ok(hurston);
+  assert.equal(focusPlanetUuid(map.bodies, null, null), null);
+  assert.equal(focusPlanetUuid(map.bodies, hurston?.uuid ?? null, null), hurston?.uuid);
+  const daymar = map.bodies.find((body) => body.name === "Daymar");
+  const crusader = map.bodies.find((body) => body.name === "Crusader");
+  assert.equal(focusPlanetUuid(map.bodies, hurston?.uuid ?? null, null, [daymar?.uuid ?? null]), crusader?.uuid);
+  const moons = moonsOf(map.bodies, hurston!.uuid);
+  assert.deepEqual(
+    moons.map((moon) => moon.name),
+    ["Aberdeen", "Arial", "Ita", "Magda"],
+  );
+  const placed = placeMoonsAroundPlanet(
+    { id: hurston!.uuid, x: 200, y: 180, radius: 22 },
+    moons.map((moon) => ({ id: moon.uuid, x: 200, y: 180, radius: 11 })),
+  );
+  assert.equal(placed.moons.length, 4);
+  for (const moon of placed.moons) {
+    assert.equal(moonOverlapsPlanet({ id: hurston!.uuid, x: 200, y: 180, radius: 22 }, moon), false);
+  }
+});
+
+test("trade places resolve onto the planet or moon that holds them", () => {
+  const map = getSystemMap("stanton");
+  assert.equal(resolveTradeBody("Area 18", map.bodies, map.places)?.name, "ArcCorp");
+  assert.equal(resolveTradeBody("Lorville", map.bodies, map.places)?.name, "Hurston");
+  assert.equal(resolveTradeBody("Daymar", map.bodies, map.places)?.name, "Daymar");
+});
+
+test("settings keep text size inside the fit range and default to English", () => {
+  assert.equal(clampTextScale(2), TEXT_SCALE_MAX);
+  assert.equal(clampTextScale(0.2), TEXT_SCALE_MIN);
+  assert.equal(normalizeSettings({ language: "de", textSize: "large", color: "amber" }).language, "de");
+  assert.equal(normalizeSettings({ language: "klingon" as never }).language, "en");
+  assert.equal(translate("en", "settings"), "Settings");
+  assert.equal(translate("de", "hideMap"), "Karte ausblenden");
+  assert.deepEqual(missingTranslations(), []);
+});
+
+test("hangar timer reads the published community anchor and ship odds differ", () => {
+  const anchor = parseTrackerAnchor("const INITIAL_OPEN_TIME = new Date('2026-12-23T19:49:17.924-04:00');");
+  assert.equal(anchor, "2026-12-23T19:49:17.924-04:00");
+  const open = hangarStatusAt(Date.parse("2026-12-23T23:49:17.924Z"), anchor!, "test");
+  assert.equal(open.access, "open");
+  assert.deepEqual(open.lightColors, hangarLightColors(open.green ?? 0, open.red ?? 0));
+  assert.equal(open.lightColors?.filter((color) => color === "green").length, open.green);
+  const closed = hangarStatusAt(Date.parse("2026-12-24T01:10:17.924Z"), anchor!, "test");
+  assert.equal(closed.access, "closed");
+  assert.deepEqual(closed.lightColors, hangarLightColors(closed.green ?? 0, closed.red ?? 0));
+  assert.deepEqual(hangarLightColors(4, 0), ["green", "green", "green", "green", "off"]);
+  assert.deepEqual(hangarLightColors(1, 4), ["green", "red", "red", "red", "red"]);
+  assert.deepEqual(hangarLightColors(0, 0), ["off", "off", "off", "off", "off"]);
+  assert.equal(hangarAlertDue(Date.parse("2026-12-24T01:10:17.924Z"), closed.opensAt, closed.access), false);
+  const soon = Date.parse(closed.opensAt!) - 4 * 60 * 1000;
+  assert.equal(hangarAlertDue(soon, closed.opensAt, "closed"), true);
+  assert.equal(hangarAlertDue(soon, closed.opensAt, "open"), false);
+});
+
+test("update check needs no token and offers a newer public release", () => {
+  assert.equal(compareVersions("0.1.9", "0.1.8"), 1);
+  const hidden = interpretReleaseResponse("0.1.9", 404, null);
+  assert.equal(hidden.updateAvailable, false);
+  assert.equal(hidden.canInstall, false);
+  assert.equal(shouldOfferUpdate(hidden), false);
+  assert.match(hidden.message, /does not store a GitHub token/);
+  const current = interpretReleaseResponse("0.1.9", 200, {
+    tag_name: "v0.1.9",
+    html_url: "https://github.com/jayolic/Lodestar/releases/tag/v0.1.9",
+    assets: [{ name: "Lodestar-0.1.9-windows.zip", browser_download_url: "https://example.test/Lodestar-0.1.9-windows.zip" }],
+  });
+  assert.equal(current.updateAvailable, false);
+  assert.equal(shouldOfferUpdate(current), false);
+  const newer = interpretReleaseResponse("0.1.9", 200, {
+    tag_name: "v0.2.0",
+    html_url: "https://github.com/jayolic/Lodestar/releases/tag/v0.2.0",
+    assets: [{ name: "Lodestar-0.2.0-windows.zip", browser_download_url: "https://example.test/Lodestar-0.2.0-windows.zip" }],
+  });
+  assert.equal(newer.updateAvailable, true);
+  assert.equal(newer.canInstall, true);
+  assert.equal(shouldOfferUpdate(newer), true);
+});
+
+test("telemetry snapshot states the official API limits", () => {
+  const snapshot = emptyTelemetry();
+  assert.equal(snapshot.passphraseRequired, true);
+  assert.equal(snapshot.cargoAvailable, false);
+  assert.equal(snapshot.damageEventsAvailable, false);
+  assert.equal(snapshot.powerDistributionAvailable, false);
 });
 
 test("overlay starts with contract and ship widgets, and one widget per tool", () => {

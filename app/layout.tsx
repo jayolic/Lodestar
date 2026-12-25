@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Oxanium } from "next/font/google";
+import { AppProviders } from "@/components/app-providers";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${oxanium.variable} dark h-full antialiased`}
     >
       <body className="min-h-full bg-[#070b10] font-sans text-[#e7eef3]">
-        <TooltipProvider>{children}</TooltipProvider>
+        <TooltipProvider>
+          <AppProviders>{children}</AppProviders>
+        </TooltipProvider>
       </body>
     </html>
   );
