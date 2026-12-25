@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useLocale } from "@/components/locale-provider";
@@ -43,6 +44,33 @@ export function SettingsPanel({
   onLoadSample: () => void;
 }) {
   const { t } = useLocale();
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+  const [canInstall, setCanInstall] = useState(false);
+  const [updateBusy, setUpdateBusy] = useState(false);
+
+  async function checkUpdate() {
+    setUpdateBusy(true);
+    try {
+      const desktop = window.lodestar?.checkUpdate;
+      const result = desktop
+        ? await desktop()
+        : ((await fetch("/api/update").then((response) => response.json())) as {
+            message: string;
+            canInstall: boolean;
+            httpStatus: number;
+            checkedUrl: string;
+            currentVersion: string;
+            latestVersion: string | null;
+          });
+      setCanInstall(Boolean(result.canInstall));
+      setUpdateMessage(result.message);
+    } catch {
+      setCanInstall(false);
+      setUpdateMessage(t("updateFailed"));
+    } finally {
+      setUpdateBusy(false);
+    }
+  }
 
   return (
     <section className="mt-4 space-y-4">
@@ -127,6 +155,28 @@ export function SettingsPanel({
         </Button>
       </div>
       {logStatus.mode === "sample" ? <p className="text-xs text-amber-100">{t("sampleNote")}</p> : null}
+
+      <div className="rounded-lg border border-cyan-200/15 p-3">
+        <p className="text-sm">{t("updateTitle")}</p>
+        <p className="mt-1 text-xs leading-5 text-cyan-50/60">{t("updateHelp")}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={updateBusy} onClick={() => void checkUpdate()}>
+            {updateBusy ? t("updateChecking") : t("checkUpdate")}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!canInstall || updateBusy}
+            onClick={() => {
+              void window.lodestar?.installUpdate?.().then((result) => {
+                if (result?.message) setUpdateMessage(result.message);
+              });
+            }}
+          >
+            {t("installUpdate")}
+          </Button>
+        </div>
+        {updateMessage ? <p className="mt-2 text-xs leading-5 text-cyan-50/75">{updateMessage}</p> : null}
+      </div>
     </section>
   );
 }

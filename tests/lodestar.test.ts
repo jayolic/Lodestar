@@ -9,6 +9,8 @@ import { defaultOverlayState } from "../lib/overlay-state";
 import { missingTranslations, translate } from "../lib/messages";
 import { clampTextScale, normalizeSettings, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from "../lib/settings";
 import { emptyTelemetry } from "../lib/telemetry-types";
+import { hangarStatusAt, parseTrackerAnchor } from "../lib/hangars";
+import { compareVersions, interpretReleaseResponse } from "../lib/update";
 import { getCargoShip } from "../lib/ships";
 import { focusPlanetUuid, moonOverlapsPlanet, moonsOf, placeMoonsAroundPlanet } from "../lib/starmap-layout";
 import { resolveTradeBody } from "../lib/trade-map";
@@ -192,6 +194,30 @@ test("settings keep text size inside the fit range and default to English", () =
   assert.equal(translate("en", "settings"), "Settings");
   assert.equal(translate("de", "hideMap"), "Karte ausblenden");
   assert.deepEqual(missingTranslations(), []);
+});
+
+test("hangar timer reads the published community anchor and ship odds differ", () => {
+  const anchor = parseTrackerAnchor("const INITIAL_OPEN_TIME = new Date('2026-12-23T19:49:17.924-04:00');");
+  assert.equal(anchor, "2026-12-23T19:49:17.924-04:00");
+  const open = hangarStatusAt(Date.parse("2026-12-23T23:49:17.924Z"), anchor!, "test");
+  assert.equal(open.access, "open");
+  const closed = hangarStatusAt(Date.parse("2026-12-24T01:10:17.924Z"), anchor!, "test");
+  assert.equal(closed.access, "closed");
+});
+
+test("update check needs no token and treats a hidden private release as unavailable", () => {
+  assert.equal(compareVersions("0.1.9", "0.1.8"), 1);
+  const hidden = interpretReleaseResponse("0.1.9", 404, null);
+  assert.equal(hidden.updateAvailable, false);
+  assert.equal(hidden.canInstall, false);
+  assert.match(hidden.message, /does not store a GitHub token/);
+  const newer = interpretReleaseResponse("0.1.9", 200, {
+    tag_name: "v0.2.0",
+    html_url: "https://github.com/jayolic/Lodestar/releases/tag/v0.2.0",
+    assets: [{ name: "Lodestar-0.2.0-windows.zip", browser_download_url: "https://example.test/Lodestar-0.2.0-windows.zip" }],
+  });
+  assert.equal(newer.updateAvailable, true);
+  assert.equal(newer.canInstall, true);
 });
 
 test("telemetry snapshot states the official API limits", () => {

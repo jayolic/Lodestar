@@ -12,6 +12,7 @@ import {
   ScrollText,
   Search,
   Settings,
+  Warehouse,
   Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +25,7 @@ import { SettingsPanel } from "@/components/settings-panel";
 import { OverlayHud } from "@/components/overlay-hud";
 import { BodyLocations } from "@/components/body-locations";
 import { StarMap } from "@/components/star-map";
+import { HangarsPanel } from "@/components/hangars-panel";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { ToolsPanel } from "@/components/tools-panel";
 import { TradePanel, type RankedRoute } from "@/components/trade-panel";
@@ -62,7 +64,7 @@ import type {
   SystemMap,
 } from "@/lib/types";
 
-type Panel = "contracts" | "blueprints" | "trade" | "tools" | "ship" | "settings";
+type Panel = "contracts" | "blueprints" | "trade" | "tools" | "hangars" | "ship" | "settings";
 type MapMode = "galaxy" | StarSystemId;
 
 const SYSTEMS: { id: MapMode; label: string }[] = [
@@ -1098,6 +1100,7 @@ export function LodestarApp() {
                 ["blueprints", "blueprints", Orbit],
                 ["trade", "trade", Coins],
                 ["tools", "tools", Wrench],
+                ["hangars", "hangars", Warehouse],
                 ["ship", "ship", Radio],
               ] as const
             ).map(([id, label, Icon]) => (
@@ -1291,6 +1294,8 @@ export function LodestarApp() {
             {panel === "trade" ? <TradePanel onRouteChange={showTradeRoute} /> : null}
 
             {panel === "tools" ? <ToolsPanel /> : null}
+
+            {panel === "hangars" ? <HangarsPanel /> : null}
 
             {panel === "ship" ? (
               <section className="mt-4 space-y-3">
@@ -1659,6 +1664,16 @@ declare global {
       openOverlay: () => Promise<boolean>;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;
+      checkUpdate?: () => Promise<{
+        currentVersion: string;
+        latestVersion: string | null;
+        updateAvailable: boolean;
+        canInstall: boolean;
+        message: string;
+        httpStatus: number;
+        checkedUrl: string;
+      }>;
+      installUpdate?: () => Promise<{ installed: boolean; message: string }>;
       syncOverlayWindows?: (
         widgets: { id: string; visible: boolean; minimized: boolean; x: number; y: number; width: number }[],
       ) => Promise<boolean>;

@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld("lodestar", {
   openOverlay: () => ipcRenderer.invoke("open-overlay"),
   showMain: () => ipcRenderer.invoke("show-main"),
   quitApp: () => ipcRenderer.invoke("quit-app"),
+  checkUpdate: () => ipcRenderer.invoke("check-update"),
+  installUpdate: () => ipcRenderer.invoke("install-update"),
   syncOverlayWindows: (widgets) => ipcRenderer.invoke("sync-overlay-windows", widgets),
   moveOverlayWindow: (id, x, y) => ipcRenderer.invoke("move-overlay-window", { id, x, y }),
   resizeOverlayWindow: (id, height) => ipcRenderer.invoke("resize-overlay-window", { id, height }),

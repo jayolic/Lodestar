@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } = require("electron");
 const { spawn } = require("node:child_process");
+const { checkForUpdate, installUpdate } = require("./update.cjs");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
@@ -477,6 +478,8 @@ function registerIpc() {
     app.quit();
     return true;
   });
+  ipcMain.handle("check-update", () => checkForUpdate());
+  ipcMain.handle("install-update", () => installUpdate());
   ipcMain.handle("sync-overlay-windows", (_event, widgets) => {
     syncWidgetWindows(widgets);
     return true;
@@ -541,6 +544,7 @@ if (!gotLock) {
     createMainWindow();
     createTray();
     startAutoWatch();
+    void checkForUpdate().catch(() => null);
     const registered = globalShortcut.register(OVERLAY_HOTKEY, () => toggleOverlayConsole());
     if (!registered) {
       dialog.showErrorBox("Overlay hotkey unavailable", "F6 is already used by another app. Open the overlay from the Lodestar window.");

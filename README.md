@@ -13,6 +13,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Trade routes from UEX buy and sell prices, terminals, and distances. Search buy and sell locations, pick a ship from the list or by typing its name, and see which route pays more for that cargo hold. Choosing a suggested route draws it on the starmap.
 - A tools deck for Erkul, Hardpoint, SPViewer, UEX Corp, SC Trade Tools, CStone, SCMDB, and other community sites, plus live UEX buy and sell prices for a commodity.
 - Optional ship telemetry: location, tracked contract, speed, shields, hull, and quantum travel. Telemetry is read-only.
+- Executive hangars: whether the Pyro hangars are open or closed, the ships they can award, the community odds where those odds differ, and links to the executive hangar and contested zone guides.
 
 ## Install and run
 
@@ -27,6 +28,8 @@ Star Citizen writes `Game.log` in the channel folder, usually:
 Lodestar finds that file and reads it automatically, including installs on other drives. There is no Game.log tab. Reading stays on by default, and **Settings** has the switch that turns it off. If the file is somewhere else, open **Settings** and choose **Watch LIVE folder** or **Open Game.log**. Lodestar only reads the file while the app is open. Contract accepts, completions, `Received Blueprint` lines, and the place you are in update the companion. The log never leaves your computer.
 
 You can also track a contract by hand from the list. **Load sample session** in Settings plays a short pretend log against the 5.0 contract data.
+
+**Settings** also checks GitHub for a newer Lodestar release and can install the Windows zip when `jayolic/Lodestar` and that release are public. The app does not store a GitHub token. While the repository is private, GitHub hides the release from that check.
 
 **Settings** also changes the UI color, the text size, and the language. Text size stays small, default, or large so the labels still fit the window. Languages are English, German, French, Chinese, Japanese, Spanish, and Russian. English is the default.
 
