@@ -22,6 +22,8 @@ const BLOCKED_HOSTS = new Set([
   "www.uexcorp.space",
   "scmdb.net",
   "www.scmdb.net",
+  "robertsspaceindustries.com",
+  "www.robertsspaceindustries.com",
 ]);
 
 export function isSafeHttpUrl(value: string): boolean {
@@ -59,7 +61,6 @@ export function iframeAllowedHosts(): string[] {
     "hardpoint.io",
     "maps.adi.sc",
     "redmonstergaming.com",
-    "robertsspaceindustries.com",
     "verseguide.com",
   ];
 }
@@ -74,5 +75,6 @@ export function blockedEmbedSites(): { name: string; host: string }[] {
     { name: "SPViewer", host: "spviewer.eu" },
     { name: "UEX Corp", host: "uexcorp.space" },
     { name: "SCMDB", host: "scmdb.net" },
+    { name: "RSI", host: "robertsspaceindustries.com" },
   ];
 }

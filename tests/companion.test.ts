@@ -6,6 +6,7 @@ import { reputationLadders } from "../lib/ladders";
 import { getOre, loadoutAdvice, lookupSignature, refineryMinutesLeft, rockScanHelp, signatureTable } from "../lib/mining";
 import { embedModeFor } from "../lib/linked-tools";
 import { defaultCockpitLayout, parseCockpitLayout, toggleHidden } from "../lib/cockpit-layout";
+import { listCargoShips } from "../lib/ships";
 import { matchCatalogShip, resolveShipVisual, shipModelReport } from "../lib/ship-visual";
 import { shopPlaceLabel } from "../lib/shop-label";
 import { cockpitAlerts, demoTelemetry } from "../lib/cockpit-alerts";
@@ -153,14 +154,18 @@ test("ship viewer matches a catalog ship and reports stand-in hulls", () => {
   assert.equal(resolveShipVisual("Cutlass Black").hull, "cargo");
   const report = shipModelReport();
   assert.equal(report.realModels.length, 0);
-  assert.equal(report.standIns.length, 121);
+  assert.equal(report.standIns.length, listCargoShips().length);
+  assert.equal(report.standIns.length > 121, true);
   assert.equal(report.standIns.includes("Drake Cutlass Black"), true);
+  assert.equal(report.standIns.includes("MISC Hull D"), true);
 });
 
 test("linked tools name sites that block embedding", () => {
   assert.equal(embedModeFor("https://hardpoint.io/"), "iframe");
+  assert.equal(embedModeFor("https://hangar.link/"), "iframe");
   assert.equal(embedModeFor("https://erkul.games/"), "blocked");
   assert.equal(embedModeFor("https://starcitizen.tools/"), "blocked");
+  assert.equal(embedModeFor("https://robertsspaceindustries.com/"), "blocked");
   assert.equal(signatureTable().some((row) => row.ore === "Quantainium" && row.signature === 3170), true);
   const layout = parseCockpitLayout({ hiddenFlight: ["power"], locked: true });
   assert.deepEqual(toggleHidden(layout.hiddenFlight, "power"), []);
