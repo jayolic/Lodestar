@@ -149,15 +149,21 @@ test("cockpit alerts name a missile warning and a low hull", () => {
   assert.equal(normalizeGameKey("mouse1"), null);
 });
 
-test("ship viewer matches a catalog ship and reports stand-in hulls", () => {
+test("ship viewer maps telemetry names to official RSI pages", () => {
   assert.equal(matchCatalogShip("Drake Cutlass Black")?.name, "Drake Cutlass Black");
   assert.equal(resolveShipVisual("Cutlass Black").hull, "cargo");
+  const cutlass = resolveShipVisual("Drake Cutlass Black");
+  const aurora = resolveShipVisual("RSI Aurora Mk II");
+  assert.equal(cutlass.model, "rsi-holoviewer");
+  assert.equal(aurora.model, "rsi-holoviewer");
+  assert.equal(cutlass.pageUrl, "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Black");
+  assert.equal(aurora.pageUrl, "https://robertsspaceindustries.com/en/pledge/ships/aurora-mk-ii/Aurora-Mk-II");
+  assert.notEqual(cutlass.pageUrl, aurora.pageUrl);
   const report = shipModelReport();
-  assert.equal(report.realModels.length, 0);
-  assert.equal(report.standIns.length, listCargoShips().length);
-  assert.equal(report.standIns.length > 121, true);
-  assert.equal(report.standIns.includes("Drake Cutlass Black"), true);
-  assert.equal(report.standIns.includes("MISC Hull D"), true);
+  assert.equal(report.standIns.length, 0);
+  assert.equal(report.realModels.includes("Drake Cutlass Black"), true);
+  assert.equal(report.realModels.length > 100, true);
+  assert.equal(listCargoShips().length > 121, true);
 });
 
 test("linked tools name sites that block embedding", () => {

@@ -1,3 +1,4 @@
+import pages from "@/data/rsi-ship-pages.json";
 import { getCargoShip, listCargoShips, type CargoShip } from "@/lib/ships";
 
 export type HullKind = "fighter" | "gunship" | "cargo" | "capital" | "explorer" | "ground" | "mining" | "starter";
@@ -10,8 +11,19 @@ export type ShipVisual = {
   cargoScu: number | null;
   hull: HullKind;
   matched: boolean;
-  model: "stand-in";
+  model: "rsi-holoviewer" | "unmapped";
+  pageUrl: string | null;
 };
+
+type PledgeShip = {
+  name: string | null;
+  gameName: string | null;
+  className: string | null;
+  manufacturer: string | null;
+  pageUrl: string | null;
+};
+
+const pledgeShips = (pages as { ships: PledgeShip[] }).ships;
 
 const GROUND_HINTS = ["ursa", "cyclone", "roc", "mule", "spartan", "ballista", "nova", "storm", "ptv", "x1", "dragonfly", "nox", "ranger"];
 
@@ -60,12 +72,43 @@ export function matchCatalogShip(vehicle: string | null | undefined): CargoShip 
   return ranked[0]?.ship ?? null;
 }
 
-export function resolveShipVisual(vehicle: string | null | undefined, extras?: { manufacturer?: string | null; role?: string | null; vehicleType?: string | null }): ShipVisual {
+function pledgeLabels(ship: PledgeShip): string[] {
+  return [ship.gameName, ship.name, ship.className].filter((value): value is string => Boolean(value?.trim()));
+}
+
+export function matchPledgeShip(vehicle: string | null | undefined, className?: string | null): PledgeShip | null {
+  const queries = [vehicle, className].filter((value): value is string => Boolean(value?.trim()));
+  if (queries.length === 0) return null;
+  let best: { ship: PledgeShip; score: number } | null = null;
+  for (const ship of pledgeShips) {
+    const labels = pledgeLabels(ship).map(normalizeShipName).filter(Boolean);
+    let score = 0;
+    for (const query of queries) {
+      const needle = normalizeShipName(query);
+      if (!needle) continue;
+      for (const label of labels) {
+        if (label === needle) score = Math.max(score, 1000 + label.length);
+        else if (label.includes(needle) || needle.includes(label)) score = Math.max(score, Math.min(label.length, needle.length));
+      }
+    }
+    if (score <= 0) continue;
+    if (ship.pageUrl) score += 50;
+    if (!best || score > best.score) best = { ship, score };
+  }
+  return best?.ship ?? null;
+}
+
+export function resolveShipVisual(
+  vehicle: string | null | undefined,
+  extras?: { manufacturer?: string | null; role?: string | null; vehicleType?: string | null; className?: string | null },
+): ShipVisual {
   const query = vehicle?.trim() || "Unknown ship";
   const matched = matchCatalogShip(vehicle);
-  const name = matched?.name ?? query;
-  const manufacturer = matched?.manufacturer ?? extras?.manufacturer ?? null;
+  const pledge = matchPledgeShip(vehicle, extras?.className ?? extras?.role ?? null);
+  const name = pledge?.gameName ?? pledge?.name ?? matched?.name ?? query;
+  const manufacturer = matched?.manufacturer ?? pledge?.manufacturer ?? extras?.manufacturer ?? null;
   const role = matched?.role ?? extras?.role ?? null;
+  const pageUrl = pledge?.pageUrl ?? null;
   return {
     query,
     name,
@@ -73,8 +116,9 @@ export function resolveShipVisual(vehicle: string | null | undefined, extras?: {
     role,
     cargoScu: matched?.cargoScu ?? null,
     hull: hullKindFromRole(role, extras?.vehicleType ?? null, name),
-    matched: Boolean(matched),
-    model: "stand-in",
+    matched: Boolean(matched || pledge),
+    model: pageUrl ? "rsi-holoviewer" : "unmapped",
+    pageUrl,
   };
 }
 
@@ -82,9 +126,11 @@ export function catalogShipVisuals(): ShipVisual[] {
   return listCargoShips().map((ship) => resolveShipVisual(ship.name, { manufacturer: ship.manufacturer, role: ship.role }));
 }
 
-export function shipModelReport(): { realModels: string[]; standIns: string[] } {
+export function shipModelReport(): { realModels: string[]; unmapped: string[]; standIns: string[] } {
+  const visuals = catalogShipVisuals();
   return {
-    realModels: [],
-    standIns: catalogShipVisuals().map((ship) => ship.name),
+    realModels: visuals.filter((ship) => ship.pageUrl).map((ship) => ship.name),
+    unmapped: visuals.filter((ship) => !ship.pageUrl).map((ship) => ship.name),
+    standIns: [],
   };
 }

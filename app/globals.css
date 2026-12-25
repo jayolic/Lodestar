@@ -148,6 +148,7 @@ html {
 
 .cockpit-hud {
   min-height: 100%;
+  height: 100%;
 }
 
 .cockpit-tab {

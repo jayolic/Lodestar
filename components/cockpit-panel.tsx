@@ -30,7 +30,7 @@ export function CockpitRoute() {
   return <CockpitPanel lookOnly={lookOnly} />;
 }
 
-export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
+export function CockpitPanel({ lookOnly = false, onLeaveDeck }: { lookOnly?: boolean; onLeaveDeck?: () => void }) {
   const [tab, setTab] = useState<Tab>("Flight");
   const [autoFollow, setAutoFollow] = useState(true);
   const [live, setLive] = useState<TelemetrySnapshot>(emptyTelemetry());
@@ -172,12 +172,17 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
   const enginesOn = snapshot.power?.find((system) => system.id === "engines")?.on ?? null;
 
   return (
-    <section className="cockpit-hud flex min-h-full flex-col gap-2 text-[#d7eef6]">
+    <section className="cockpit-hud flex min-h-full flex-1 flex-col gap-2 text-[#d7eef6]">
       <header className="flex flex-wrap items-center gap-2 border-b border-cyan-300/15 pb-2">
         <div className="mr-auto">
           <p className="font-heading text-sm tracking-[0.22em] text-cyan-100 uppercase">Lodestar // Systems</p>
           <p className="text-[11px] text-cyan-50/50">Independent cockpit. No live value is invented.</p>
         </div>
+        {onLeaveDeck ? (
+          <button type="button" className="cockpit-tab" onClick={onLeaveDeck}>
+            Deck
+          </button>
+        ) : null}
         <div className="flex flex-wrap gap-1">
           {TABS.map((item) => (
             <button
@@ -244,11 +249,27 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
       ) : null}
 
       {activeTab === "On foot" ? (
-        <div className="grid gap-2 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="grid min-h-[calc(100dvh-9rem)] flex-1 gap-2 lg:grid-cols-[18rem_minmax(0,1fr)]">
           {hiddenFoot(layout, "identity") ? null : (
             <HudPanel title="Personal systems" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "identity") })}>
               <p className="text-sm">{snapshot.player ?? "No player reported"}</p>
               <p className="mt-1 text-xs text-cyan-50/60">{snapshot.location ?? "No location reported"}</p>
+              <div className="mt-3 grid min-h-[22rem] grid-cols-[7.5rem_minmax(0,1fr)] gap-2">
+                <div className="space-y-1 text-[10px] leading-3 text-cyan-50/70">
+                  <GearSlot label="Undersuit" />
+                  <GearSlot label="Helmet" />
+                  <GearSlot label="Core" />
+                  <GearSlot label="Arms" />
+                  <GearSlot label="Legs" />
+                  <GearSlot label="Backpack" />
+                </div>
+                <SuitFigure />
+                <div className="col-span-2 space-y-1 text-[10px] leading-3 text-cyan-50/70">
+                  <GearSlot label="Primary weapon" />
+                  <GearSlot label="Secondary weapon" />
+                  <GearSlot label="Utility" />
+                </div>
+              </div>
               <dl className="mt-3 space-y-1 text-xs">
                 <Row label="Stance" value={snapshot.locomotion} />
                 <Row label="CrimeStat" value={snapshot.crimeStat != null ? String(snapshot.crimeStat) : null} />
@@ -266,11 +287,12 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
           )}
           <div className="grid gap-2">
             {hiddenFoot(layout, "vitals") ? null : (
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
                 <VitalCard title="Oxygen" value={percent(snapshot.oxygen)} bar={snapshot.oxygen} editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "vitals") })} />
                 <VitalCard title="Body temp" value={snapshot.bodyTemperature != null ? `${snapshot.bodyTemperature.toFixed(1)} °C` : null} />
-                <VitalCard title="Hunger" value={percent(snapshot.hunger)} bar={snapshot.hunger} />
-                <VitalCard title="Thirst" value={percent(snapshot.thirst)} bar={snapshot.thirst} />
+                <VitalCard title="Hydration" value={percent(snapshot.thirst)} bar={snapshot.thirst} />
+                <VitalCard title="Nutrition" value={percent(snapshot.hunger)} bar={snapshot.hunger} />
+                <VitalCard title="Atmosphere" value={snapshot.breathable == null ? null : snapshot.breathable ? "Breathable" : "Not breathable"} />
               </div>
             )}
             {hiddenFoot(layout, "environment") ? null : (
@@ -279,15 +301,19 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
                 <VitalCard title="Pressure" value={snapshot.pressure != null ? `${snapshot.pressure.toFixed(2)} atm` : null} />
                 <VitalCard title="Gravity" value={snapshot.gravity != null ? `${snapshot.gravity.toFixed(2)} G` : null} />
                 <VitalCard title="Radiation" value={snapshot.radiation != null ? snapshot.radiation.toFixed(2) : null} />
-                <VitalCard title="Atmosphere" value={snapshot.breathable == null ? null : snapshot.breathable ? "Breathable" : "Not breathable"} />
+                <VitalCard title="Zone" value={snapshot.armistice == null ? null : snapshot.armistice ? "Armistice" : "Open"} />
               </div>
             )}
-            <div className="grid gap-2 md:grid-cols-2">
+            <div className="grid gap-2 md:grid-cols-3">
               {hiddenFoot(layout, "status") ? null : (
                 <HudPanel title="Status" editing={editing && !layout.locked} onHide={() => saveLayout({ ...layout, hiddenFoot: toggleHidden(layout.hiddenFoot, "status") })}>
                   <p className="text-sm">{alerts.length === 0 ? "Nothing in your system that Lodestar can name." : `${alerts.length} alert${alerts.length === 1 ? "" : "s"}`}</p>
                   <dl className="mt-2 grid grid-cols-2 gap-1 text-xs">
                     <Row label="Health" value={percent(snapshot.health)} />
+                    <Row label="Stance" value={snapshot.locomotion} />
+                    <Row label="CrimeStat" value={snapshot.crimeStat != null ? String(snapshot.crimeStat) : null} />
+                    <Row label="Armistice" value={yesNo(snapshot.armistice)} />
+                    <Row label="aUEC" value={snapshot.wallet != null ? snapshot.wallet.toLocaleString() : null} />
                     <Row label="Intoxication" value={snapshot.intoxication != null ? String(snapshot.intoxication) : null} />
                   </dl>
                 </HudPanel>
@@ -307,13 +333,16 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
                   </ul>
                 </HudPanel>
               )}
+              <HudPanel title="Party">
+                <p className="text-sm text-cyan-50/70">Party is not reported by telemetry.</p>
+              </HudPanel>
             </div>
           </div>
         </div>
       ) : null}
 
       {activeTab === "Flight" || activeTab === "Ground" ? (
-        <div className="grid gap-2 xl:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="grid min-h-0 flex-1 gap-2">
           {hiddenFlight(layout, "vehicle") ? null : (
             <HudPanel
               title="Active vehicle"
@@ -324,6 +353,7 @@ export function CockpitPanel({ lookOnly = false }: { lookOnly?: boolean }) {
                 vehicle={snapshot.vehicle}
                 manufacturer={snapshot.vehicleManufacturer}
                 role={snapshot.vehicleClass}
+                className={snapshot.vehicleClass}
                 vehicleType={activeTab === "Ground" ? snapshot.vehicleType ?? "ground" : snapshot.vehicleType}
               />
               <p className="mt-2 text-lg font-medium tracking-wide">{snapshot.vehicle ?? "No ship reported"}</p>
@@ -666,6 +696,27 @@ function VitalCard({
       <p className="text-3xl font-medium">{value ?? "—"}</p>
       {bar != null ? <Bar label={title} value={bar} /> : null}
     </HudPanel>
+  );
+}
+
+function GearSlot({ label }: { label: string }) {
+  return (
+    <div className="rounded-sm border border-cyan-300/15 bg-black/20 px-1.5 py-1">
+      <p className="tracking-wide text-cyan-200/70 uppercase">{label}</p>
+      <p>Not reported</p>
+    </div>
+  );
+}
+
+function SuitFigure() {
+  return (
+    <svg viewBox="0 0 120 220" className="mx-auto h-full max-h-[22rem] w-full text-cyan-200/80" aria-hidden="true">
+      <ellipse cx="60" cy="208" rx="34" ry="6" fill="none" stroke="currentColor" strokeOpacity="0.35" />
+      <circle cx="60" cy="28" r="14" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M42 48h36l8 28-10 8v52l10 54H74l-8-46h-12l-8 46H34l10-54V84l-10-8z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M34 78h-12v36h10M86 78h12v36H88" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M48 22h24" stroke="currentColor" strokeOpacity="0.5" />
+    </svg>
   );
 }
 

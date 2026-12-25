@@ -1,0 +1,2182 @@
+{
+  "source": "Public pledge page URLs from api.star-citizen.wiki vehicle records. Lodestar opens the official RSI page and does not download ship meshes.",
+  "ships": [
+    {
+      "name": "MOLE Alliance",
+      "gameName": "ARGO MOLE Alliance",
+      "className": "ARGO_MOLE_BTALA",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": null
+    },
+    {
+      "name": "ATLS Cool Metal Color",
+      "gameName": "ATLS Cool Metal Color",
+      "className": "ARGO_ATLS_GEO_Collector_Grad03",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/atls/ATLS"
+    },
+    {
+      "name": "ATLS Orange Line",
+      "gameName": "ATLS Orange Line",
+      "className": "ARGO_ATLS_GEO_Collector_Grad02",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": null
+    },
+    {
+      "name": "ATLS Snowland Color",
+      "gameName": "ATLS Snowland Color",
+      "className": "ARGO_ATLS_GEO_Collector_Grad01",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/atls/ATLS"
+    },
+    {
+      "name": "Avenger Stalker",
+      "gameName": "Aegis Avenger Stalker",
+      "className": "AEGS_Avenger_Stalker",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-avenger/Avenger-Stalker"
+    },
+    {
+      "name": "Avenger Stalker",
+      "gameName": "Aegis Avenger Stalker",
+      "className": "AEGS_Avenger_Stalker_Display",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-avenger/Avenger-Stalker"
+    },
+    {
+      "name": "Avenger Titan",
+      "gameName": "Aegis Avenger Titan",
+      "className": "AEGS_Avenger_Titan",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-avenger/Avenger-Titan"
+    },
+    {
+      "name": "Avenger Titan Renegade",
+      "gameName": "Aegis Avenger Titan Renegade",
+      "className": "AEGS_Avenger_Titan_Renegade",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-avenger/Avenger-Titan-Renegade"
+    },
+    {
+      "name": "Avenger Warlock",
+      "gameName": "Aegis Avenger Warlock",
+      "className": "AEGS_Avenger_Warlock",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-avenger/Avenger-Warlock"
+    },
+    {
+      "name": "Eclipse",
+      "gameName": "Aegis Eclipse",
+      "className": "AEGS_Eclipse",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/eclipse/Eclipse"
+    },
+    {
+      "name": "Eclipse",
+      "gameName": "Aegis Eclipse",
+      "className": "AEGS_Eclipse_BIS2950",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/eclipse/Eclipse"
+    },
+    {
+      "name": "Gladius",
+      "gameName": "Aegis Gladius",
+      "className": "AEGS_Gladius",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/gladius/Gladius"
+    },
+    {
+      "name": "Gladius Pirate",
+      "gameName": "Aegis Gladius Pirate",
+      "className": "AEGS_Gladius_PIR",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/gladius/Gladius-Pirate-Edition"
+    },
+    {
+      "name": "Gladius Valiant",
+      "gameName": "Aegis Gladius Valiant",
+      "className": "AEGS_Gladius_Valiant",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/gladius/Gladius-Valiant"
+    },
+    {
+      "name": "Hammerhead",
+      "gameName": "Aegis Hammerhead",
+      "className": "AEGS_Hammerhead_GS",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hammerhead/Hammerhead"
+    },
+    {
+      "name": "Idris-M",
+      "gameName": "Aegis Idris-M",
+      "className": "AEGS_Idris_M",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": null
+    },
+    {
+      "name": "Idris-P",
+      "gameName": "Aegis Idris-P",
+      "className": "AEGS_Idris_P",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-idris/Idris-P"
+    },
+    {
+      "name": "Idris-P",
+      "gameName": "Aegis Idris-P",
+      "className": "AEGS_Idris_P_FW_25",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-idris/Idris-P"
+    },
+    {
+      "name": "Idris-P",
+      "gameName": "Aegis Idris-P",
+      "className": "AEGS_Idris_P_TSG",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-idris/Idris-P"
+    },
+    {
+      "name": "Idris-P Wikelo War Special",
+      "gameName": "Aegis Idris-P Wikelo War Special",
+      "className": "AEGS_Idris_P_Collector_Military",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": null
+    },
+    {
+      "name": "Javelin",
+      "gameName": "Aegis Javelin",
+      "className": "AEGS_Javelin",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": null
+    },
+    {
+      "name": "Reclaimer",
+      "gameName": "Aegis Reclaimer",
+      "className": "AEGS_Reclaimer",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/reclaimer/Reclaimer"
+    },
+    {
+      "name": "Reclaimer 2949 Best In Show Edition",
+      "gameName": "Aegis Reclaimer 2949 Best In Show Edition",
+      "className": "AEGS_Reclaimer_Showdown",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/reclaimer/Reclaimer-Best-In-Show-Edition-2949"
+    },
+    {
+      "name": "Redeemer",
+      "gameName": "Aegis Redeemer",
+      "className": "AEGS_Redeemer",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/redeemer/Redeemer"
+    },
+    {
+      "name": "Retaliator",
+      "gameName": "Aegis Retaliator",
+      "className": "AEGS_Retaliator",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aegis-retaliator/Retaliator-Bomber"
+    },
+    {
+      "name": "Sabre",
+      "gameName": "Aegis Sabre",
+      "className": "AEGS_Sabre",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/sabre/Sabre"
+    },
+    {
+      "name": "Sabre Comet",
+      "gameName": "Aegis Sabre Comet",
+      "className": "AEGS_Sabre_Comet",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/sabre/Sabre-Comet"
+    },
+    {
+      "name": "Sabre Firebird",
+      "gameName": "Aegis Sabre Firebird",
+      "className": "AEGS_Sabre_Firebird",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/sabre/Sabre-Firebird"
+    },
+    {
+      "name": "Sabre Firebird Wikelo War Special",
+      "gameName": "Aegis Sabre Firebird Wikelo War Special",
+      "className": "AEGS_Sabre_Firebird_Collector_Milt",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": null
+    },
+    {
+      "name": "Sabre Peregrine",
+      "gameName": "Aegis Sabre Peregrine",
+      "className": "AEGS_Sabre_Peregrine",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/sabre/Sabre-Peregrine"
+    },
+    {
+      "name": "Sabre Peregrine Wikelo Speedy Special",
+      "gameName": "Aegis Sabre Peregrine Wikelo Speedy Special",
+      "className": "AEGS_Sabre_Peregrine_Collector_Competition",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": null
+    },
+    {
+      "name": "Sabre Raven",
+      "gameName": "Aegis Sabre Raven",
+      "className": "AEGS_Sabre_Raven",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": null
+    },
+    {
+      "name": "Sabre Raven EX",
+      "gameName": "Aegis Sabre Raven EX",
+      "className": "AEGS_Sabre_Raven_EX",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/sabre/Sabre-Raven-EX"
+    },
+    {
+      "name": "Tiburon",
+      "gameName": "Aegis Tiburon",
+      "className": "AEGS_Tiburon",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/tiburon/Tiburon"
+    },
+    {
+      "name": "Vanguard Harbinger",
+      "gameName": "Aegis Vanguard Harbinger",
+      "className": "AEGS_Vanguard_Harbinger",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/vanguard/Vanguard-Harbinger"
+    },
+    {
+      "name": "Vanguard Hoplite",
+      "gameName": "Aegis Vanguard Hoplite",
+      "className": "AEGS_Vanguard_Hoplite",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/vanguard/Vanguard-Hoplite"
+    },
+    {
+      "name": "Vanguard Sentinel",
+      "gameName": "Aegis Vanguard Sentinel",
+      "className": "AEGS_Vanguard_Sentinel",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/vanguard/Vanguard-Sentinel"
+    },
+    {
+      "name": "Vanguard Warden",
+      "gameName": "Aegis Vanguard Warden",
+      "className": "AEGS_Vanguard",
+      "manufacturer": "Aegis Dynamics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/vanguard/Vanguard-Warden"
+    },
+    {
+      "name": "Arrow",
+      "gameName": "Anvil Arrow",
+      "className": "ANVL_Arrow",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-arrow/Arrow"
+    },
+    {
+      "name": "Asgard",
+      "gameName": "Anvil Asgard",
+      "className": "ANVL_Asgard",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-asgard/Asgard"
+    },
+    {
+      "name": "Asgard Wikelo War Special",
+      "gameName": "Anvil Asgard Wikelo War Special",
+      "className": "ANVL_Asgard_Collector_Military",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "C8 Pisces",
+      "gameName": "Anvil C8 Pisces",
+      "className": "ANVL_C8_Pisces",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "C8R Pisces Rescue",
+      "gameName": "Anvil C8R Pisces Rescue",
+      "className": "ANVL_C8R_Pisces",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-pisces/C8R-Pisces"
+    },
+    {
+      "name": "C8X Pisces Expedition",
+      "gameName": "Anvil C8X Pisces Expedition",
+      "className": "ANVL_C8X_Pisces_Expedition",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-pisces/C8X-Pisces-Expedition"
+    },
+    {
+      "name": "Carrack",
+      "gameName": "Anvil Carrack",
+      "className": "ANVL_Carrack",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/carrack/Carrack"
+    },
+    {
+      "name": "Carrack",
+      "gameName": "Anvil Carrack",
+      "className": "ANVL_Carrack_BIS2950",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/carrack/Carrack"
+    },
+    {
+      "name": "Carrack Expedition",
+      "gameName": "Anvil Carrack Expedition",
+      "className": "ANVL_Carrack_Expedition",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/carrack/Carrack-Expedition"
+    },
+    {
+      "name": "F7 Hornet Mk Wikelo",
+      "gameName": "Anvil F7 Hornet Mk Wikelo",
+      "className": "ANVL_Hornet_F7_Mk2_Collector_Mod",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F7A Hornet Mk I",
+      "gameName": "Anvil F7A Hornet Mk I",
+      "className": "ANVL_Hornet_F7A_Mk1",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F7A Hornet Mk II",
+      "gameName": "Anvil F7A Hornet Mk II",
+      "className": "ANVL_Hornet_F7A_Mk2",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F7C Hornet Mk I",
+      "gameName": "Anvil F7C Hornet Mk I",
+      "className": "ANVL_Hornet_F7C",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet/F7C-Hornet-Mk-I"
+    },
+    {
+      "name": "F7C Hornet Mk II",
+      "gameName": "Anvil F7C Hornet Mk II",
+      "className": "ANVL_Hornet_F7C_Mk2",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet-mkii/F7C-Hornet-Mk-II"
+    },
+    {
+      "name": "F7C Hornet Wildfire Mk I",
+      "gameName": "Anvil F7C Hornet Wildfire Mk I",
+      "className": "ANVL_Hornet_F7C_Wildfire",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet/F7C-Hornet-Wildfire-Mk-I"
+    },
+    {
+      "name": "F7C-M Hornet Heartseeker Mk I",
+      "gameName": "Anvil F7C-M Hornet Heartseeker Mk I",
+      "className": "ANVL_Hornet_F7CM_Heartseeker",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet/F7C-M-Super-Hornet-Heartseeker-Mk-I"
+    },
+    {
+      "name": "F7C-M Hornet Heartseeker Mk II",
+      "gameName": "Anvil F7C-M Hornet Heartseeker Mk II",
+      "className": "ANVL_Hornet_F7CM_Mk2_Heartseeker",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet/F7C-M-Super-Hornet-Heartseeker-Mk-I"
+    },
+    {
+      "name": "F7C-M Super Hornet Mk I",
+      "gameName": "Anvil F7C-M Super Hornet Mk I",
+      "className": "ANVL_Hornet_F7CM",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet/F7C-M-Super-Hornet-Mk-I"
+    },
+    {
+      "name": "F7C-M Super Hornet Mk II",
+      "gameName": "Anvil F7C-M Super Hornet Mk II",
+      "className": "ANVL_Hornet_F7CM_Mk2",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet-mkii/F7C-M-Super-Hornet-Mk-II"
+    },
+    {
+      "name": "F7C-R Hornet Tracker Mk I",
+      "gameName": "Anvil F7C-R Hornet Tracker Mk I",
+      "className": "ANVL_Hornet_F7CR",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet/F7C-R-Hornet-Tracker-Mk-I"
+    },
+    {
+      "name": "F7C-R Hornet Tracker Mk II",
+      "gameName": "Anvil F7C-R Hornet Tracker Mk II",
+      "className": "ANVL_Hornet_F7CR_Mk2",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet-mkii/F7C-R-Hornet-Tracker-Mk-II"
+    },
+    {
+      "name": "F7C-S Hornet Ghost Mk I",
+      "gameName": "Anvil F7C-S Hornet Ghost Mk I",
+      "className": "ANVL_Hornet_F7CS",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet/F7C-S-Hornet-Ghost-Mk-I"
+    },
+    {
+      "name": "F7C-S Hornet Ghost Mk II",
+      "gameName": "Anvil F7C-S Hornet Ghost Mk II",
+      "className": "ANVL_Hornet_F7CS_Mk2",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-hornet-mkii/F7C-S-Hornet-Ghost-Mk-II"
+    },
+    {
+      "name": "F8A Lightning",
+      "gameName": "Anvil F8A Lightning",
+      "className": "ANVL_Lightning_F8",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F8C Lightning",
+      "gameName": "Anvil F8C Lightning",
+      "className": "ANVL_Lightning_F8C",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F8C Lightning",
+      "gameName": "Anvil F8C Lightning",
+      "className": "ANVL_Lightning_F8C_Plat",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F8C Lightning Executive Edition",
+      "gameName": "Anvil F8C Lightning Executive Edition",
+      "className": "ANVL_Lightning_F8C_Exec",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F8C Lightning Wikelo Sneak Special",
+      "gameName": "Anvil F8C Lightning Wikelo Sneak Special",
+      "className": "ANVL_Lightning_F8C_Collector_Stealth",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F8C Lightning Wikelo War Special",
+      "gameName": "Anvil F8C Lightning Wikelo War Special",
+      "className": "ANVL_Lightning_F8C_Collector_Military",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "Gladiator",
+      "gameName": "Anvil Gladiator",
+      "className": "ANVL_Gladiator",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-gladiator/Gladiator"
+    },
+    {
+      "name": "HM6 Ballista",
+      "gameName": "Anvil HM6 Ballista",
+      "className": "ANVL_Ballista",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-ballista/HM6-Ballista"
+    },
+    {
+      "name": "HM6 Ballista Dunestalker",
+      "gameName": "Anvil HM6 Ballista Dunestalker",
+      "className": "ANVL_Ballista_Dunestalker",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-ballista/Anvil-Ballista-Dunestalker"
+    },
+    {
+      "name": "HM6 Ballista Snowblind",
+      "gameName": "Anvil HM6 Ballista Snowblind",
+      "className": "ANVL_Ballista_Snowblind",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-ballista/Anvil-Ballista-Snowblind"
+    },
+    {
+      "name": "HM6 Centurion",
+      "gameName": "Anvil HM6 Centurion",
+      "className": "ANVL_Centurion",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/centurion/HM6-Centurion"
+    },
+    {
+      "name": "HM6 Spartan",
+      "gameName": "Anvil HM6 Spartan",
+      "className": "ANVL_Spartan",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/spartan/HM6-Spartan"
+    },
+    {
+      "name": "Hawk",
+      "gameName": "Anvil Hawk",
+      "className": "ANVL_Hawk",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hawk/Hawk"
+    },
+    {
+      "name": "Hurricane",
+      "gameName": "Anvil Hurricane",
+      "className": "ANVL_Hurricane",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hurricane/Hurricane"
+    },
+    {
+      "name": "Liberator",
+      "gameName": "Anvil Liberator",
+      "className": "ANVL_Liberator",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/liberator/Liberator"
+    },
+    {
+      "name": "Paladin",
+      "gameName": "Anvil Paladin",
+      "className": "ANVL_Paladin",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/paladin/Paladin"
+    },
+    {
+      "name": "Terrapin",
+      "gameName": "Anvil Terrapin",
+      "className": "ANVL_Terrapin",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/terrapin/Terrapin"
+    },
+    {
+      "name": "Terrapin Medic",
+      "gameName": "Anvil Terrapin Medic",
+      "className": "ANVL_Terrapin_Medic",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/terrapin/Terrapin-Medic"
+    },
+    {
+      "name": "Terrapin Medic Wikelo Savior Special",
+      "gameName": "Anvil Terrapin Medic Wikelo Savior Special",
+      "className": "ANVL_Terrapin_Medic_Collector_Medic",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "Valkyrie",
+      "gameName": "Anvil Valkyrie",
+      "className": "ANVL_Valkyrie",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-valkyrie/Valkyrie"
+    },
+    {
+      "name": "Valkyrie",
+      "gameName": "Anvil Valkyrie",
+      "className": "ANVL_Valkyrie_BIS2950",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/anvil-valkyrie/Valkyrie"
+    },
+    {
+      "name": "Khartu-al",
+      "gameName": "Aopoa Khartu-al",
+      "className": "XIAN_Scout",
+      "manufacturer": "Aopoa",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/khartu/Khartu-Al"
+    },
+    {
+      "name": "Nox",
+      "gameName": "Aopoa Nox",
+      "className": "XIAN_Nox",
+      "manufacturer": "Aopoa",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/nox/Nox"
+    },
+    {
+      "name": "Nox Kue",
+      "gameName": "Aopoa Nox Kue",
+      "className": "XIAN_Nox_Kue",
+      "manufacturer": "Aopoa",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/nox/Nox-Kue"
+    },
+    {
+      "name": "Nox Wikelo Special",
+      "gameName": "Aopoa Nox Wikelo Special",
+      "className": "XIAN_Nox_Collector_Mod",
+      "manufacturer": "Aopoa",
+      "pageUrl": null
+    },
+    {
+      "name": "San'tok.y\u0101i",
+      "gameName": "Aopoa San'tok.y\u0101i",
+      "className": "XNAA_SanTokYai",
+      "manufacturer": "Aopoa",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aopoa-santokyai/Santoky-i"
+    },
+    {
+      "name": "ATLS",
+      "gameName": "Argo ATLS",
+      "className": "ARGO_ATLS",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/atls/ATLS"
+    },
+    {
+      "name": "ATLS GEO",
+      "gameName": "Argo ATLS GEO",
+      "className": "ARGO_ATLS_GEO",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/atls/ATLS-GEO"
+    },
+    {
+      "name": "Argo ATLS GEO IKTI",
+      "gameName": "Argo ATLS GEO IKTI",
+      "className": "ARGO_ATLS_GEO_IKTI",
+      "manufacturer": "Banu Souli",
+      "pageUrl": null
+    },
+    {
+      "name": "Argo ATLS IKTI",
+      "gameName": "Argo ATLS IKTI",
+      "className": "ARGO_ATLS_IKTI",
+      "manufacturer": "Banu Souli",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/atls/ATLS-IKTI-Akuma"
+    },
+    {
+      "name": "Argo ATLS IKTI Akuma",
+      "gameName": "Argo ATLS IKTI Akuma",
+      "className": "ARGO_ATLS_GEO_IKTI_NTLS",
+      "manufacturer": "Unknown",
+      "pageUrl": null
+    },
+    {
+      "name": "Argo ATLS IKTI Rad",
+      "gameName": "Argo ATLS IKTI Rad",
+      "className": "ARGO_ATLS_IKTI_ARGOS",
+      "manufacturer": "Banu Souli",
+      "pageUrl": null
+    },
+    {
+      "name": "CSV-SM",
+      "gameName": "Argo CSV-SM",
+      "className": "ARGO_CSV_Cargo",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/csv/CSV-SM"
+    },
+    {
+      "name": "MOLE",
+      "gameName": "Argo MOLE",
+      "className": "ARGO_MOLE",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/argo-mole/MOLE"
+    },
+    {
+      "name": "MOTH",
+      "gameName": "Argo MOTH",
+      "className": "ARGO_MOTH",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/moth/MOTH"
+    },
+    {
+      "name": "MPUV Cargo",
+      "gameName": "Argo MPUV Cargo",
+      "className": "ARGO_MPUV",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/argo/MPUV-Cargo"
+    },
+    {
+      "name": "MPUV Personnel",
+      "gameName": "Argo MPUV Personnel",
+      "className": "ARGO_MPUV_Transport",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/argo/MPUV-Personnel"
+    },
+    {
+      "name": "MPUV Tractor",
+      "gameName": "Argo MPUV Tractor",
+      "className": "ARGO_MPUV_1T",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/argo/MPUV"
+    },
+    {
+      "name": "RAFT",
+      "gameName": "Argo RAFT",
+      "className": "ARGO_RAFT",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/raft/RAFT"
+    },
+    {
+      "name": "RAFT Wikelo Work Special",
+      "gameName": "Argo RAFT Wikelo Work Special",
+      "className": "ARGO_RAFT_Collector_Indust",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": null
+    },
+    {
+      "name": "SRV",
+      "gameName": "Argo SRV",
+      "className": "ARGO_SRV",
+      "manufacturer": "Argo Astronautics",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/argo-srv/SRV"
+    },
+    {
+      "name": "Defender",
+      "gameName": "Banu Defender",
+      "className": "BANU_Defender",
+      "manufacturer": "Banu Souli",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/defender/Defender"
+    },
+    {
+      "name": "HoverQuad",
+      "gameName": "C.O. HoverQuad",
+      "className": "CNOU_HoverQuad",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hoverquad/HoverQuad"
+    },
+    {
+      "name": "Mustang Alpha",
+      "gameName": "C.O. Mustang Alpha",
+      "className": "CNOU_Mustang_Alpha",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mustang/Mustang-Alpha"
+    },
+    {
+      "name": "Mustang Beta",
+      "gameName": "C.O. Mustang Beta",
+      "className": "CNOU_Mustang_Beta",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mustang/Mustang-Beta"
+    },
+    {
+      "name": "Mustang CitizenCon 2948 Edition",
+      "gameName": "C.O. Mustang CitizenCon 2948 Edition",
+      "className": "CNOU_Mustang_Alpha_CitizenCon2018",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mustang/Mustang-Alpha-Vindicator"
+    },
+    {
+      "name": "Mustang Delta",
+      "gameName": "C.O. Mustang Delta",
+      "className": "CNOU_Mustang_Delta",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mustang/Mustang-Delta"
+    },
+    {
+      "name": "Mustang Gamma",
+      "gameName": "C.O. Mustang Gamma",
+      "className": "CNOU_Mustang_Gamma",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mustang/Mustang-Gamma"
+    },
+    {
+      "name": "Mustang Omega",
+      "gameName": "C.O. Mustang Omega",
+      "className": "CNOU_Mustang_Omega",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mustang/Mustang-Omega"
+    },
+    {
+      "name": "Nomad",
+      "gameName": "C.O. Nomad",
+      "className": "CNOU_Nomad",
+      "manufacturer": "Consolidated Outland",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/nomad/Nomad"
+    },
+    {
+      "name": "Corsair PYAM Exec",
+      "gameName": "Corsair PYAM Exec",
+      "className": "DRAK_Corsair_Exec_Military",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Corsair PYAM Exec",
+      "gameName": "Corsair PYAM Exec",
+      "className": "DRAK_Corsair_Exec_StealthIndustrial",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "A1 Spirit",
+      "gameName": "Crusader A1 Spirit",
+      "className": "CRUS_Spirit_A1",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/spirit/A1-Spirit"
+    },
+    {
+      "name": "A2 Hercules Starlifter",
+      "gameName": "Crusader A2 Hercules Starlifter",
+      "className": "CRUS_Starlifter_A2",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/crusader-starlifter/A2-Hercules"
+    },
+    {
+      "name": "A2 Hercules Starlifter Wikelo War Special",
+      "gameName": "Crusader A2 Hercules Starlifter Wikelo War Special",
+      "className": "CRUS_Starlifter_A2_Collector_Military",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Ares Star Fighter Inferno",
+      "gameName": "Crusader Ares Star Fighter Inferno",
+      "className": "CRUS_Starfighter_Inferno",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/crusader-ares/Ares-Inferno"
+    },
+    {
+      "name": "Ares Star Fighter Inferno Wikelo War Special",
+      "gameName": "Crusader Ares Star Fighter Inferno Wikelo War Special",
+      "className": "CRUS_Starfighter_Inferno_Collector_Military",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Ares Star Fighter Ion",
+      "gameName": "Crusader Ares Star Fighter Ion",
+      "className": "CRUS_Starfighter_Ion",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/crusader-ares/Ares-Ion"
+    },
+    {
+      "name": "Ares Star Fighter Ion Wikelo Sneak Special",
+      "gameName": "Crusader Ares Star Fighter Ion Wikelo Sneak Special",
+      "className": "CRUS_Starfighter_Ion_Collector_Stealth",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "C1 Spirit",
+      "gameName": "Crusader C1 Spirit",
+      "className": "CRUS_Spirit_C1",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/spirit/C1-Spirit"
+    },
+    {
+      "name": "C1 Spirit Wikelo Special",
+      "gameName": "Crusader C1 Spirit Wikelo Special",
+      "className": "CRUS_Spirit_C1_Civilian",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "C2 Hercules Starlifter",
+      "gameName": "Crusader C2 Hercules Starlifter",
+      "className": "CRUS_Starlifter_C2",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/crusader-starlifter/C2-Hercules"
+    },
+    {
+      "name": "Intrepid",
+      "gameName": "Crusader Intrepid",
+      "className": "CRUS_Intrepid",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/intrepid/Intrepid"
+    },
+    {
+      "name": "Intrepid Wikelo Work Special",
+      "gameName": "Crusader Intrepid Wikelo Work Special",
+      "className": "CRUS_Intrepid_Collector_Indust",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "M2 Hercules Starlifter",
+      "gameName": "Crusader M2 Hercules Starlifter",
+      "className": "CRUS_Starlifter_M2",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/crusader-starlifter/M2-Hercules"
+    },
+    {
+      "name": "Mercury Star Runner",
+      "gameName": "Crusader Mercury Star Runner",
+      "className": "CRUS_Star_Runner",
+      "manufacturer": "Crusader Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/crusader-mercury-star-runner/Mercury"
+    },
+    {
+      "name": "Cutlass Black PYAM Exec",
+      "gameName": "Cutlass Black PYAM Exec",
+      "className": "DRAK_Cutlass_Black_Exec_Military",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Cutlass Black PYAM Exec",
+      "gameName": "Cutlass Black PYAM Exec",
+      "className": "DRAK_Cutlass_Black_Exec_Stealth",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Buccaneer",
+      "gameName": "Drake Buccaneer",
+      "className": "DRAK_Buccaneer",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-buccaneer/Buccaneer"
+    },
+    {
+      "name": "Caterpillar",
+      "gameName": "Drake Caterpillar",
+      "className": "DRAK_Caterpillar",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-caterpillar/Caterpillar"
+    },
+    {
+      "name": "Caterpillar",
+      "gameName": "Drake Caterpillar",
+      "className": "DRAK_Caterpillar_Boarded_ShatteredBlade",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-caterpillar/Caterpillar"
+    },
+    {
+      "name": "Caterpillar Pirate",
+      "gameName": "Drake Caterpillar Pirate",
+      "className": "DRAK_Caterpillar_Pirate",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-caterpillar/Caterpillar-Pirate-Edition"
+    },
+    {
+      "name": "Clipper",
+      "gameName": "Drake Clipper",
+      "className": "DRAK_Clipper",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/clipper/Clipper"
+    },
+    {
+      "name": "Clipper Wikelo War Special",
+      "gameName": "Drake Clipper Wikelo War Special",
+      "className": "DRAK_Clipper_Collector_Military",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Command Module",
+      "gameName": "Drake Command Module",
+      "className": "DRAK_Command_Module",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Corsair",
+      "gameName": "Drake Corsair",
+      "className": "DRAK_Corsair",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-corsair/Corsair"
+    },
+    {
+      "name": "Cutlass Black",
+      "gameName": "Drake Cutlass Black",
+      "className": "DRAK_Cutlass_Black",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Black"
+    },
+    {
+      "name": "Cutlass Black",
+      "gameName": "Drake Cutlass Black",
+      "className": "DRAK_Cutlass_Black_BIS2950",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Black"
+    },
+    {
+      "name": "Cutlass Blue",
+      "gameName": "Drake Cutlass Blue",
+      "className": "DRAK_Cutlass_Blue",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Blue"
+    },
+    {
+      "name": "Cutlass Blue",
+      "gameName": "Drake Cutlass Blue",
+      "className": "DRAK_Cutlass_Blue_BIS2950",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Blue"
+    },
+    {
+      "name": "Cutlass Red",
+      "gameName": "Drake Cutlass Red",
+      "className": "DRAK_Cutlass_Red",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Red"
+    },
+    {
+      "name": "Cutlass Red",
+      "gameName": "Drake Cutlass Red",
+      "className": "DRAK_Cutlass_Red_BIS2950",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Red"
+    },
+    {
+      "name": "Cutlass Steel",
+      "gameName": "Drake Cutlass Steel",
+      "className": "DRAK_Cutlass_Steel",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-cutlass/Cutlass-Steel"
+    },
+    {
+      "name": "Cutter",
+      "gameName": "Drake Cutter",
+      "className": "DRAK_Cutter",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cutter/Cutter"
+    },
+    {
+      "name": "Cutter Rambler",
+      "gameName": "Drake Cutter Rambler",
+      "className": "DRAK_Cutter_Rambler",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cutter/Cutter-Rambler"
+    },
+    {
+      "name": "Cutter Scout",
+      "gameName": "Drake Cutter Scout",
+      "className": "DRAK_Cutter_Scout",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cutter/Cutter-Scout"
+    },
+    {
+      "name": "Dragonfly",
+      "gameName": "Drake Dragonfly",
+      "className": "DRAK_Dragonfly",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-dragonfly/Dragonfly-Black"
+    },
+    {
+      "name": "Dragonfly Star Kitten",
+      "gameName": "Drake Dragonfly Star Kitten",
+      "className": "DRAK_Dragonfly_Pink",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Dragonfly Yellowjacket",
+      "gameName": "Drake Dragonfly Yellowjacket",
+      "className": "DRAK_Dragonfly_Yellow",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-dragonfly/Dragonfly-Yellowjacket"
+    },
+    {
+      "name": "Golem",
+      "gameName": "Drake Golem",
+      "className": "DRAK_Golem",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/golem/Golem"
+    },
+    {
+      "name": "Golem Alliance",
+      "gameName": "Drake Golem Alliance",
+      "className": "DRAK_Golem_BTALA",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Golem OX",
+      "gameName": "Drake Golem OX",
+      "className": "DRAK_Golem_OX",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/golem/Golem-OX"
+    },
+    {
+      "name": "Golem Wikelo Work Special",
+      "gameName": "Drake Golem Wikelo Work Special",
+      "className": "DRAK_Golem_Collector_Indust",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": null
+    },
+    {
+      "name": "Herald",
+      "gameName": "Drake Herald",
+      "className": "DRAK_Herald",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/herald/Herald"
+    },
+    {
+      "name": "Ironclad",
+      "gameName": "Drake Ironclad",
+      "className": "DRAK_Ironclad",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/ironclad/Ironclad"
+    },
+    {
+      "name": "Ironclad Assault",
+      "gameName": "Drake Ironclad Assault",
+      "className": "DRAK_Ironclad_Assault",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/ironclad/Ironclad-Assault"
+    },
+    {
+      "name": "Marauder",
+      "gameName": "Drake Marauder",
+      "className": "DRAK_Marauder",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/marauder/Marauder"
+    },
+    {
+      "name": "Mule",
+      "gameName": "Drake Mule",
+      "className": "DRAK_Mule",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mule/Mule"
+    },
+    {
+      "name": "Pitbull",
+      "gameName": "Drake Pitbull",
+      "className": "DRAK_Pitbull",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/pitbull/Pitbull"
+    },
+    {
+      "name": "Vulture",
+      "gameName": "Drake Vulture",
+      "className": "DRAK_Vulture",
+      "manufacturer": "Drake Interplanetary",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/drake-vulture/Vulture"
+    },
+    {
+      "name": "Blade",
+      "gameName": "Esperia Blade",
+      "className": "VNCL_Blade",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/vanduul-blade/Blade"
+    },
+    {
+      "name": "Glaive",
+      "gameName": "Esperia Glaive",
+      "className": "VNCL_Glaive",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/esperia-glaive/Glaive"
+    },
+    {
+      "name": "Prowler",
+      "gameName": "Esperia Prowler",
+      "className": "ESPR_Prowler",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/prowler/Prowler"
+    },
+    {
+      "name": "Prowler Utility",
+      "gameName": "Esperia Prowler Utility",
+      "className": "ESPR_Prowler_Utility",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/prowler/Prowler-Utility"
+    },
+    {
+      "name": "Prowler Utility Wikelo Work Special",
+      "gameName": "Esperia Prowler Utility Wikelo Work Special",
+      "className": "ESPR_Prowler_Utility_Collector_Indust",
+      "manufacturer": "Esperia",
+      "pageUrl": null
+    },
+    {
+      "name": "Stinger",
+      "gameName": "Esperia Stinger",
+      "className": "VNCL_Stinger",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/stinger/Stinger"
+    },
+    {
+      "name": "Talon",
+      "gameName": "Esperia Talon",
+      "className": "ESPR_Talon",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/talon/Talon"
+    },
+    {
+      "name": "Talon Shrike",
+      "gameName": "Esperia Talon Shrike",
+      "className": "ESPR_Talon_Shrike",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/talon/Talon-Shrike"
+    },
+    {
+      "name": "F8C Lightning PYAM Exec",
+      "gameName": "F8C Lightning PYAM Exec",
+      "className": "ANVL_Lightning_F8C_Exec_Military",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "F8C Lightning PYAM Exec",
+      "gameName": "F8C Lightning PYAM Exec",
+      "className": "ANVL_Lightning_F8C_Exec_Stealth",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "Hyun",
+      "gameName": "Gatac Hyun",
+      "className": "GAMA_Hyun",
+      "manufacturer": "Gatac Manufacture",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hyun/Hy-n"
+    },
+    {
+      "name": "Railen",
+      "gameName": "Gatac Railen",
+      "className": "GAMA_Railen",
+      "manufacturer": "Gatac Manufacture",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/railen/Railen"
+    },
+    {
+      "name": "Syulen",
+      "gameName": "Gatac Syulen",
+      "className": "GAMA_Syulen",
+      "manufacturer": "Gatac Manufacture",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/syulen/Syulen"
+    },
+    {
+      "name": "Tyilui",
+      "gameName": "Gatac Tyilui",
+      "className": "GAMA_Tyilui",
+      "manufacturer": "Gatac Manufacture",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/tyilui/Tyilui"
+    },
+    {
+      "name": "Basher",
+      "gameName": "Grey's Basher",
+      "className": "GLSN_Basher",
+      "manufacturer": "Grey's Market",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/basher/Basher"
+    },
+    {
+      "name": "Shiv",
+      "gameName": "Grey's Shiv",
+      "className": "GLSN_Shiv",
+      "manufacturer": "Grey's Market",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/shiv/Shiv"
+    },
+    {
+      "name": "MDC",
+      "gameName": "Greycat MDC",
+      "className": "GRIN_MDC",
+      "manufacturer": "Greycat Industrial",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mdc/MDC"
+    },
+    {
+      "name": "MTC",
+      "gameName": "Greycat MTC",
+      "className": "GRIN_MTC",
+      "manufacturer": "Greycat Industrial",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mtc/MTC"
+    },
+    {
+      "name": "PTV",
+      "gameName": "Greycat PTV",
+      "className": "GRIN_PTV",
+      "manufacturer": "Greycat Industrial",
+      "pageUrl": null
+    },
+    {
+      "name": "ROC",
+      "gameName": "Greycat ROC",
+      "className": "GRIN_ROC",
+      "manufacturer": "Greycat Industrial",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/roc/ROC"
+    },
+    {
+      "name": "ROC-DS",
+      "gameName": "Greycat ROC-DS",
+      "className": "GRIN_ROC_DS",
+      "manufacturer": "Greycat Industrial",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/roc/ROC-DS"
+    },
+    {
+      "name": "STV",
+      "gameName": "Greycat STV",
+      "className": "GRIN_STV",
+      "manufacturer": "Greycat Industrial",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/stv/STV"
+    },
+    {
+      "name": "UTV",
+      "gameName": "Greycat UTV",
+      "className": "GRIN_UTV",
+      "manufacturer": "Greycat Industrial",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/utv/UTV"
+    },
+    {
+      "name": "Hornet F7A Mk II PYAM Exec",
+      "gameName": "Hornet F7A Mk II PYAM Exec",
+      "className": "ANVL_Hornet_F7A_Mk2_Exec_Military",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "Hornet F7A Mk II PYAM Exec",
+      "gameName": "Hornet F7A Mk II PYAM Exec",
+      "className": "ANVL_Hornet_F7A_Mk2_Exec_Stealth",
+      "manufacturer": "Anvil Aerospace",
+      "pageUrl": null
+    },
+    {
+      "name": "L-21 Wolf",
+      "gameName": "Kruger L-21 Wolf",
+      "className": "KRIG_L21_Wolf",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/wolf/L-21-Wolf"
+    },
+    {
+      "name": "L-21 Wolf Wikelo Sneak Special",
+      "gameName": "Kruger L-21 Wolf Wikelo Sneak Special",
+      "className": "KRIG_L21_Wolf_Collector_Stealth",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": null
+    },
+    {
+      "name": "L-21 Wolf Wikelo War Special",
+      "gameName": "Kruger L-21 Wolf Wikelo War Special",
+      "className": "KRIG_L21_Wolf_Collector_Military",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": null
+    },
+    {
+      "name": "L-22 Alpha Wolf",
+      "gameName": "Kruger L-22 Alpha Wolf",
+      "className": "KRIG_L22_AlphaWolf",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/wolf/L-22-Alpha-Wolf"
+    },
+    {
+      "name": "L-22 Alpha Wolf Wikelo War Special",
+      "gameName": "Kruger L-22 Alpha Wolf Wikelo War Special",
+      "className": "KRIG_L22_AlphaWolf_Collector_Military",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": null
+    },
+    {
+      "name": "P-52 Merlin",
+      "gameName": "Kruger P-52 Merlin",
+      "className": "KRIG_P52_Merlin",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/p52-merlin/P-52-Merlin"
+    },
+    {
+      "name": "P-72 Archimedes",
+      "gameName": "Kruger P-72 Archimedes",
+      "className": "KRIG_P72_Archimedes",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/p72-archimedes/P-72-Archimedes"
+    },
+    {
+      "name": "P-72 Archimedes Emerald",
+      "gameName": "Kruger P-72 Archimedes Emerald",
+      "className": "KRIG_P72_Archimedes_Emerald",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/p72-archimedes/P-72-Archimedes-Emerald"
+    },
+    {
+      "name": "S-65 Stingray",
+      "gameName": "Kruger S-65 Stingray",
+      "className": "KRIG_S65_Stingray",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/s-65-stingray/S-65-Stingray"
+    },
+    {
+      "name": "S-65 Stingray",
+      "gameName": "Kruger S-65 Stingray",
+      "className": "KRIG_S65_Stingray_BALLISTIC",
+      "manufacturer": "Kruger Intergalactic",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/s-65-stingray/S-65-Stingray"
+    },
+    {
+      "name": "MISC Fortune",
+      "gameName": "MISC Fortune",
+      "className": "MISC_Fortune",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/fortune/Fortune"
+    },
+    {
+      "name": "MISC Fortune Wikelo Special",
+      "gameName": "MISC Fortune Wikelo Special",
+      "className": "MISC_Fortune_Collector_Industrial",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": null
+    },
+    {
+      "name": "MISC Freelancer",
+      "gameName": "MISC Freelancer",
+      "className": "MISC_Freelancer",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/misc-freelancer/Freelancer"
+    },
+    {
+      "name": "MISC Freelancer DUR",
+      "gameName": "MISC Freelancer DUR",
+      "className": "MISC_Freelancer_DUR",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/misc-freelancer/Freelancer-DUR"
+    },
+    {
+      "name": "MISC Freelancer MAX",
+      "gameName": "MISC Freelancer MAX",
+      "className": "MISC_Freelancer_MAX",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/misc-freelancer/Freelancer-MAX"
+    },
+    {
+      "name": "MISC Freelancer MIS",
+      "gameName": "MISC Freelancer MIS",
+      "className": "MISC_Freelancer_MIS",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/misc-freelancer/Freelancer-MIS"
+    },
+    {
+      "name": "MISC Hull A",
+      "gameName": "MISC Hull A",
+      "className": "MISC_Hull_A",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hull/Hull-A"
+    },
+    {
+      "name": "MISC Hull B",
+      "gameName": "MISC Hull B",
+      "className": "MISC_Hull_B",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hull/Hull-B"
+    },
+    {
+      "name": "MISC Hull C",
+      "gameName": "MISC Hull C",
+      "className": "MISC_Hull_C",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hull/Hull-C"
+    },
+    {
+      "name": "MISC Prospector",
+      "gameName": "MISC Prospector",
+      "className": "MISC_Prospector",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/misc-prospector/Prospector"
+    },
+    {
+      "name": "MISC Prospector Alliance",
+      "gameName": "MISC Prospector Alliance",
+      "className": "MISC_Prospector_BTALA",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": null
+    },
+    {
+      "name": "MISC Prospector Wikelo Work Special",
+      "gameName": "MISC Prospector Wikelo Work Special",
+      "className": "MISC_Prospector_Collector_Indust",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": null
+    },
+    {
+      "name": "MISC Reliant Kore",
+      "gameName": "MISC Reliant Kore",
+      "className": "MISC_Reliant",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/reliant/Reliant-Kore"
+    },
+    {
+      "name": "MISC Reliant Mako",
+      "gameName": "MISC Reliant Mako",
+      "className": "MISC_Reliant_Mako",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/reliant/Reliant-Mako"
+    },
+    {
+      "name": "MISC Reliant Sen",
+      "gameName": "MISC Reliant Sen",
+      "className": "MISC_Reliant_Sen",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/reliant/Reliant-Sen"
+    },
+    {
+      "name": "MISC Reliant Tana",
+      "gameName": "MISC Reliant Tana",
+      "className": "MISC_Reliant_Tana",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/reliant/Reliant-Tana"
+    },
+    {
+      "name": "MISC Starfarer",
+      "gameName": "MISC Starfarer",
+      "className": "MISC_Starfarer",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/misc-starfarer/Starfarer"
+    },
+    {
+      "name": "MISC Starfarer Gemini",
+      "gameName": "MISC Starfarer Gemini",
+      "className": "MISC_Starfarer_Gemini",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/misc-starfarer/Starfarer-Gemini"
+    },
+    {
+      "name": "MISC Starlancer MAX",
+      "gameName": "MISC Starlancer MAX",
+      "className": "MISC_Starlancer_Max",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/starlancer/Starlancer-MAX"
+    },
+    {
+      "name": "MISC Starlancer MAX Wikelo Work Special",
+      "gameName": "MISC Starlancer MAX Wikelo Work Special",
+      "className": "MISC_Starlancer_Max_Collector_Indust",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": null
+    },
+    {
+      "name": "MISC Starlancer TAC",
+      "gameName": "MISC Starlancer TAC",
+      "className": "MISC_Starlancer_TAC",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/starlancer/Starlancer-TAC"
+    },
+    {
+      "name": "MISC Starlancer TAC Wikelo War Special",
+      "gameName": "MISC Starlancer TAC Wikelo War Special",
+      "className": "MISC_Starlancer_TAC_Collector_Military",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": null
+    },
+    {
+      "name": "MISC Starlite",
+      "gameName": "MISC Starlite",
+      "className": "MISC_Starlite",
+      "manufacturer": "Musashi Industrial and Starflight Concern",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/starlite/Starlite"
+    },
+    {
+      "name": "Fury",
+      "gameName": "Mirai Fury",
+      "className": "MISC_Fury",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/fury/Fury"
+    },
+    {
+      "name": "Fury LX",
+      "gameName": "Mirai Fury LX",
+      "className": "MISC_Fury_LX",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/fury/Fury-LX"
+    },
+    {
+      "name": "Fury MX",
+      "gameName": "Mirai Fury MX",
+      "className": "MISC_Fury_Miru",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/fury/Fury-MX"
+    },
+    {
+      "name": "Guardian",
+      "gameName": "Mirai Guardian",
+      "className": "MRAI_Guardian",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/guardian/Guardian"
+    },
+    {
+      "name": "Guardian MX",
+      "gameName": "Mirai Guardian MX",
+      "className": "MRAI_Guardian_MX",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/guardian/Guardian-MX"
+    },
+    {
+      "name": "Guardian MX Wikelo War Special",
+      "gameName": "Mirai Guardian MX Wikelo War Special",
+      "className": "MRAI_Guardian_MX_Collector_Military",
+      "manufacturer": "Mirai",
+      "pageUrl": null
+    },
+    {
+      "name": "Guardian QI",
+      "gameName": "Mirai Guardian QI",
+      "className": "MRAI_Guardian_QI",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/guardian/Guardian-QI"
+    },
+    {
+      "name": "Guardian QI Wikelo Special",
+      "gameName": "Mirai Guardian QI Wikelo Special",
+      "className": "MRAI_Guardian_QI_Collector_Indust",
+      "manufacturer": "Mirai",
+      "pageUrl": null
+    },
+    {
+      "name": "Guardian Wikelo War Special",
+      "gameName": "Mirai Guardian Wikelo War Special",
+      "className": "MRAI_Guardian_Military",
+      "manufacturer": "Mirai",
+      "pageUrl": null
+    },
+    {
+      "name": "Pulse",
+      "gameName": "Mirai Pulse",
+      "className": "MRAI_Pulse",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mirai-pulse/Pulse"
+    },
+    {
+      "name": "Pulse LX",
+      "gameName": "Mirai Pulse LX",
+      "className": "MRAI_Pulse_LX",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/mirai-pulse/Pulse-LX"
+    },
+    {
+      "name": "Razor",
+      "gameName": "Mirai Razor",
+      "className": "MISC_Razor",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/razor/Razor"
+    },
+    {
+      "name": "Razor EX",
+      "gameName": "Mirai Razor EX",
+      "className": "MISC_Razor_EX",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/razor/Razor-EX"
+    },
+    {
+      "name": "Razor LX",
+      "gameName": "Mirai Razor LX",
+      "className": "MISC_Razor_LX",
+      "manufacturer": "Mirai",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/razor/Razor-LX"
+    },
+    {
+      "name": "100i",
+      "gameName": "Origin 100i",
+      "className": "ORIG_100i",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-100/100i"
+    },
+    {
+      "name": "125a",
+      "gameName": "Origin 125a",
+      "className": "ORIG_125a",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-100/125a"
+    },
+    {
+      "name": "135c",
+      "gameName": "Origin 135c",
+      "className": "ORIG_135c",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-100/135c"
+    },
+    {
+      "name": "300i",
+      "gameName": "Origin 300i",
+      "className": "ORIG_300i",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-300/300i"
+    },
+    {
+      "name": "315p",
+      "gameName": "Origin 315p",
+      "className": "ORIG_315p",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-300/315p"
+    },
+    {
+      "name": "325a",
+      "gameName": "Origin 325a",
+      "className": "ORIG_325a",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-300/325a"
+    },
+    {
+      "name": "350r",
+      "gameName": "Origin 350r",
+      "className": "ORIG_350r",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-300/350r"
+    },
+    {
+      "name": "400i",
+      "gameName": "Origin 400i",
+      "className": "ORIG_400i",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/400i/400i"
+    },
+    {
+      "name": "600i",
+      "gameName": "Origin 600i",
+      "className": "ORIG_600i",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/600i/600i-Explorer"
+    },
+    {
+      "name": "600i 2951 BIS",
+      "gameName": "Origin 600i 2951 BIS",
+      "className": "ORIG_600i_BIS2951",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/600i/600i-Explorer"
+    },
+    {
+      "name": "600i Executive Edition",
+      "gameName": "Origin 600i Executive Edition",
+      "className": "ORIG_600i_Executive_Edition",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": null
+    },
+    {
+      "name": "600i Touring",
+      "gameName": "Origin 600i Touring",
+      "className": "ORIG_600i_Touring",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/600i/600i-Touring"
+    },
+    {
+      "name": "85X Limited",
+      "gameName": "Origin 85X Limited",
+      "className": "ORIG_85X",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/85x/85X"
+    },
+    {
+      "name": "890 Jump",
+      "gameName": "Origin 890 Jump",
+      "className": "ORIG_890Jump",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/890-jump/890-Jump"
+    },
+    {
+      "name": "M50 Interceptor",
+      "gameName": "Origin M50 Interceptor",
+      "className": "ORIG_m50",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/origin-m50/M50"
+    },
+    {
+      "name": "M80",
+      "gameName": "Origin M80",
+      "className": "ORIG_m80",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/m80/M80"
+    },
+    {
+      "name": "X1",
+      "gameName": "Origin X1",
+      "className": "ORIG_X1",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/x1/X1"
+    },
+    {
+      "name": "X1 Force",
+      "gameName": "Origin X1 Force",
+      "className": "ORIG_X1_Force",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/x1/X1-Force"
+    },
+    {
+      "name": "X1 Velocity",
+      "gameName": "Origin X1 Velocity",
+      "className": "ORIG_X1_Velocity",
+      "manufacturer": "Origin Jumpworks",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/x1/X1-Velocity"
+    },
+    {
+      "name": "Apollo Medivac",
+      "gameName": "RSI Apollo Medivac",
+      "className": "RSI_Apollo_Medivac",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-apollo/Apollo-Medivac"
+    },
+    {
+      "name": "Apollo Triage",
+      "gameName": "RSI Apollo Triage",
+      "className": "RSI_Apollo_Triage",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-apollo/Apollo-Triage"
+    },
+    {
+      "name": "Apollo Triage Wikelo Sneak Special",
+      "gameName": "RSI Apollo Triage Wikelo Sneak Special",
+      "className": "RSI_Apollo_Triage_Collector_Stealth",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Aurora Mk I LX",
+      "gameName": "RSI Aurora Mk I  LX",
+      "className": "RSI_Aurora_GS_LX",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-aurora/Aurora-Mk-I-LX"
+    },
+    {
+      "name": "Aurora Mk I CL",
+      "gameName": "RSI Aurora Mk I CL",
+      "className": "RSI_Aurora_GS_CL",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-aurora/Aurora-Mk-I-CL"
+    },
+    {
+      "name": "Aurora Mk I ES",
+      "gameName": "RSI Aurora Mk I ES",
+      "className": "RSI_Aurora_GS_ES",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-aurora/Aurora-Mk-I-ES"
+    },
+    {
+      "name": "Aurora Mk I LN",
+      "gameName": "RSI Aurora Mk I LN",
+      "className": "RSI_Aurora_GS_LN",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-aurora/Aurora-Mk-I-LN"
+    },
+    {
+      "name": "Aurora Mk I MR",
+      "gameName": "RSI Aurora Mk I MR",
+      "className": "RSI_Aurora_GS_MR",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-aurora/Aurora-Mk-I-MR"
+    },
+    {
+      "name": "Aurora Mk I SE",
+      "gameName": "RSI Aurora Mk I SE",
+      "className": "RSI_Aurora_GS_SE",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-aurora/Aurora-Mk-I-SE"
+    },
+    {
+      "name": "Aurora Mk II",
+      "gameName": "RSI Aurora Mk II",
+      "className": "RSI_Aurora_Mk2",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/aurora-mk-ii/Aurora-Mk-II"
+    },
+    {
+      "name": "Constellation Mk IV Andromeda",
+      "gameName": "RSI Constellation Mk IV Andromeda",
+      "className": "RSI_Constellation_Andromeda_GS",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-constellation/Constellation-Mk-IV-Andromeda"
+    },
+    {
+      "name": "Constellation Mk IV Andromeda",
+      "gameName": "RSI Constellation Mk IV Andromeda",
+      "className": "RSI_Constellation_Andromeda_GS_Display",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-constellation/Constellation-Mk-IV-Andromeda"
+    },
+    {
+      "name": "Constellation Mk IV Aquila",
+      "gameName": "RSI Constellation Mk IV Aquila",
+      "className": "RSI_Constellation_Aquila_GS",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-constellation/Constellation-Mk-IV-Aquila"
+    },
+    {
+      "name": "Constellation Mk IV Phoenix",
+      "gameName": "RSI Constellation Mk IV Phoenix",
+      "className": "RSI_Constellation_Phoenix",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-constellation/Constellation-Mk-IV-Phoenix"
+    },
+    {
+      "name": "Constellation Mk IV Phoenix",
+      "gameName": "RSI Constellation Mk IV Phoenix",
+      "className": "RSI_Constellation_Phoenix_GS",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-constellation/Constellation-Mk-IV-Phoenix"
+    },
+    {
+      "name": "Constellation Mk IV Taurus",
+      "gameName": "RSI Constellation Mk IV Taurus",
+      "className": "RSI_Constellation_Taurus",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-constellation/Constellation-Mk-IV-Taurus"
+    },
+    {
+      "name": "Constellation Mk IV Taurus",
+      "gameName": "RSI Constellation Mk IV Taurus",
+      "className": "RSI_Constellation_Taurus_GS",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-constellation/Constellation-Mk-IV-Taurus"
+    },
+    {
+      "name": "Constellation Mk IV Taurus Wikelo War Special",
+      "gameName": "RSI Constellation Mk IV Taurus Wikelo War Special",
+      "className": "RSI_Constellation_Taurus_GS_Military",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Constellation Mk V Centaurus",
+      "gameName": "RSI Constellation Mk V Centaurus",
+      "className": "RSI_Constellation_Mk5_Centaurus",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/constellation-mk-v/Constellation-Mk-V-Centaurus"
+    },
+    {
+      "name": "Constellation Mk V Centaurus",
+      "gameName": "RSI Constellation Mk V Centaurus",
+      "className": "RSI_Constellation_Mk5_Centaurus_Display",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/constellation-mk-v/Constellation-Mk-V-Centaurus"
+    },
+    {
+      "name": "Galaxy",
+      "gameName": "RSI Galaxy",
+      "className": "RSI_Galaxy",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/galaxy/Galaxy"
+    },
+    {
+      "name": "Galaxy",
+      "gameName": "RSI Galaxy",
+      "className": "RSI_Galaxy_TEMP_Cargo",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/galaxy/Galaxy"
+    },
+    {
+      "name": "Galaxy",
+      "gameName": "RSI Galaxy",
+      "className": "RSI_Galaxy_TEMP_Medical",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/galaxy/Galaxy"
+    },
+    {
+      "name": "Hermes",
+      "gameName": "RSI Hermes",
+      "className": "RSI_Hermes",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/hermes/Hermes"
+    },
+    {
+      "name": "Lynx",
+      "gameName": "RSI Lynx",
+      "className": "RSI_Lynx",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/ursa/Lynx"
+    },
+    {
+      "name": "Mantis",
+      "gameName": "RSI Mantis",
+      "className": "RSI_Mantis",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-mantis/Mantis"
+    },
+    {
+      "name": "Meteor",
+      "gameName": "RSI Meteor",
+      "className": "RSI_Meteor",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/rsi-meteor/Meteor"
+    },
+    {
+      "name": "Meteor PYAM Exec",
+      "gameName": "RSI Meteor PYAM Exec",
+      "className": "RSI_Meteor_Collector_Military",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Meteor Wikelo Sneak Special",
+      "gameName": "RSI Meteor Wikelo Sneak Special",
+      "className": "RSI_Meteor_Collector_Stealth",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Perseus",
+      "gameName": "RSI Perseus",
+      "className": "RSI_Perseus",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/perseus/Perseus"
+    },
+    {
+      "name": "Polaris",
+      "gameName": "RSI Polaris",
+      "className": "RSI_Polaris",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/polaris/Polaris"
+    },
+    {
+      "name": "Polaris",
+      "gameName": "RSI Polaris",
+      "className": "RSI_Polaris_Collector_Military",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/polaris/Polaris"
+    },
+    {
+      "name": "Salvation",
+      "gameName": "RSI Salvation",
+      "className": "RSI_Salvation",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/salvation/Salvation"
+    },
+    {
+      "name": "Scorpius",
+      "gameName": "RSI Scorpius",
+      "className": "RSI_Scorpius",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/scorpius/Scorpius"
+    },
+    {
+      "name": "Scorpius Antares",
+      "gameName": "RSI Scorpius Antares",
+      "className": "RSI_Scorpius_Antares",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/scorpius/Scorpius-Antares"
+    },
+    {
+      "name": "Scorpius Wikelo Sneak Special",
+      "gameName": "RSI Scorpius Wikelo Sneak Special",
+      "className": "RSI_Scorpius_Stealth",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Skylark",
+      "gameName": "RSI Skylark",
+      "className": "RSI_Skylark",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/skylark/Skylark"
+    },
+    {
+      "name": "Skylark",
+      "gameName": "RSI Skylark",
+      "className": "RSI_Skylark_Display",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/skylark/Skylark"
+    },
+    {
+      "name": "Ursa",
+      "gameName": "RSI Ursa",
+      "className": "RSI_Ursa_Rover",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/ursa/Ursa"
+    },
+    {
+      "name": "Ursa Fortuna",
+      "gameName": "RSI Ursa Fortuna",
+      "className": "RSI_Ursa_Rover_Emerald",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/ursa/Ursa-Fortuna"
+    },
+    {
+      "name": "Ursa Medivac",
+      "gameName": "RSI Ursa Medivac",
+      "className": "RSI_Ursa_Medivac",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/ursa/Ursa-Medivac"
+    },
+    {
+      "name": "Ursa Medivac Wikelo Special",
+      "gameName": "RSI Ursa Medivac Wikelo Special",
+      "className": "RSI_Ursa_Medivac_Stealth",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Zeus Mk II CL",
+      "gameName": "RSI Zeus Mk II CL",
+      "className": "RSI_Zeus_CL",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/zeus-mk-ii/Zeus-Mk-II-CL"
+    },
+    {
+      "name": "Zeus Mk II CL",
+      "gameName": "RSI Zeus Mk II CL",
+      "className": "RSI_Zeus_CL_Collector_Indust",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/zeus-mk-ii/Zeus-Mk-II-CL"
+    },
+    {
+      "name": "Zeus Mk II ES",
+      "gameName": "RSI Zeus Mk II ES",
+      "className": "RSI_Zeus_ES",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/zeus-mk-ii/Zeus-Mk-II-ES"
+    },
+    {
+      "name": "Zeus Mk II ES Wikelo Work Special",
+      "gameName": "RSI Zeus Mk II ES Wikelo Work Special",
+      "className": "RSI_Zeus_ES_Collector_Indust",
+      "manufacturer": "Roberts Space Industries",
+      "pageUrl": null
+    },
+    {
+      "name": "Syulen PYAM Exec",
+      "gameName": "Syulen PYAM Exec",
+      "className": "GAMA_Syulen_Exec_Military",
+      "manufacturer": "Gatac Manufacture",
+      "pageUrl": null
+    },
+    {
+      "name": "Syulen PYAM Exec",
+      "gameName": "Syulen PYAM Exec",
+      "className": "GAMA_Syulen_Exec_Stealth",
+      "manufacturer": "Gatac Manufacture",
+      "pageUrl": null
+    },
+    {
+      "name": "Cyclone",
+      "gameName": "Tumbril Cyclone",
+      "className": "TMBL_Cyclone",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cyclone/Cyclone"
+    },
+    {
+      "name": "Cyclone AA",
+      "gameName": "Tumbril Cyclone AA",
+      "className": "TMBL_Cyclone_AA",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cyclone/Cyclone-AA"
+    },
+    {
+      "name": "Cyclone MT",
+      "gameName": "Tumbril Cyclone MT",
+      "className": "TMBL_Cyclone_MT",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cyclone/Cyclone-MT"
+    },
+    {
+      "name": "Cyclone RC",
+      "gameName": "Tumbril Cyclone RC",
+      "className": "TMBL_Cyclone_RC",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cyclone/Cyclone-RC"
+    },
+    {
+      "name": "Cyclone RN",
+      "gameName": "Tumbril Cyclone RN",
+      "className": "TMBL_Cyclone_RN",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cyclone/Cyclone-RN"
+    },
+    {
+      "name": "Cyclone TR",
+      "gameName": "Tumbril Cyclone TR",
+      "className": "TMBL_Cyclone_TR",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/cyclone/Cyclone-TR"
+    },
+    {
+      "name": "Nova",
+      "gameName": "Tumbril Nova",
+      "className": "TMBL_Nova",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/nova-tank/Nova"
+    },
+    {
+      "name": "Storm",
+      "gameName": "Tumbril Storm",
+      "className": "TMBL_Storm",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/storm/Storm"
+    },
+    {
+      "name": "Storm AA",
+      "gameName": "Tumbril Storm AA",
+      "className": "TMBL_Storm_AA",
+      "manufacturer": "Tumbril Land Systems",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/storm/Storm-AA"
+    },
+    {
+      "name": "Mauler Destroyer",
+      "gameName": "Vanduul Mauler Destroyer",
+      "className": "VNCL_Mauler",
+      "manufacturer": "Vanduul Clans",
+      "pageUrl": null
+    },
+    {
+      "name": "Vanduul Scythe",
+      "gameName": "Vanduul Scythe",
+      "className": "VNCL_Scythe",
+      "manufacturer": "Esperia",
+      "pageUrl": "https://robertsspaceindustries.com/en/pledge/ships/scythe/Scythe"
+    }
+  ]
+}

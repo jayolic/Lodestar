@@ -157,6 +157,7 @@ export function LodestarApp() {
   const playerFix = usePlayerFix();
 
   const [panel, setPanel] = useState<Panel>("contracts");
+  const [deckPanel, setDeckPanel] = useState<Panel>("contracts");
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<MissionSummary[]>([]);
   const [missionTotal, setMissionTotal] = useState(0);
@@ -867,6 +868,18 @@ export function LodestarApp() {
       }
     : { mode: "idle", label: t("logOff"), detail: t("logOffDetail") };
 
+  if (panel === "cockpit") {
+    return (
+      <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-hidden px-2 py-2 text-[#e7eef3]">
+        <CockpitPanel
+          onLeaveDeck={() => {
+            setPanel(deckPanel === "cockpit" ? "contracts" : deckPanel);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-x-hidden text-[#e7eef3]">
       <header className="flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-2 md:px-4">
@@ -962,8 +975,11 @@ export function LodestarApp() {
             size="sm"
             variant={panel === id ? "default" : "outline"}
             onClick={() => {
+              if (id === "cockpit") {
+                setDeckPanel(panel);
+                setMapOpen(false);
+              }
               setPanel(id);
-              if (id === "cockpit") setMapOpen(false);
               setOpenMission(null);
               setOpenBlueprint(null);
             }}
@@ -998,8 +1014,11 @@ export function LodestarApp() {
               variant={panel === id ? "default" : "ghost"}
               className="justify-start"
               onClick={() => {
+                if (id === "cockpit") {
+                  setDeckPanel(panel);
+                  setMapOpen(false);
+                }
                 setPanel(id);
-                if (id === "cockpit") setMapOpen(false);
                 setStatusOpen(false);
                 setOpenMission(null);
                 setOpenBlueprint(null);
@@ -1224,9 +1243,7 @@ export function LodestarApp() {
           }`}
         >
           <div className="@container min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
-            {panel === "cockpit" ? null : (
-              <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
-            )}
+            <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
             {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
@@ -1488,11 +1505,12 @@ export function LodestarApp() {
                   ) : null}
                 </div>
                 {telemetry?.vehicle ? (
-                  <div className="min-h-[260px]">
+                  <div className="min-h-[420px]">
                     <ShipViewer
                       vehicle={telemetry.vehicle}
                       manufacturer={telemetry.vehicleManufacturer}
                       role={telemetry.vehicleClass}
+                      className={telemetry.vehicleClass}
                       vehicleType={telemetry.vehicleType}
                     />
                   </div>
@@ -1501,7 +1519,6 @@ export function LodestarApp() {
               </section>
             ) : null}
 
-            {panel === "cockpit" ? <CockpitPanel /> : null}
 
             <input
               id="lodestar-log-file"
