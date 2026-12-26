@@ -5,7 +5,7 @@ export function restoreChromeScroll(root: {
   body?: { scrollTop: number; scrollLeft: number } | null;
   scrollingElement?: { scrollTop: number; scrollLeft: number } | null;
 }) {
-  root.scrollTo?.(0, 0);
+  if (typeof root.scrollTo === "function") root.scrollTo.call(root, 0, 0);
   if (root.documentElement) {
     root.documentElement.scrollTop = 0;
     root.documentElement.scrollLeft = 0;

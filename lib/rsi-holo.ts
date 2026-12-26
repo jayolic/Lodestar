@@ -155,12 +155,14 @@ export function hologramCropScript(): string {
   function fillViewer(canvas) {
     var node = canvas.parentElement;
     while (node && node !== document.body) {
+      node.style.minHeight = "0px";
       node.style.width = "100%";
       node.style.height = "100%";
       node.style.maxWidth = "none";
       node.style.maxHeight = "none";
       node = node.parentElement;
     }
+    canvas.style.minHeight = "0px";
     canvas.style.pointerEvents = "auto";
     canvas.style.touchAction = "none";
     canvas.style.cursor = "grab";

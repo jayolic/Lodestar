@@ -118,6 +118,7 @@ export function ShipViewer({
       doc.body.style.height = "100%";
       doc.body.style.margin = "0";
       doc.body.style.overflow = "hidden";
+      canvas.style.minHeight = "0px";
       canvas.style.pointerEvents = "auto";
       canvas.style.touchAction = "none";
       canvas.style.cursor = "grab";
@@ -126,6 +127,7 @@ export function ShipViewer({
       canvas.style.height = "100%";
       let node: HTMLElement | null = canvas.parentElement;
       while (node && node !== doc.body) {
+        node.style.minHeight = "0px";
         node.style.width = "100%";
         node.style.height = "100%";
         node.style.maxWidth = "none";

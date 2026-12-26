@@ -42,6 +42,7 @@ test("hologram crop keeps the RSI orbit hitzone so click-drag can rotate the shi
   assert.match(script, /data-rsi-component="ShipDetailPage"/);
   assert.match(script, /primeViewer/);
   assert.match(script, /scrollIntoView/);
+  assert.match(script, /node\.style\.minHeight = "0px"/);
 });
 
 test("hologram zoom keeps a large ship inside the host and enlarges a small ship", () => {

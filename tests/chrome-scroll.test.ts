@@ -17,6 +17,23 @@ test("restoreChromeScroll puts the window and document back at the top", () => {
   assert.equal(body.scrollTop, 0);
 });
 
+test("restoreChromeScroll calls scrollTo on the same object that owns it", () => {
+  const calls: Array<[number, number]> = [];
+  const root = {
+    owner: "chrome",
+    scrollTo(this: { owner: string }, x: number, y: number) {
+      if (this.owner !== "chrome") throw new TypeError("Illegal invocation");
+      calls.push([x, y]);
+    },
+    documentElement: { scrollTop: 40, scrollLeft: 4 },
+    body: { scrollTop: 40, scrollLeft: 4 },
+    scrollingElement: { scrollTop: 40, scrollLeft: 4 },
+  };
+  restoreChromeScroll(root);
+  assert.deepEqual(calls, [[0, 0]]);
+  assert.equal(root.documentElement.scrollTop, 0);
+});
+
 test("restoreWindowChrome resets the window and the document after a focus restore", () => {
   const calls: Array<[number, number]> = [];
   const documentElement = { scrollTop: 220, scrollLeft: 8 };
