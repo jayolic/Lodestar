@@ -206,19 +206,16 @@ export function FindPanel() {
   );
 }
 
-export function StockPanel() {
+export function InventoryPanel() {
   const [state, update] = useCompanion();
   const [name, setName] = useState("Gold");
   const [quantity, setQuantity] = useState("8");
   const [location, setLocation] = useState("Area18");
-  const [amount, setAmount] = useState("10000");
-  const [note, setNote] = useState("Trade sale");
   const groups = stockByLocation(state.stock);
-  const balance = ledgerBalance(state.ledger);
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Inventory stays on this computer, grouped by location. Mark cargo in transit while it is on the ship. The ledger is aUEC in and out.</p>
+      <p className="text-sm leading-6 text-cyan-50/70">Inventory stays on this computer, grouped by location. Mark cargo in transit while it is on the ship. Type the item yourself. Lodestar does not read inventory from the game.</p>
       <div className="grid gap-2 @xl:grid-cols-3">
         <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Item" />
         <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="Quantity" />
@@ -276,45 +273,56 @@ export function StockPanel() {
           </ul>
         </div>
       ))}
-      <div className="rounded-xl border border-cyan-200/20 p-3 space-y-2">
-        <p className="text-sm font-medium">aUEC ledger · balance {balance.toLocaleString()}</p>
-        <div className="grid gap-2 @xl:grid-cols-2">
-          <Input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" />
-          <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Note" />
-        </div>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            onClick={() =>
-              update({
-                ...state,
-                ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "income", note }, ...state.ledger],
-              })
-            }
-          >
-            Income
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              update({
-                ...state,
-                ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "spend", note }, ...state.ledger],
-              })
-            }
-          >
-            Spend
-          </Button>
-        </div>
-        <ul className="text-xs text-cyan-50/70">
-          {state.ledger.slice(0, 8).map((entry) => (
-            <li key={entry.id}>
-              {entry.kind} {entry.amount.toLocaleString()} · {entry.note}
-            </li>
-          ))}
-        </ul>
+    </section>
+  );
+}
+
+export function LedgerPanel() {
+  const [state, update] = useCompanion();
+  const [amount, setAmount] = useState("10000");
+  const [note, setNote] = useState("Trade sale");
+  const balance = ledgerBalance(state.ledger);
+
+  return (
+    <section className="space-y-3">
+      <p className="text-sm leading-6 text-cyan-50/70">The aUEC ledger is income and spend you type on this computer. Lodestar does not read the wallet from the game.</p>
+      <p className="text-sm font-medium">aUEC ledger · balance {balance.toLocaleString()}</p>
+      <div className="grid gap-2 @xl:grid-cols-2">
+        <Input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" />
+        <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Note" />
       </div>
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          onClick={() =>
+            update({
+              ...state,
+              ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "income", note }, ...state.ledger],
+            })
+          }
+        >
+          Income
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            update({
+              ...state,
+              ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "spend", note }, ...state.ledger],
+            })
+          }
+        >
+          Spend
+        </Button>
+      </div>
+      <ul className="text-xs text-cyan-50/70">
+        {state.ledger.slice(0, 8).map((entry) => (
+          <li key={entry.id}>
+            {entry.kind} {entry.amount.toLocaleString()} · {entry.note}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -401,7 +409,35 @@ export function TradePlanPanel() {
   );
 }
 
+const HAUL_TABS = [
+  ["hauls", "Hauls"],
+  ["stock", "Stock"],
+] as const;
+
 export function HaulPanel() {
+  const [tab, setTab] = useState<(typeof HAUL_TABS)[number][0]>("hauls");
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="Haul sections">
+        {HAUL_TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`lodestar-mode ${tab === id ? "lodestar-mode-on" : ""}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "hauls" ? <HaulBoard /> : <InventoryPanel />}
+    </section>
+  );
+}
+
+function HaulBoard() {
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<{ uuid: string; title: string; pickup: string; dropoff: string; pay: number | null; minutes: number | null }[]>([]);
   const [state, update] = useCompanion();

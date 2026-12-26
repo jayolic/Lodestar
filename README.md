@@ -14,8 +14,8 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 - Crafting recipes from the 5.0 blueprint catalog: ingredients, craft time, material quality, and a craft-plan checklist.
 - An item and shop finder that asks UEX who sells an item, ship, or component, at what price, and where.
 - Mining and salvage modeled on Motherlode without a Motherlode account: ore locations, signature lookup, typed rock-scan help, laser advice, local refinery timers, and a salvage reference. Lodestar does not scrape another player's screen.
-- Local inventory by location, in-transit cargo, and an aUEC ledger.
-- Hauling contracts with an accepted haul list, drop-offs, and a load order against the ship hold.
+- Hauling contracts with an accepted haul list, drop-offs, and a load order against the ship hold. Inventory by location and in-transit cargo sit on the Haul Stock submenu. You type those items yourself.
+- Trade routes, plus an aUEC ledger on the Trade Ledger submenu. You type income and spend yourself.
 - Reputation ladders by faction, plus mission pay and duration when the wiki snapshot has them. Contract lookup still shows the reputation rank a contract requires.
 - Surface navigation from a Star Citizen `/showlocation` clipboard line: nearest body, heading, distance, and arrival height.
 - Wikelo trades measured against stock. Contested-zone routes for the executive hangar boards are on the Exec Hangars tab.
@@ -28,7 +28,7 @@ It is an independent fan tool. It is not affiliated with Cloud Imperium Games or
 
 ## Install and run
 
-On Windows, download [Lodestar 0.1.22](https://github.com/jayolic/Lodestar/releases/tag/v0.1.22), extract `Lodestar-0.1.22-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
+On Windows, download [Lodestar 0.1.23](https://github.com/jayolic/Lodestar/releases/tag/v0.1.23), extract `Lodestar-0.1.23-windows.zip`, and run `Lodestar.exe`. Quit Lodestar from the tray before starting the new exe.
 
 Press **F6** to open the overlay editor. Press **F7** to open the main Lodestar window when it is closed or hidden. If the main window is already open, **F7** minimizes it. F6 and F7 work while Star Citizen is focused, including borderless mode. On packaged Windows, Lodestar starts the F6/F7 keyboard hook from a real file outside `app.asar`, because PowerShell cannot run that script from inside the archive. From the editor you can show, hide, or minimize each widget, lock the layout, turn on click-through while flying, and give a widget an F8–F12 hotkey. F6 and F7 stay the overlay and main-window keys. Drag a widget by its title. Each widget is its own small window, so the desktop and the game stay reachable around them. When click-through is on and the overlay editor is closed, clicks pass through the widgets to the game. Closing the main window keeps Lodestar running for the overlay. Use **Open main window**, **F7**, or the Lodestar tray icon to bring the main window back. Use **Quit Lodestar** in the overlay editor or the tray menu to exit.
 
@@ -93,7 +93,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The zip is written to `dist/Lodestar-0.1.22-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.22).
+The zip is written to `dist/Lodestar-0.1.23-windows.zip`. The published download is on the [GitHub release](https://github.com/jayolic/Lodestar/releases/tag/v0.1.23).
 
 Rebuild the 5.0 snapshot with `node scripts/build-patch-data.mjs`. Ship cargo lives in `data/ships-5.0.json`, taken from `capabilities.cargo_scu` in the 5.0 ship dump, and from the cargo-grid SCU when a ship record left `cargo_scu` empty. The trade ship list also includes cargo ships from `data/ship-grids-5.0.json` when that UEX snapshot has a hold the 5.0 extract left out.
 

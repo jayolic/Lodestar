@@ -10,7 +10,6 @@ import {
   Hammer,
   Map as MapIcon,
   Orbit,
-  Package,
   PictureInPicture2,
   Radio,
   Recycle,
@@ -52,9 +51,9 @@ import {
   CraftPanel,
   FindPanel,
   HaulPanel,
+  LedgerPanel,
   NavPanel,
   RankPanel,
-  StockPanel,
   TradePlanPanel,
   VersePanel,
 } from "@/components/companion-panels";
@@ -107,7 +106,6 @@ type Panel =
   | "craft"
   | "find"
   | "mine"
-  | "stock"
   | "haul"
   | "ranks"
   | "nav"
@@ -127,7 +125,6 @@ const TASKS = [
   ["craft", "craft", Hammer],
   ["find", "find", ShoppingBag],
   ["mine", "mine", Gem],
-  ["stock", "stock", Package],
   ["haul", "haul", Truck],
   ["ranks", "ranks", Trophy],
   ["nav", "nav", Compass],
@@ -1459,17 +1456,11 @@ export function LodestarApp() {
               </section>
             ) : null}
 
-            {panel === "trade" ? (
-              <>
-                <TradePanel onRouteChange={showTradeRoute} />
-                <TradePlanPanel />
-              </>
-            ) : null}
+            {panel === "trade" ? <TradeDeck onRouteChange={showTradeRoute} /> : null}
 
             {panel === "craft" ? <CraftPanel /> : null}
             {panel === "find" ? <FindPanel /> : null}
             {panel === "mine" ? <MinePanel /> : null}
-            {panel === "stock" ? <StockPanel /> : null}
             {panel === "haul" ? <HaulPanel /> : null}
             {panel === "ranks" ? <RankPanel /> : null}
             {panel === "nav" ? <NavPanel /> : null}
@@ -1634,6 +1625,41 @@ export function LodestarApp() {
       </footer>
       <HangarAlertHost />
       <UpdatePrompt />
+    </div>
+  );
+}
+
+const TRADE_TABS = [
+  ["routes", "Routes"],
+  ["ledger", "Ledger"],
+] as const;
+
+function TradeDeck({ onRouteChange }: { onRouteChange: (route: RankedRoute | null) => void }) {
+  const [tab, setTab] = useState<(typeof TRADE_TABS)[number][0]>("routes");
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="Trade sections">
+        {TRADE_TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`lodestar-mode ${tab === id ? "lodestar-mode-on" : ""}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "routes" ? (
+        <>
+          <TradePanel onRouteChange={onRouteChange} />
+          <TradePlanPanel />
+        </>
+      ) : (
+        <LedgerPanel />
+      )}
     </div>
   );
 }
