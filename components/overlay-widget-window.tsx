@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LodestarMark } from "@/components/lodestar-mark";
 import { WidgetBody } from "@/components/overlay-stage";
 import { listenWidgetVisibility, syncOverlayWindows } from "@/components/sync-overlay-windows";
@@ -63,6 +63,7 @@ export function OverlayWidgetWindow({ id }: { id: string }) {
   const widget = overlay.widgets.find((item) => item.id === id) ?? null;
   const card = useRef<HTMLElement>(null);
   const drag = useRef<{ dx: number; dy: number; originX: number; originY: number } | null>(null);
+  const [maximized, setMaximized] = useState(false);
 
   useLayoutEffect(() => {
     document.documentElement.classList.add("overlay-desktop");
@@ -101,13 +102,14 @@ export function OverlayWidgetWindow({ id }: { id: string }) {
     const node = card.current;
     if (!node || !widget) return;
     const report = () => {
+      if (maximized) return;
       void window.lodestar?.resizeOverlayWindow?.(widget.id, Math.ceil(node.getBoundingClientRect().height));
     };
     report();
     const observer = new ResizeObserver(report);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [widget]);
+  }, [widget, maximized]);
 
   function patch(next: Partial<OverlayWidget>) {
     if (!widget) return;
@@ -160,6 +162,16 @@ export function OverlayWidgetWindow({ id }: { id: string }) {
           onClick={() => patch({ minimized: !widget.minimized })}
         >
           {widget.minimized ? "Show" : "Min"}
+        </button>
+        <button
+          className="rounded-md px-1.5 text-xs text-cyan-50/70 hover:bg-white/10"
+          onClick={() => {
+            void window.lodestar?.toggleOverlayMaximize?.(widget.id).then((next) => {
+              if (typeof next === "boolean") setMaximized(next);
+            });
+          }}
+        >
+          {maximized ? "Restore" : "Max"}
         </button>
         <button
           className="rounded-md px-1.5 text-xs text-cyan-50/70 hover:bg-white/10"

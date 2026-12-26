@@ -111,8 +111,22 @@ export const COMMUNITY_TOOLS: CommunityTool[] = [
     id: "rsi",
     name: "RSI",
     category: "Reference",
-    summary: "Official site for the pledge store, Spectrum, and patch notes.",
+    summary: "Official RSI site for the pledge store, patch notes, and account pages.",
     href: "https://robertsspaceindustries.com/",
+  },
+  {
+    id: "spectrum",
+    name: "Spectrum",
+    category: "Reference",
+    summary: "for when you want to cry about something",
+    href: "https://robertsspaceindustries.com/spectrum/community/SC",
+  },
+  {
+    id: "issue-council",
+    name: "RSI Issue Council",
+    category: "Reference",
+    summary: "Report Star Citizen bugs and vote on issues other players filed.",
+    href: "https://issue-council.robertsspaceindustries.com/",
   },
 ];
 

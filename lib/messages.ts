@@ -155,7 +155,7 @@ export const en = {
   profitOn: "{profit} profit on {scu}",
   holdLine: "Ship hold {hold} · {per} aUEC per SCU · load limited by {limit} · cost {cost}",
   communityTools: "Community tools",
-  toolsHelp: "These open inside Lodestar. Sites that block embedding stay in a Lodestar window on the desktop app, or show an in-app note. Lodestar does not sign in to them or copy their pages.",
+  toolsHelp: "Each link opens in a Lodestar browser window on the desktop app. Lodestar does not sign in to these sites or copy their pages.",
   filterTools: "Filter tools",
   filterToolsAria: "Filter community tools",
   noTool: "No tool matches that filter.",
@@ -334,6 +334,8 @@ export const en = {
   openHangars: "Open Exec Hangars",
   openTrade: "Open trade",
   allSystemsNominal: "All systems nominal",
+  minimizedWindows: "Minimized windows",
+  restoreWindow: "Restore {name}",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -494,7 +496,7 @@ const de: Record<MessageKey, string> = {
   profitOn: "{profit} Gewinn auf {scu}",
   holdLine: "Laderaum {hold} · {per} aUEC je SCU · Ladung begrenzt durch {limit} · Kosten {cost}",
   communityTools: "Community-Werkzeuge",
-  toolsHelp: "Diese öffnen sich in Lodestar. Seiten, die das Einbetten sperren, bleiben im Desktop in einem Lodestar-Fenster oder zeigen einen Hinweis. Lodestar meldet sich dort nicht an und kopiert ihre Seiten nicht.",
+  toolsHelp: "Jeder Link öffnet sich in der Desktop-App in einem Lodestar-Browserfenster. Lodestar meldet sich dort nicht an und kopiert ihre Seiten nicht.",
   filterTools: "Werkzeuge filtern",
   filterToolsAria: "Community-Werkzeuge filtern",
   noTool: "Kein Werkzeug passt zu diesem Filter.",
@@ -673,6 +675,8 @@ const de: Record<MessageKey, string> = {
   openHangars: "Hangars öffnen",
   openTrade: "Handel öffnen",
   allSystemsNominal: "Alle Systeme nominal",
+  minimizedWindows: "Minimierte Fenster",
+  restoreWindow: "{name} wiederherstellen",
 };
 
 const fr: Record<MessageKey, string> = {
@@ -830,7 +834,7 @@ const fr: Record<MessageKey, string> = {
   profitOn: "{profit} de profit sur {scu}",
   holdLine: "Soute {hold} · {per} aUEC par SCU · charge limitée par {limit} · coût {cost}",
   communityTools: "Outils communautaires",
-  toolsHelp: "Ils s’ouvrent dans Lodestar. Les sites qui bloquent l’intégration restent dans une fenêtre Lodestar sur le bureau, ou affichent une note. Lodestar ne s’y connecte pas et ne copie pas leurs pages.",
+  toolsHelp: "Chaque lien s’ouvre dans une fenêtre de navigateur Lodestar sur l’application de bureau. Lodestar ne s’y connecte pas et ne copie pas leurs pages.",
   filterTools: "Filtrer les outils",
   filterToolsAria: "Filtrer les outils communautaires",
   noTool: "Aucun outil ne correspond à ce filtre.",
@@ -1009,6 +1013,8 @@ const fr: Record<MessageKey, string> = {
   openHangars: "Ouvrir les hangars",
   openTrade: "Ouvrir le commerce",
   allSystemsNominal: "Tous les systèmes sont nominaux",
+  minimizedWindows: "Fenêtres réduites",
+  restoreWindow: "Restaurer {name}",
 };
 
 const zh: Record<MessageKey, string> = {
@@ -1163,7 +1169,7 @@ const zh: Record<MessageKey, string> = {
   profitOn: "装载 {scu} 利润 {profit}",
   holdLine: "货舱 {hold} · 每 SCU {per} aUEC · 装载受限于 {limit} · 成本 {cost}",
   communityTools: "社区工具",
-  toolsHelp: "这些会在 Lodestar 内打开。禁止嵌入的网站会在桌面版用 Lodestar 窗口打开，或显示说明。Lodestar 不会登录它们，也不会复制其页面。",
+  toolsHelp: "在桌面应用中，每个链接都会在 Lodestar 浏览器窗口中打开。Lodestar 不会登录这些网站，也不会复制其页面。",
   filterTools: "筛选工具",
   filterToolsAria: "筛选社区工具",
   noTool: "没有匹配该筛选的工具。",
@@ -1340,6 +1346,8 @@ const zh: Record<MessageKey, string> = {
   openHangars: "打开机库",
   openTrade: "打开贸易",
   allSystemsNominal: "所有系统正常",
+  minimizedWindows: "已最小化的窗口",
+  restoreWindow: "恢复 {name}",
 };
 
 const ja: Record<MessageKey, string> = {
@@ -1496,7 +1504,7 @@ const ja: Record<MessageKey, string> = {
   profitOn: "{scu} で利益 {profit}",
   holdLine: "貨物室 {hold} · SCU あたり {per} aUEC · 積載の制限 {limit} · 費用 {cost}",
   communityTools: "コミュニティツール",
-  toolsHelp: "Lodestar の中で開きます。埋め込みを拒否するサイトは、デスクトップでは Lodestar の窓で開き、それ以外では案内を出します。Lodestar はそこへログインせず、ページも複製しません。",
+  toolsHelp: "デスクトップアプリでは、各リンクが Lodestar のブラウザ窓で開きます。Lodestar はそこへログインせず、ページも複製しません。",
   filterTools: "ツールを絞り込む",
   filterToolsAria: "コミュニティツールを絞り込む",
   noTool: "その絞り込みに一致するツールはありません。",
@@ -1673,6 +1681,8 @@ const ja: Record<MessageKey, string> = {
   openHangars: "ハンガーを開く",
   openTrade: "取引を開く",
   allSystemsNominal: "全システム正常",
+  minimizedWindows: "最小化したウィンドウ",
+  restoreWindow: "{name} を戻す",
 };
 
 const es: Record<MessageKey, string> = {
@@ -1830,7 +1840,7 @@ const es: Record<MessageKey, string> = {
   profitOn: "{profit} de beneficio en {scu}",
   holdLine: "Bodega {hold} · {per} aUEC por SCU · carga limitada por {limit} · coste {cost}",
   communityTools: "Herramientas de la comunidad",
-  toolsHelp: "Se abren dentro de Lodestar. Los sitios que bloquean la inserción quedan en una ventana de Lodestar en el escritorio, o muestran un aviso. Lodestar no inicia sesión en ellas ni copia sus páginas.",
+  toolsHelp: "En la aplicación de escritorio, cada enlace se abre en una ventana de navegador de Lodestar. Lodestar no inicia sesión en esos sitios ni copia sus páginas.",
   filterTools: "Filtrar herramientas",
   filterToolsAria: "Filtrar herramientas de la comunidad",
   noTool: "Ninguna herramienta coincide con ese filtro.",
@@ -2009,6 +2019,8 @@ const es: Record<MessageKey, string> = {
   openHangars: "Abrir hangares",
   openTrade: "Abrir comercio",
   allSystemsNominal: "Todos los sistemas nominales",
+  minimizedWindows: "Ventanas minimizadas",
+  restoreWindow: "Restaurar {name}",
 };
 
 const ru: Record<MessageKey, string> = {
@@ -2166,7 +2178,7 @@ const ru: Record<MessageKey, string> = {
   profitOn: "прибыль {profit} на {scu}",
   holdLine: "Трюм {hold} · {per} aUEC за SCU · загрузка ограничена: {limit} · стоимость {cost}",
   communityTools: "Инструменты сообщества",
-  toolsHelp: "Они открываются внутри Lodestar. Сайты, которые запрещают встраивание, на компьютере открываются в окне Lodestar или показывают пояснение. Lodestar не входит в них и не копирует их страницы.",
+  toolsHelp: "В настольном приложении каждая ссылка открывается в окне браузера Lodestar. Lodestar не входит на эти сайты и не копирует их страницы.",
   filterTools: "Фильтр инструментов",
   filterToolsAria: "Фильтр инструментов сообщества",
   noTool: "Нет инструмента по этому фильтру.",
@@ -2345,6 +2357,8 @@ const ru: Record<MessageKey, string> = {
   openHangars: "Открыть ангары",
   openTrade: "Открыть торговлю",
   allSystemsNominal: "Все системы в норме",
+  minimizedWindows: "Свёрнутые окна",
+  restoreWindow: "Вернуть {name}",
 };
 
 const catalogs: Record<Language, Record<MessageKey, string>> = {

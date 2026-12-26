@@ -10,6 +10,14 @@ contextBridge.exposeInMainWorld("lodestar", {
   pressKey: (key) => ipcRenderer.invoke("press-key", key),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
   openToolWindow: (url, title) => ipcRenderer.invoke("open-tool-window", url, title),
+  listMinimizedWindows: () => ipcRenderer.invoke("list-minimized-windows"),
+  restoreLodestarWindow: (id) => ipcRenderer.invoke("restore-lodestar-window", id),
+  toggleOverlayMaximize: (id) => ipcRenderer.invoke("toggle-overlay-maximize", id),
+  onMinimizedWindows: (callback) => {
+    const listener = (_event, windows) => callback(windows);
+    ipcRenderer.on("minimized-windows", listener);
+    return () => ipcRenderer.removeListener("minimized-windows", listener);
+  },
   showMain: () => ipcRenderer.invoke("show-main"),
   quitApp: () => ipcRenderer.invoke("quit-app"),
   checkUpdate: () => ipcRenderer.invoke("check-update"),
