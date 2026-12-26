@@ -117,6 +117,7 @@ export function OverlayHud({
               return (
                 <li key={contract.id}>
                   <p className="text-sm font-medium">{displayTitle(contract.title)}</p>
+                  <p className="text-[10px] tracking-[0.14em] text-cyan-200/70 uppercase">{t("blueprintOdds")}</p>
                   {odds ? (
                     <p className="text-xs text-cyan-50/70">
                       {t("stillNeeded", { count: odds.missingCount, chance: formatChance(odds.anyNewChance) })}

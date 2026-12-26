@@ -35,15 +35,13 @@ import { StarMap } from "@/components/star-map";
 import { HangarAlertHost } from "@/components/hangar-alert";
 import { UpdatePrompt } from "@/components/update-prompt";
 import { HangarsPanel } from "@/components/hangars-panel";
-import { TelemetryReadout } from "@/components/telemetry-readout";
 import { CockpitPanel } from "@/components/cockpit-panel";
 import { parseCockpitLayout, defaultCockpitLayout, LAYOUT_KEY } from "@/lib/cockpit-layout";
 import { readOverlayState, saveOverlayState } from "@/lib/overlay-state";
-import { SystemsGlance } from "@/components/systems-glance";
 import { MinePanel } from "@/components/mine-panel";
 import { SocialPanel } from "@/components/social-panel";
 import { LinkedAnchor } from "@/components/linked-tool";
-import { ShipViewer } from "@/components/ship-viewer";
+import { ShipPanel } from "@/components/ship-panel";
 import { ToolsPanel } from "@/components/tools-panel";
 import { TradePanel, type RankedRoute } from "@/components/trade-panel";
 import { listenWidgetVisibility } from "@/components/sync-overlay-windows";
@@ -60,7 +58,8 @@ import {
 import { resolveTradeEndpoint, systemId } from "@/lib/trade-map";
 import type { StarMapRoute } from "@/components/star-map";
 import { usePlayerFix } from "@/components/use-player-fix";
-import { applyLogEvents } from "@/lib/contracts";
+import { chromeIsOffscreen, restoreChromeBox, restoreWindowChrome } from "@/lib/chrome-scroll";
+import { applyLogEvents, dropSessionContracts } from "@/lib/contracts";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
 import { applyPartyEvents, EMPTY_PARTY, type PartyRoster } from "@/lib/party";
 import { loadParty, saveParty } from "@/lib/party-store";
@@ -214,6 +213,8 @@ export function LodestarApp() {
   const [locked, setLocked] = useState(false);
   const [clock, setClock] = useState<Date | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const chromeRef = useRef<HTMLDivElement>(null);
+  const [tabsMissing, setTabsMissing] = useState(false);
   const watchTimer = useRef<number | null>(null);
   const watchCursor = useRef<LogWatchCursor>({ ...EMPTY_WATCH });
   const watchBusy = useRef(false);
@@ -255,6 +256,32 @@ export function LodestarApp() {
     return () => {
       window.clearTimeout(start);
       window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    function keepChrome() {
+      try {
+        restoreWindowChrome(window);
+      } catch {
+        window.scrollTo(0, 0);
+      }
+      restoreChromeBox(chromeRef.current);
+      const top = chromeRef.current?.getBoundingClientRect().top;
+      const missing = chromeIsOffscreen(top);
+      setTabsMissing(missing);
+      if (missing) chromeRef.current?.scrollIntoView({ block: "start" });
+    }
+    keepChrome();
+    window.addEventListener("focus", keepChrome);
+    window.addEventListener("pageshow", keepChrome);
+    window.addEventListener("scroll", keepChrome, { passive: true });
+    document.addEventListener("visibilitychange", keepChrome);
+    return () => {
+      window.removeEventListener("focus", keepChrome);
+      window.removeEventListener("pageshow", keepChrome);
+      window.removeEventListener("scroll", keepChrome);
+      document.removeEventListener("visibilitychange", keepChrome);
     };
   }, []);
 
@@ -470,6 +497,7 @@ export function LodestarApp() {
       if (!readGameLog.current) return;
       if (chunk.reset) {
         replaceParty(EMPTY_PARTY);
+        setContracts((current) => dropSessionContracts(current));
         return;
       }
       const events = parseGameLog(chunk.text);
@@ -482,6 +510,7 @@ export function LodestarApp() {
       if (cancelled || !snapshot || !readGameLog.current) return;
       const events = parseGameLog(snapshot.text);
       replaceParty(EMPTY_PARTY);
+      setContracts((current) => dropSessionContracts(current));
       if (events.length > 0) applyEventsRef.current(events, "log");
       setLogStatus({
         mode: "watching",
@@ -625,6 +654,7 @@ export function LodestarApp() {
       watchCursor.current = next.cursor;
       if (!previousHeader || (next.cursor.header && previousHeader !== next.cursor.header)) {
         replaceParty(EMPTY_PARTY);
+        setContracts((current) => dropSessionContracts(current));
       }
       if (!next.text) return;
       const events = parseGameLog(next.text);
@@ -923,6 +953,10 @@ export function LodestarApp() {
       return;
     }
     setPanel(id);
+    if (id === "ship") {
+      setMapOpen(false);
+      return;
+    }
     if (!compact) setMapOpen(id !== "settings");
   }
 
@@ -965,7 +999,22 @@ export function LodestarApp() {
   const showWorkPane = panel !== "cockpit" && panel !== "map";
 
   return (
-    <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-hidden text-[#e7eef3]">
+    <div className="lodestar-shell fixed inset-0 flex h-dvh max-w-full flex-col overflow-hidden text-[#e7eef3]">
+      {tabsMissing ? (
+        <button
+          type="button"
+          className="fixed top-2 left-1/2 z-50 -translate-x-1/2 rounded-sm border border-cyan-200/30 bg-[#071018] px-3 py-1 text-xs tracking-[0.16em] text-cyan-50 uppercase"
+          onClick={() => {
+            restoreWindowChrome(window);
+            restoreChromeBox(chromeRef.current);
+            chromeRef.current?.scrollIntoView({ block: "start" });
+            setTabsMissing(false);
+          }}
+        >
+          {t("showTabs")}
+        </button>
+      ) : null}
+      <div ref={chromeRef} className="lodestar-chrome">
       <header className="lodestar-topbar flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-1.5">
         <div className="flex items-center gap-2">
           <LodestarMark className="size-6" />
@@ -1047,6 +1096,7 @@ export function LodestarApp() {
           </button>
         ))}
       </nav>
+      </div>
 
       {panel === "cockpit" ? (
         <div className="relative z-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 py-2 pb-4">
@@ -1115,6 +1165,7 @@ export function LodestarApp() {
                     : null
               }
               playerLabel={playerFix?.label ?? null}
+              place={playerFix?.label ?? telemetry?.location ?? null}
               route={plottedRoute}
               onSelectSystem={(system) => {
                 setMapMode(system);
@@ -1278,7 +1329,9 @@ export function LodestarApp() {
               panel === "social" ? "flex flex-col overflow-hidden" : "overflow-auto"
             }`}
           >
-            <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : panel === "map" ? t("map") : t(panel)}</p>
+            {panel === "ship" ? null : (
+              <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : panel === "map" ? t("map") : t(panel)}</p>
+            )}
             {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
@@ -1502,64 +1555,19 @@ export function LodestarApp() {
             {panel === "hangars" ? <HangarsPanel /> : null}
 
             {panel === "ship" ? (
-              <section className="mt-4 space-y-3">
-                <h2 className="text-sm font-medium">{t("shipTelemetry")}</h2>
-                <p className="text-sm leading-6 text-cyan-50/70">
-                  {t("shipHelp")}
-                </p>
-                <p className="rounded-lg border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-sm text-amber-100">
-                  {t("passphraseRequired")}
-                </p>
-                {passphraseSaved && !replacingPassphrase ? (
-                  <p className="text-sm text-cyan-50/80">{t("passphraseSaved")}</p>
-                ) : (
-                  <label className="block text-xs text-cyan-50/70">
-                    {t("passphrase")}
-                    <Input
-                      type="password"
-                      value={passphrase}
-                      onChange={(event) => setPassphrase(event.target.value)}
-                      autoComplete="off"
-                      className="mt-1 border-cyan-200/20 bg-white/5"
-                    />
-                  </label>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    disabled={telemetryBusy || ((!passphraseSaved || replacingPassphrase) && passphrase.length === 0)}
-                    onClick={() => void connectShip()}
-                  >
-                    {telemetryBusy ? t("connecting") : t("connect")}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => void disconnectShip()}>
-                    {t("disconnect")}
-                  </Button>
-                  {passphraseSaved ? (
-                    <Button size="sm" variant="outline" onClick={() => setReplacingPassphrase(true)}>
-                      {t("replacePassphrase")}
-                    </Button>
-                  ) : null}
-                  {passphraseSaved ? (
-                    <Button size="sm" variant="outline" onClick={() => void clearPassphrase()}>
-                      {t("clearPassphrase")}
-                    </Button>
-                  ) : null}
-                </div>
-                {telemetry?.vehicle ? (
-                  <div className="min-h-[420px]">
-                    <ShipViewer
-                      key={telemetry.vehicle}
-                      vehicle={telemetry.vehicle}
-                      manufacturer={telemetry.vehicleManufacturer}
-                      role={telemetry.vehicleClass}
-                      className={telemetry.vehicleClass}
-                      vehicleType={telemetry.vehicleType}
-                    />
-                  </div>
-                ) : null}
-                <TelemetryReadout snapshot={telemetry ?? emptyTelemetry()} />
-              </section>
+              <ShipPanel
+                telemetry={telemetry}
+                passphrase={passphrase}
+                passphraseSaved={passphraseSaved}
+                replacingPassphrase={replacingPassphrase}
+                telemetryBusy={telemetryBusy}
+                onPassphrase={setPassphrase}
+                onConnect={() => void connectShip()}
+                onDisconnect={() => void disconnectShip()}
+                onReplace={() => setReplacingPassphrase(true)}
+                onClear={() => void clearPassphrase()}
+                onOpenCockpit={() => chooseMode("cockpit")}
+              />
             ) : null}
 
 
@@ -1613,17 +1621,6 @@ export function LodestarApp() {
             </div>
           ) : null}
         </aside>
-        {panel === "contracts" && showMapPane ? (
-          <SystemsGlance
-            location={telemetry?.location ?? null}
-            playerLabel={playerFix?.label ?? null}
-            ownedCount={owned.length}
-            contractCount={activeContracts.length}
-            gameLogLabel={visibleLogStatus.label}
-            onOpenHangars={() => chooseMode("hangars")}
-            onOpenTrade={() => chooseMode("trade")}
-          />
-        ) : null}
       </main>
       )}
       {pipWindow
@@ -1767,7 +1764,12 @@ function AcceptedList({
                     ))}
                   </div>
                 ) : null}
-                {chosen ? <OddsBlock mission={chosen} ownedKeys={ownedKeys} onToggleOwned={onToggleOwned} onOpen={() => onOpen(chosen.uuid)} /> : null}
+                {chosen ? (
+                  <>
+                    <p className="sc-label mt-3 text-cyan-200/70">{t("blueprintOdds")}</p>
+                    <OddsBlock mission={chosen} ownedKeys={ownedKeys} onToggleOwned={onToggleOwned} onOpen={() => onOpen(chosen.uuid)} />
+                  </>
+                ) : null}
               </li>
             );
           })}

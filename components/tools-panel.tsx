@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LinkedAnchor } from "@/components/linked-tool";
 import { useLocale } from "@/components/locale-provider";
+import { PanelLead } from "@/components/panel-lead";
 import { blockedEmbedSites } from "@/lib/linked-tools";
 import { COMMUNITY_TOOLS, type ToolCategory } from "@/lib/tools";
 import type { MessageKey } from "@/lib/messages";
@@ -118,10 +119,7 @@ export function ToolsPanel() {
       {tab === "links" ? (
       <>
       <div>
-        <h2 className="text-sm font-medium">{t("communityTools")}</h2>
-        <p className="mt-1 text-xs leading-5 text-cyan-50/60">
-          {t("toolsHelp")}
-        </p>
+        <PanelLead title={t("communityTools")} detail={t("toolsHelp")} />
         {desktop ? null : (
           <p className="mt-1 text-xs leading-5 text-cyan-50/55">
             In a browser page, a site that blocks embedding shows an in-app note instead. Known embed blocks: {blockedEmbedSites().map((site) => site.name).join(", ")}.

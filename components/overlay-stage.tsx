@@ -11,7 +11,7 @@ import { usePlayerFix } from "@/components/use-player-fix";
 import { parseGameLog } from "@/lib/gamelog";
 import { displayTitle } from "@/lib/names";
 import { formatChance, missionOdds } from "@/lib/odds";
-import { applyLogEvents } from "@/lib/session-log";
+import { applyLogEvents, resetLogSession } from "@/lib/session-log";
 import {
   OVERLAY_HOTKEY,
   defaultOverlayState,
@@ -91,12 +91,16 @@ export function OverlayStage() {
     if (!desktopApi) return;
     let cancelled = false;
     const stop = desktopApi.onLogChunk((chunk) => {
-      if (chunk.reset) return;
+      if (chunk.reset) {
+        resetLogSession();
+        return;
+      }
       const events = parseGameLog(chunk.text);
       if (events.length > 0) applyLogEvents(events);
     });
     void desktopApi.getLogSnapshot().then((snapshot) => {
       if (cancelled || !snapshot?.text) return;
+      resetLogSession();
       const events = parseGameLog(snapshot.text);
       if (events.length > 0) applyLogEvents(events);
     });
@@ -294,6 +298,7 @@ function ContractsWidget({ contracts, owned }: { contracts: AcceptedContract[]; 
         return (
           <li key={contract.id}>
             <p className="text-sm font-medium">{displayTitle(contract.title)}</p>
+            <p className="text-[10px] tracking-[0.14em] text-cyan-200/70 uppercase">Blueprint odds</p>
             {odds ? (
               <p className="text-xs text-cyan-50/70">
                 {odds.missingCount} still needed · any new blueprint {formatChance(odds.anyNewChance)}

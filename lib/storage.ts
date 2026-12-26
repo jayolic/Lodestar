@@ -1,3 +1,4 @@
+import { keepActiveContracts } from "@/lib/contracts";
 import { normalizeName } from "@/lib/names";
 import type { AcceptedContract, OwnedBlueprint } from "@/lib/types";
 
@@ -29,7 +30,7 @@ export function loadState(): SavedState {
     const parsed = JSON.parse(raw) as Partial<SavedState>;
     return {
       owned: Array.isArray(parsed.owned) ? parsed.owned.flatMap(asOwned) : [],
-      contracts: Array.isArray(parsed.contracts) ? parsed.contracts.flatMap(asContract) : [],
+      contracts: keepActiveContracts(Array.isArray(parsed.contracts) ? parsed.contracts.flatMap(asContract) : []),
       showUnreleased: parsed.showUnreleased === true,
     };
   } catch {
@@ -38,7 +39,13 @@ export function loadState(): SavedState {
 }
 
 export function saveState(state: SavedState) {
-  window.localStorage.setItem(KEY, JSON.stringify(state));
+  window.localStorage.setItem(
+    KEY,
+    JSON.stringify({
+      ...state,
+      contracts: keepActiveContracts(state.contracts),
+    }),
+  );
 }
 
 export function ownedKeys(owned: OwnedBlueprint[]): string[] {

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PanelLead } from "@/components/panel-lead";
 import {
   loadCompanion,
   ledgerBalance,
@@ -66,9 +67,7 @@ export function CraftPanel() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">
-        Recipes, ingredients, and craft time come from the 5.0 blueprint catalog. Tick a craft plan as you gather materials.
-      </p>
+      <PanelLead title="Craft" detail="Recipes, ingredients, and craft time from the 5.0 blueprint catalog. Tick a craft plan as you gather materials." />
       <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a blueprint or material" />
       <ul className="space-y-2">
         {recipes.map((recipe) => (
@@ -178,7 +177,7 @@ export function FindPanel() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Search an item, ship, or component. UEX reports who sells it, the price, and the shop location.</p>
+      <PanelLead title="Find" detail="Search an item, ship, or component. UEX reports who sells it, the price, and the shop location." />
       <div className="flex gap-2">
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Item, ship, or component" />
         <Button size="sm" onClick={() => void search()}>
@@ -215,7 +214,7 @@ export function InventoryPanel() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Inventory stays on this computer, grouped by location. Mark cargo in transit while it is on the ship. Type the item yourself. Lodestar does not read inventory from the game.</p>
+      <PanelLead title="Haul Stock" detail="Inventory stays on this computer, grouped by location. Mark cargo in transit while it is on the ship. Type the item yourself. Lodestar does not read inventory from the game." />
       <div className="grid gap-2 @xl:grid-cols-3">
         <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Item" />
         <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="Quantity" />
@@ -285,7 +284,7 @@ export function LedgerPanel() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">The aUEC ledger is income and spend you type on this computer. Lodestar does not read the wallet from the game.</p>
+      <PanelLead title="Trade Ledger" detail="The aUEC ledger is income and spend you type on this computer. Lodestar does not read the wallet from the game." />
       <p className="text-sm font-medium">aUEC ledger · balance {balance.toLocaleString()}</p>
       <div className="grid gap-2 @xl:grid-cols-2">
         <Input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" />
@@ -453,7 +452,7 @@ function HaulBoard() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Accept a haul, list the drop-offs, and load against the ship hold. Pay and duration come from the wiki snapshot when the 5.0 extract left them blank.</p>
+      <PanelLead title="Haul" detail="Accept a haul, list the drop-offs, and load against the ship hold. Pay and duration come from the wiki snapshot when the 5.0 extract left them blank." />
       <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search hauling contracts" />
       <div className="grid gap-2 @xl:grid-cols-2">
         <Input aria-label="Hold SCU" value={cargo} onChange={(event) => setCargo(event.target.value)} placeholder="Hold SCU" />
@@ -531,9 +530,7 @@ export function RankPanel() {
   const shown = ladders.filter((ladder) => !needle || ladder.faction.toLowerCase().includes(needle));
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">
-        Reputation by faction. Open a faction, then open a rank to see its contracts. Contract lookup still shows the rank a contract requires.
-      </p>
+      <PanelLead title="Ranks" detail="Reputation by faction. Open a faction, then open a rank to see its contracts. Contract lookup still shows the rank a contract requires." />
       <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Faction" aria-label="Faction" />
       {shown.map((ladder) => {
         const open = openFaction === ladder.faction;
@@ -590,9 +587,7 @@ export function NavPanel() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">
-        Paste the Star Citizen `/showlocation` clipboard line. Lodestar works out the nearest body, then heading, distance, and arrival height to the destination you enter.
-      </p>
+      <PanelLead title="Nav" detail="Paste the Star Citizen /showlocation clipboard line. Lodestar works out the nearest body, then heading, distance, and arrival height to the destination you enter." />
       <div className="flex gap-2">
         <Input value={line} onChange={(event) => setLine(event.target.value)} placeholder="Coordinates: x:… y:… z:…" />
         <Button
@@ -643,7 +638,7 @@ export function VersePanel() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Wikelo trades measured against what you have on this computer.</p>
+      <PanelLead title="Wikelo" detail="Wikelo trades measured against what you have on this computer." />
       <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Wikelo rewards" />
       {trades.slice(0, 8).map((trade) => {
         const missing = wikeloMissing(trade, state.wikeloHave);
