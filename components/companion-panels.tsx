@@ -12,7 +12,6 @@ import {
 } from "@/lib/companion-store";
 import { qualityEffect, type CraftRecipe } from "@/lib/craft";
 import { loadOrder } from "@/lib/hauling";
-import { refineryMinutesLeft } from "@/lib/mining";
 import { displayTitle } from "@/lib/names";
 import { shopPlaceLabel } from "@/lib/shop-label";
 import { locateOnBody, parseShowLocation, surfaceNav } from "@/lib/showlocation";
@@ -207,162 +206,16 @@ export function FindPanel() {
   );
 }
 
-export function MinePanel() {
-  const [query, setQuery] = useState("Quantainium");
-  const [signature, setSignature] = useState("3170");
-  const [mass, setMass] = useState("");
-  const [resistance, setResistance] = useState("");
-  const [instability, setInstability] = useState("");
-  const [payload, setPayload] = useState<Record<string, unknown> | null>(null);
-  const [state, update] = useCompanion();
-  const [now, setNow] = useState(() => Date.now());
-  const [ore, setOre] = useState("Quantainium");
-  const [scu, setScu] = useState("8");
-  const [minutes, setMinutes] = useState("20");
-  const [method, setMethod] = useState("Dinyx Solventation");
-  const [station, setStation] = useState("ARC-L1");
-
-  useEffect(() => {
-    const params = new URLSearchParams({ q: query, ore: query, signature, mass, resistance, instability });
-    void fetch(`/api/mining?${params.toString()}`)
-      .then((response) => response.json())
-      .then(setPayload);
-  }, [query, signature, mass, resistance, instability]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const ores = (payload?.ores as { name: string; signature: number | null; locations: { name: string; system: string; spawnPercent: number | null }[] }[]) ?? [];
-  const hits = (payload?.signature as { ore: string; rocks: number; kind: string }[]) ?? [];
-  const advice = payload?.advice as { laser: string; modules: string[]; gadget: string; note: string } | null;
-  const methods = ((payload?.meta as { methods?: { name: string }[] })?.methods ?? []);
-
-  return (
-    <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">
-        Mining follows Motherlode: ore locations, signature lookup, typed rock-scan help, laser advice, and local refinery timers. No Motherlode account is required. Lodestar does not scrape another player&apos;s screen.
-      </p>
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ore name" />
-      <Input value={signature} onChange={(event) => setSignature(event.target.value)} placeholder="Scanner signature" />
-      <div className="grid gap-2 @xl:grid-cols-3">
-        <Input value={mass} onChange={(event) => setMass(event.target.value)} placeholder="Mass" />
-        <Input value={resistance} onChange={(event) => setResistance(event.target.value)} placeholder="Resistance" />
-        <Input value={instability} onChange={(event) => setInstability(event.target.value)} placeholder="Instability" />
-      </div>
-      {typeof (payload?.scan as { massNote?: string } | undefined)?.massNote === "string" ? (
-        <p className="text-xs text-cyan-50/65">{(payload?.scan as { massNote: string }).massNote}</p>
-      ) : null}
-      {hits.length > 0 ? (
-        <p className="text-xs text-cyan-50/75">
-          Signature {signature}: {hits.map((hit) => `${hit.ore} ×${hit.rocks} (${hit.kind})`).join(", ")}
-        </p>
-      ) : (
-        <p className="text-xs text-cyan-50/55">Type the number from your own scan.</p>
-      )}
-      {advice ? (
-        <p className="text-xs text-cyan-50/75">
-          Loadout: {advice.laser}, {advice.modules.join(", ")}, {advice.gadget}. {advice.note}
-        </p>
-      ) : null}
-      <ul className="space-y-2">
-        {ores.slice(0, 8).map((entry) => (
-          <li key={entry.name} className="rounded-lg border border-cyan-200/15 px-3 py-2 text-sm">
-            {entry.name}
-            {entry.signature ? ` · signature ${entry.signature}` : ""}
-            <span className="block text-xs text-cyan-50/60">
-              {entry.locations
-                .slice(0, 6)
-                .map((location) => `${location.name} (${location.system}${location.spawnPercent != null ? `, ${location.spawnPercent}%` : ""})`)
-                .join(" · ") || "No spawn list in the local snapshot"}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="rounded-xl border border-cyan-200/20 p-3 space-y-2">
-        <p className="text-sm font-medium">Refinery work order</p>
-        <div className="grid gap-2 @xl:grid-cols-2">
-          <Input value={ore} onChange={(event) => setOre(event.target.value)} placeholder="Ore" />
-          <Input value={scu} onChange={(event) => setScu(event.target.value)} placeholder="SCU" />
-          <Input value={station} onChange={(event) => setStation(event.target.value)} placeholder="Station" />
-          <Input value={minutes} onChange={(event) => setMinutes(event.target.value)} placeholder="Minutes" />
-        </div>
-        <select className="w-full rounded-md border border-cyan-200/20 bg-transparent px-2 py-1 text-sm" value={method} onChange={(event) => setMethod(event.target.value)}>
-          {methods.map((entry) => (
-            <option key={entry.name} value={entry.name}>
-              {entry.name}
-            </option>
-          ))}
-        </select>
-        <Button
-          size="sm"
-          onClick={() => {
-            const started = Date.now();
-            setNow(started);
-            update({
-              ...state,
-              refinery: [
-                {
-                  id: crypto.randomUUID(),
-                  ore,
-                  scu: Number(scu) || 0,
-                  quality: null,
-                  method,
-                  station,
-                  startedAt: new Date(started).toISOString(),
-                  minutes: Number(minutes) || 1,
-                  collected: false,
-                },
-                ...state.refinery,
-              ],
-            });
-          }}
-        >
-          Start timer
-        </Button>
-        <ul className="space-y-1 text-xs">
-          {state.refinery.map((order) => {
-            const readyAt = Date.parse(order.startedAt) + order.minutes * 60_000;
-            const left = Math.max(0, readyAt - now);
-            return (
-              <li key={order.id}>
-                {order.ore} · {order.scu} SCU · {order.method} at {order.station} · {order.collected ? "collected" : left === 0 ? "ready" : `${refineryMinutesLeft(left, order.minutes)} min left`}
-                {!order.collected ? (
-                  <button
-                    className="ml-2 underline"
-                    onClick={() =>
-                      update({
-                        ...state,
-                        refinery: state.refinery.map((item) => (item.id === order.id ? { ...item, collected: true } : item)),
-                      })
-                    }
-                  >
-                    Mark collected
-                  </button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-export function StockPanel() {
+export function InventoryPanel() {
   const [state, update] = useCompanion();
   const [name, setName] = useState("Gold");
   const [quantity, setQuantity] = useState("8");
   const [location, setLocation] = useState("Area18");
-  const [amount, setAmount] = useState("10000");
-  const [note, setNote] = useState("Trade sale");
   const groups = stockByLocation(state.stock);
-  const balance = ledgerBalance(state.ledger);
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Inventory stays on this computer, grouped by location. Mark cargo in transit while it is on the ship. The ledger is aUEC in and out.</p>
+      <p className="text-sm leading-6 text-cyan-50/70">Inventory stays on this computer, grouped by location. Mark cargo in transit while it is on the ship. Type the item yourself. Lodestar does not read inventory from the game.</p>
       <div className="grid gap-2 @xl:grid-cols-3">
         <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Item" />
         <Input value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="Quantity" />
@@ -420,45 +273,56 @@ export function StockPanel() {
           </ul>
         </div>
       ))}
-      <div className="rounded-xl border border-cyan-200/20 p-3 space-y-2">
-        <p className="text-sm font-medium">aUEC ledger · balance {balance.toLocaleString()}</p>
-        <div className="grid gap-2 @xl:grid-cols-2">
-          <Input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" />
-          <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Note" />
-        </div>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            onClick={() =>
-              update({
-                ...state,
-                ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "income", note }, ...state.ledger],
-              })
-            }
-          >
-            Income
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              update({
-                ...state,
-                ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "spend", note }, ...state.ledger],
-              })
-            }
-          >
-            Spend
-          </Button>
-        </div>
-        <ul className="text-xs text-cyan-50/70">
-          {state.ledger.slice(0, 8).map((entry) => (
-            <li key={entry.id}>
-              {entry.kind} {entry.amount.toLocaleString()} · {entry.note}
-            </li>
-          ))}
-        </ul>
+    </section>
+  );
+}
+
+export function LedgerPanel() {
+  const [state, update] = useCompanion();
+  const [amount, setAmount] = useState("10000");
+  const [note, setNote] = useState("Trade sale");
+  const balance = ledgerBalance(state.ledger);
+
+  return (
+    <section className="space-y-3">
+      <p className="text-sm leading-6 text-cyan-50/70">The aUEC ledger is income and spend you type on this computer. Lodestar does not read the wallet from the game.</p>
+      <p className="text-sm font-medium">aUEC ledger · balance {balance.toLocaleString()}</p>
+      <div className="grid gap-2 @xl:grid-cols-2">
+        <Input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Amount" />
+        <Input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Note" />
       </div>
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          onClick={() =>
+            update({
+              ...state,
+              ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "income", note }, ...state.ledger],
+            })
+          }
+        >
+          Income
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            update({
+              ...state,
+              ledger: [{ id: crypto.randomUUID(), at: new Date().toISOString(), amount: Number(amount) || 0, kind: "spend", note }, ...state.ledger],
+            })
+          }
+        >
+          Spend
+        </Button>
+      </div>
+      <ul className="text-xs text-cyan-50/70">
+        {state.ledger.slice(0, 8).map((entry) => (
+          <li key={entry.id}>
+            {entry.kind} {entry.amount.toLocaleString()} · {entry.note}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -545,7 +409,35 @@ export function TradePlanPanel() {
   );
 }
 
+const HAUL_TABS = [
+  ["hauls", "Hauls"],
+  ["stock", "Stock"],
+] as const;
+
 export function HaulPanel() {
+  const [tab, setTab] = useState<(typeof HAUL_TABS)[number][0]>("hauls");
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="Haul sections">
+        {HAUL_TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`lodestar-mode ${tab === id ? "lodestar-mode-on" : ""}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "hauls" ? <HaulBoard /> : <InventoryPanel />}
+    </section>
+  );
+}
+
+function HaulBoard() {
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<{ uuid: string; title: string; pickup: string; dropoff: string; pay: number | null; minutes: number | null }[]>([]);
   const [state, update] = useCompanion();
@@ -739,8 +631,6 @@ export function NavPanel() {
 export function VersePanel() {
   const [query, setQuery] = useState("");
   const [trades, setTrades] = useState<WikeloTrade[]>([]);
-  const [zones, setZones] = useState<{ name: string; boards: string; route: string[] }[]>([]);
-  const [salvage, setSalvage] = useState<{ name: string; how: string; note: string }[]>([]);
   const [state, update] = useCompanion();
 
   useEffect(() => {
@@ -748,14 +638,12 @@ export function VersePanel() {
       .then((response) => response.json())
       .then((payload) => {
         setTrades(payload.wikelo ?? []);
-        setZones(payload.contested?.zones ?? []);
-        setSalvage(payload.salvage ?? []);
       });
   }, [query]);
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">Wikelo trades measured against what you have, salvage reference, and contested-zone routes for the executive hangar boards.</p>
+      <p className="text-sm leading-6 text-cyan-50/70">Wikelo trades measured against what you have on this computer.</p>
       <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Wikelo rewards" />
       {trades.slice(0, 8).map((trade) => {
         const missing = wikeloMissing(trade, state.wikeloHave);
@@ -766,11 +654,11 @@ export function VersePanel() {
             <ul className="mt-1 text-xs">
               {missing.map((item) => (
                 <li key={item.name} className="flex items-center gap-2">
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1">
                     {item.quantity}× {item.name} · missing {item.missing}
                   </span>
                   <Input
-                    className="h-7 w-16"
+                    className="h-7 w-16 shrink-0"
                     aria-label={`${item.name} on hand`}
                     value={state.wikeloHave[item.name] ?? ""}
                     onChange={(event) =>
@@ -786,28 +674,6 @@ export function VersePanel() {
           </div>
         );
       })}
-      <div>
-        <p className="text-sm font-medium">Salvage</p>
-        <ul className="text-xs text-cyan-50/70">
-          {salvage.map((item) => (
-            <li key={item.name}>
-              {item.name}: {item.how}. {item.note}
-            </li>
-          ))}
-        </ul>
-      </div>
-      {zones.map((zone) => (
-        <div key={zone.name} className="rounded-lg border border-cyan-200/15 px-3 py-2">
-          <p className="text-sm font-medium">
-            {zone.name} · {zone.boards}
-          </p>
-          <ol className="mt-1 list-decimal pl-4 text-xs text-cyan-50/70">
-            {zone.route.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </div>
-      ))}
     </section>
   );
 }

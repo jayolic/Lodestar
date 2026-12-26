@@ -10,6 +10,7 @@ import {
   parseTrackerAnchor,
   unknownHangarStatus,
 } from "@/lib/hangars";
+import { contestedZones } from "@/lib/verse";
 
 export async function GET() {
   let status = unknownHangarStatus("The community hangar timer could not be read. Check the five lights in the hangar.");
@@ -40,6 +41,7 @@ export async function GET() {
     status,
     ships: HANGAR_SHIPS,
     boards: HANGAR_BOARDS,
+    contested: contestedZones(),
     oddsNote:
       "Roberts Space Industries has not published the reward odds. Current Alpha 5.0 community lists agree that the chance differs by ship: Guardian MX and Meteor are 18.18% each, and the other seven ships are 9.09% each. Odds for the military or stealth build are not confirmed.",
     guides: [

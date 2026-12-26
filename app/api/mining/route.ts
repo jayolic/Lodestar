@@ -1,5 +1,16 @@
 import { cleanQuery, jsonError } from "@/lib/http";
-import { getOre, listOres, loadoutAdvice, lookupSignature, miningMeta, rockScanHelp, SALVAGE_REFERENCE } from "@/lib/mining";
+import {
+  getOre,
+  listMiningPlaces,
+  listOres,
+  loadoutAdvice,
+  lookupSignature,
+  miningMeta,
+  rockScanHelp,
+  SALVAGE_REFERENCE,
+  SALVAGE_SHIPS,
+  signatureTable,
+} from "@/lib/mining";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -14,6 +25,8 @@ export async function GET(request: Request) {
     return Response.json({
       meta: miningMeta(),
       ores: listOres(query),
+      places: listMiningPlaces(query),
+      signatures: signatureTable(),
       ore,
       signature: Number.isFinite(signature) ? lookupSignature(signature) : [],
       scan: rockScanHelp({
@@ -25,6 +38,7 @@ export async function GET(request: Request) {
       }),
       advice: oreName ? loadoutAdvice({ ore: oreName, resistance: Number.isFinite(resistance) ? resistance : null, instability: Number.isFinite(instability) ? instability : null, ship: cleanQuery(url.searchParams.get("ship"), 40) }) : null,
       salvage: SALVAGE_REFERENCE,
+      salvageShips: SALVAGE_SHIPS,
     });
   } catch (error) {
     return jsonError(error instanceof Error ? error.message : "Mining data unavailable", 502);

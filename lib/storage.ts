@@ -80,6 +80,7 @@ function asContract(value: unknown): AcceptedContract[] {
         ? item.missionUuids.filter((uuid): uuid is string => typeof uuid === "string")
         : [],
       logMissionId: typeof item.logMissionId === "string" ? item.logMissionId : null,
+      duringParty: item.duringParty === true,
     },
   ];
 }

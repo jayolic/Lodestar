@@ -39,8 +39,14 @@ const CATEGORY_KEYS: Record<ToolCategory, MessageKey> = {
   Reference: "categoryReference",
 };
 
+const TOOL_TABS = [
+  ["links", "Links"],
+  ["prices", "Prices"],
+] as const;
+
 export function ToolsPanel() {
   const { t } = useLocale();
+  const [tab, setTab] = useState<(typeof TOOL_TABS)[number][0]>("links");
   const [filter, setFilter] = useState("");
   const favorites = useSyncExternalStore(subscribeFavorites, readFavorites, emptyFavorites);
   const [tradeQuery, setTradeQuery] = useState("Gold");
@@ -82,6 +88,22 @@ export function ToolsPanel() {
 
   return (
     <section className="mt-4 space-y-4">
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="Tools sections">
+        {TOOL_TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`lodestar-mode ${tab === id ? "lodestar-mode-on" : ""}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "links" ? (
+      <>
       <div>
         <h2 className="text-sm font-medium">{t("communityTools")}</h2>
         <p className="mt-1 text-xs leading-5 text-cyan-50/60">
@@ -142,7 +164,8 @@ export function ToolsPanel() {
           );
         })
       )}
-
+      </>
+      ) : (
       <div className="rounded-xl border border-cyan-200/20 bg-white/[0.03] p-3">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-medium">{t("uexPrices")}</h3>
@@ -186,6 +209,7 @@ export function ToolsPanel() {
           </div>
         ) : null}
       </div>
+      )}
     </section>
   );
 }

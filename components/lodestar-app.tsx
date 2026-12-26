@@ -10,13 +10,12 @@ import {
   Hammer,
   Map as MapIcon,
   Orbit,
-  Package,
   PictureInPicture2,
   Radio,
   Recycle,
+  Users,
   Gauge,
   Search,
-  Settings,
   ShoppingBag,
   Trophy,
   Truck,
@@ -38,6 +37,11 @@ import { UpdatePrompt } from "@/components/update-prompt";
 import { HangarsPanel } from "@/components/hangars-panel";
 import { TelemetryReadout } from "@/components/telemetry-readout";
 import { CockpitPanel } from "@/components/cockpit-panel";
+import { parseCockpitLayout, defaultCockpitLayout, LAYOUT_KEY } from "@/lib/cockpit-layout";
+import { readOverlayState, saveOverlayState } from "@/lib/overlay-state";
+import { SystemsGlance } from "@/components/systems-glance";
+import { MinePanel } from "@/components/mine-panel";
+import { SocialPanel } from "@/components/social-panel";
 import { LinkedAnchor } from "@/components/linked-tool";
 import { ShipViewer } from "@/components/ship-viewer";
 import { ToolsPanel } from "@/components/tools-panel";
@@ -47,10 +51,9 @@ import {
   CraftPanel,
   FindPanel,
   HaulPanel,
-  MinePanel,
+  LedgerPanel,
   NavPanel,
   RankPanel,
-  StockPanel,
   TradePlanPanel,
   VersePanel,
 } from "@/components/companion-panels";
@@ -59,12 +62,14 @@ import type { StarMapRoute } from "@/components/star-map";
 import { usePlayerFix } from "@/components/use-player-fix";
 import { applyLogEvents } from "@/lib/contracts";
 import { parseGameLog, type LogEvent } from "@/lib/gamelog";
+import { applyPartyEvents, EMPTY_PARTY, type PartyRoster } from "@/lib/party";
+import { loadParty, saveParty } from "@/lib/party-store";
 import { EMPTY_WATCH, readLogAdvance, type LogWatchCursor } from "@/lib/log-watch";
 import { resolvePlayerBody } from "@/lib/locate";
 import { displayTitle, normalizeName } from "@/lib/names";
 import { reputationRequirement } from "@/lib/reputation";
 import { formatChance, missionOdds } from "@/lib/odds";
-import { SAMPLE_GAME_LOG } from "@/lib/sample-log";
+import { SAMPLE_GAME_LOG, SAMPLE_PARTY_LOG } from "@/lib/sample-log";
 import {
   DEFAULT_SETTINGS,
   applySettings,
@@ -94,17 +99,18 @@ import type {
 } from "@/lib/types";
 
 type Panel =
+  | "map"
   | "contracts"
   | "blueprints"
   | "trade"
   | "craft"
   | "find"
   | "mine"
-  | "stock"
   | "haul"
   | "ranks"
   | "nav"
   | "verse"
+  | "social"
   | "tools"
   | "hangars"
   | "ship"
@@ -112,17 +118,18 @@ type Panel =
   | "settings";
 
 const TASKS = [
+  ["map", "map", MapIcon],
   ["contracts", "contracts", Crosshair],
   ["blueprints", "blueprints", Orbit],
   ["trade", "trade", Coins],
   ["craft", "craft", Hammer],
   ["find", "find", ShoppingBag],
   ["mine", "mine", Gem],
-  ["stock", "stock", Package],
   ["haul", "haul", Truck],
   ["ranks", "ranks", Trophy],
   ["nav", "nav", Compass],
   ["verse", "verse", Recycle],
+  ["social", "social", Users],
   ["tools", "tools", Wrench],
   ["hangars", "hangars", Warehouse],
   ["ship", "ship", Radio],
@@ -177,6 +184,9 @@ export function LodestarApp() {
 
   const [owned, setOwned] = useState<OwnedBlueprint[]>([]);
   const [contracts, setContracts] = useState<AcceptedContract[]>([]);
+  const [party, setParty] = useState<PartyRoster>(EMPTY_PARTY);
+  const partyRef = useRef<PartyRoster>(EMPTY_PARTY);
+  const applyEventsRef = useRef<(events: LogEvent[], source: AcceptedContract["source"]) => void>(() => {});
   const [showUnreleased, setShowUnreleased] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [details, setDetails] = useState<Record<string, MissionDetail[]>>({});
@@ -198,6 +208,8 @@ export function LodestarApp() {
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
   const [telemetryBusy, setTelemetryBusy] = useState(false);
   const [pipWindow, setPipWindow] = useState<Window | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [clock, setClock] = useState<Date | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const watchTimer = useRef<number | null>(null);
   const watchCursor = useRef<LogWatchCursor>({ ...EMPTY_WATCH });
@@ -210,12 +222,26 @@ export function LodestarApp() {
     const saved = loadState();
     setOwned(saved.owned);
     setContracts(saved.contracts);
+    const savedParty = loadParty();
+    partyRef.current = savedParty;
+    setParty(savedParty);
     setShowUnreleased(saved.showUnreleased);
     const stored = loadSettings();
     setSettings(stored);
     readGameLog.current = stored.readGameLog;
     applySettings(stored);
+    setLocked(readOverlayState().locked);
     setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    const tick = () => setClock(new Date());
+    const start = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 1000);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -427,9 +453,13 @@ export function LodestarApp() {
     if (!desktop) return;
     let cancelled = false;
     const stop = desktop.onLogChunk((chunk) => {
-      if (!readGameLog.current || chunk.reset) return;
+      if (!readGameLog.current) return;
+      if (chunk.reset) {
+        replaceParty(EMPTY_PARTY);
+        return;
+      }
       const events = parseGameLog(chunk.text);
-      if (events.length > 0) applyEvents(events, "log");
+      if (events.length > 0) applyEventsRef.current(events, "log");
     });
     if (!readGameLog.current) {
       void desktop.stopWatch();
@@ -437,7 +467,8 @@ export function LodestarApp() {
     void desktop.getLogSnapshot().then((snapshot) => {
       if (cancelled || !snapshot || !readGameLog.current) return;
       const events = parseGameLog(snapshot.text);
-      if (events.length > 0) applyEvents(events, "log");
+      replaceParty(EMPTY_PARTY);
+      if (events.length > 0) applyEventsRef.current(events, "log");
       setLogStatus({
         mode: "watching",
         label: "Reading Game.log",
@@ -483,9 +514,17 @@ export function LodestarApp() {
       .filter((title, index, all) => all.indexOf(title) !== index),
   );
 
+  function replaceParty(next: PartyRoster) {
+    partyRef.current = next;
+    setParty(next);
+    saveParty(next);
+  }
+
   function applyEvents(events: LogEvent[], source: AcceptedContract["source"]) {
     if (source === "log" && !readGameLog.current) return;
-    setContracts((current) => applyLogEvents(current, events, source));
+    const partyBefore = partyRef.current;
+    replaceParty(applyPartyEvents(partyBefore, events));
+    setContracts((current) => applyLogEvents(current, events, source, partyBefore));
 
     setOwned((current) => {
       let next = current;
@@ -497,9 +536,11 @@ export function LodestarApp() {
       return next;
     });
   }
+  applyEventsRef.current = applyEvents;
 
   async function ingestText(text: string, source: AcceptedContract["source"], label: string) {
     const events = parseGameLog(text);
+    replaceParty(EMPTY_PARTY);
     applyEvents(events, source);
     const contractsFound = events.filter((event) => event.type === "contract_accepted").length;
     const blueprintsFound = events.filter((event) => event.type === "blueprint").length;
@@ -565,8 +606,12 @@ export function LodestarApp() {
     try {
       const handle = await directory.getFileHandle("Game.log");
       const file = await handle.getFile();
+      const previousHeader = watchCursor.current.header;
       const next = await readLogAdvance(file, watchCursor.current);
       watchCursor.current = next.cursor;
+      if (!previousHeader || (next.cursor.header && previousHeader !== next.cursor.header)) {
+        replaceParty(EMPTY_PARTY);
+      }
       if (!next.text) return;
       const events = parseGameLog(next.text);
       if (events.length > 0) applyEvents(events, "log");
@@ -848,6 +893,39 @@ export function LodestarApp() {
     });
   }
 
+  function chooseMode(id: Panel) {
+    setStatusOpen(false);
+    setOpenMission(null);
+    setOpenBlueprint(null);
+    if (id === "map") {
+      setPanel("map");
+      setMapOpen(true);
+      return;
+    }
+    if (id === "cockpit") {
+      if (panel !== "cockpit") setDeckPanel(panel);
+      setMapOpen(false);
+      setPanel("cockpit");
+      return;
+    }
+    setPanel(id);
+    if (!compact) setMapOpen(id !== "settings");
+  }
+
+  function toggleLock() {
+    const overlay = readOverlayState();
+    const next = !overlay.locked;
+    saveOverlayState({ ...overlay, locked: next });
+    try {
+      const layout = parseCockpitLayout(JSON.parse(window.localStorage.getItem(LAYOUT_KEY) || "null") ?? defaultCockpitLayout());
+      window.localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...layout, locked: next }));
+    } catch {
+      window.localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...defaultCockpitLayout(), locked: next }));
+    }
+    window.dispatchEvent(new Event("lodestar-lock"));
+    setLocked(next);
+  }
+
   const visibleLogStatus: LogStatus = settings.readGameLog
     ? {
         ...logStatus,
@@ -868,62 +946,45 @@ export function LodestarApp() {
       }
     : { mode: "idle", label: t("logOff"), detail: t("logOffDetail") };
 
-  if (panel === "cockpit") {
-    return (
-      <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-hidden px-2 py-2 text-[#e7eef3]">
-        <CockpitPanel
-          onLeaveDeck={() => {
-            setPanel(deckPanel === "cockpit" ? "contracts" : deckPanel);
-          }}
-        />
-      </div>
-    );
-  }
+  const liveNow = logStatus.mode === "watching" || logStatus.mode === "sample" || telemetryOn;
+  const showMapPane = panel !== "cockpit" && (panel === "map" || (mapOpen && !compact));
+  const showWorkPane = panel !== "cockpit" && panel !== "map";
 
   return (
-    <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-x-hidden text-[#e7eef3]">
-      <header className="flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-2 md:px-4">
-        <div className="mr-auto flex items-center gap-2.5">
-          <LodestarMark className="size-8" />
-          <div>
-            <p className="sc-label text-cyan-200/70">Star Citizen 5.0</p>
-            <h1 className="text-lg leading-none font-semibold tracking-[0.16em] uppercase">Lodestar // Systems</h1>
-          </div>
+    <div className="lodestar-shell flex h-dvh max-w-full flex-col overflow-hidden text-[#e7eef3]">
+      <header className="lodestar-topbar flex flex-wrap items-center gap-3 border-b border-cyan-200/15 px-3 py-1.5">
+        <div className="flex items-center gap-2">
+          <LodestarMark className="size-6" />
+          <h1 className="text-[13px] leading-none font-semibold tracking-[0.2em] uppercase">Lodestar</h1>
         </div>
-        <div className="relative min-w-[220px] flex-1 md:max-w-md">
+        <div className="relative min-w-[180px] flex-1 md:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-cyan-100/50" />
           <Input
             ref={searchRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("searchPlaceholder")}
-            className="border-cyan-200/20 bg-white/5 pl-8 text-sm"
+            className="h-8 border-cyan-200/20 bg-white/5 pl-8 text-sm"
             aria-label={t("search")}
           />
         </div>
-        <div className="relative flex items-center gap-2 text-xs text-cyan-50/70">
-          <Button size="sm" variant={statusOpen ? "default" : "outline"} onClick={() => setStatusOpen((value) => !value)}>
-            {t("status")}
-          </Button>
-          {mapOpen ? null : (
-            <Button size="sm" variant="outline" onClick={() => setMapOpen(true)}>
-              <MapIcon />
-              {t("showMap")}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant={panel === "settings" ? "default" : "outline"}
-            onClick={() => {
-              setPanel("settings");
-              setStatusOpen(false);
-            }}
+        <div className="relative ml-auto flex items-center gap-3 text-[11px] tracking-[0.16em] text-cyan-50/80 uppercase">
+          <button type="button" className="inline-flex items-center gap-1.5" onClick={() => setStatusOpen((value) => !value)}>
+            <span className={`size-1.5 rounded-full ${liveNow ? "bg-emerald-400" : "bg-cyan-100/35"}`} />
+            {t("live")}
+          </button>
+          <button type="button" className={locked ? "text-cyan-50" : "text-cyan-50/70"} onClick={toggleLock}>
+            {locked ? t("unlock") : t("lock")}
+          </button>
+          <button
+            type="button"
+            className={panel === "settings" ? "text-cyan-50" : "text-cyan-50/70"}
+            onClick={() => chooseMode("settings")}
           >
-            <Settings />
             {t("settings")}
-          </Button>
+          </button>
           {statusOpen ? (
-            <div className="absolute top-[calc(100%+0.5rem)] right-0 z-30 w-72 rounded-sm border border-cyan-200/20 bg-[#071018] p-3 shadow-xl">
+            <div className="absolute top-[calc(100%+0.5rem)] right-0 z-30 w-72 rounded-sm border border-cyan-200/20 bg-[#071018] p-3 text-left text-xs tracking-normal normal-case shadow-xl">
               <p className="sc-label text-cyan-200/70">{t("status")}</p>
               <dl className="mt-2 space-y-1 text-sm">
                 <div className="flex justify-between gap-3">
@@ -957,80 +1018,34 @@ export function LodestarApp() {
         </div>
       ) : null}
 
-      <div className="flex gap-1 overflow-x-auto border-b border-cyan-200/10 px-3 py-2 md:hidden">
-        <Button
-          size="sm"
-          variant={mapOpen ? "default" : "outline"}
-          onClick={() => {
-            setMapOpen(true);
-            setOpenMission(null);
-            setOpenBlueprint(null);
-          }}
-        >
-          <MapIcon /> {t("map")}
-        </Button>
+      <nav className="flex gap-0.5 overflow-x-auto border-b border-cyan-200/10 px-2 py-1" aria-label={t("modes")}>
         {TASKS.map(([id, label, Icon]) => (
-          <Button
+          <button
             key={id}
-            size="sm"
-            variant={panel === id ? "default" : "outline"}
-            onClick={() => {
-              if (id === "cockpit") {
-                setDeckPanel(panel);
-                setMapOpen(false);
-              }
-              setPanel(id);
-              setOpenMission(null);
-              setOpenBlueprint(null);
-            }}
+            type="button"
+            className={`lodestar-mode ${panel === id || (id === "map" && panel === "map") ? "lodestar-mode-on" : ""}`}
+            onClick={() => chooseMode(id)}
           >
-            <Icon />
-            {t(label)}
-          </Button>
-        ))}
-      </div>
-
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden md:flex-row">
-        <nav className="lodestar-rail hidden w-[7.75rem] shrink-0 flex-col gap-1 overflow-y-auto border-r border-cyan-200/10 px-2 py-3 md:flex" aria-label={t("tasks")}>
-          <p className="sc-label px-2 pb-2 text-cyan-200/55">{t("tasks")}</p>
-          <Button
-            size="sm"
-            variant={mapOpen ? "default" : "ghost"}
-            className="justify-start"
-            onClick={() => {
-              setMapOpen(true);
-              setOpenMission(null);
-              setOpenBlueprint(null);
-              setStatusOpen(false);
-            }}
-          >
-            <MapIcon />
-            {t("map")}
-          </Button>
-          {TASKS.map(([id, label, Icon]) => (
-            <Button
-              key={id}
-              size="sm"
-              variant={panel === id ? "default" : "ghost"}
-              className="justify-start"
-              onClick={() => {
-                if (id === "cockpit") {
-                  setDeckPanel(panel);
-                  setMapOpen(false);
-                }
-                setPanel(id);
-                setStatusOpen(false);
-                setOpenMission(null);
-                setOpenBlueprint(null);
-              }}
-            >
-              <Icon />
+            <span className="inline-flex items-center gap-1">
+              <Icon className="size-3 opacity-70" />
               {t(label)}
-            </Button>
-          ))}
-        </nav>
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      {panel === "cockpit" ? (
+        <div className="relative z-0 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 py-2 pb-4">
+          <CockpitPanel
+            embedded
+            onLeaveDeck={() => chooseMode(deckPanel === "cockpit" || deckPanel === "map" ? "contracts" : deckPanel)}
+            onOpenMode={(mode) => chooseMode(mode)}
+          />
+        </div>
+      ) : (
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden md:flex-row">
         <section
-          className={`relative min-h-0 min-w-0 ${mapOpen ? "block h-[42vh] shrink-0 md:h-full md:flex-1" : "hidden"}`}
+          className={`relative min-h-0 min-w-0 ${showMapPane ? (panel === "map" ? "block h-full flex-1" : "block h-[42vh] shrink-0 md:h-full md:flex-1") : "hidden"}`}
         >
           <div className="absolute top-3 left-3 z-10 flex max-w-[calc(100%-11rem)] flex-wrap gap-1">
             {SYSTEMS.map((system) => (
@@ -1237,13 +1252,15 @@ export function LodestarApp() {
 
         <aside
           className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col ${
-            mapOpen
+            showWorkPane ? "" : "hidden"
+          } ${
+            showMapPane
               ? "border-t border-cyan-200/10 md:w-[min(34rem,42%)] md:flex-none md:border-t-0 md:border-l"
               : "md:flex-row"
           }`}
         >
           <div className="@container min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
-            <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : t(panel)}</p>
+            <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : panel === "map" ? t("map") : t(panel)}</p>
             {showAccepted ? (
               <AcceptedList
                 contracts={activeContracts}
@@ -1439,21 +1456,26 @@ export function LodestarApp() {
               </section>
             ) : null}
 
-            {panel === "trade" ? (
-              <>
-                <TradePanel onRouteChange={showTradeRoute} />
-                <TradePlanPanel />
-              </>
-            ) : null}
+            {panel === "trade" ? <TradeDeck onRouteChange={showTradeRoute} /> : null}
 
             {panel === "craft" ? <CraftPanel /> : null}
             {panel === "find" ? <FindPanel /> : null}
             {panel === "mine" ? <MinePanel /> : null}
-            {panel === "stock" ? <StockPanel /> : null}
             {panel === "haul" ? <HaulPanel /> : null}
             {panel === "ranks" ? <RankPanel /> : null}
             {panel === "nav" ? <NavPanel /> : null}
             {panel === "verse" ? <VersePanel /> : null}
+            {panel === "social" ? (
+              <SocialPanel
+                party={party}
+                contracts={contracts}
+                place={playerFix?.label ?? telemetry?.location ?? null}
+                trackedContract={activeContracts[0]?.title ?? telemetry?.trackedContract ?? null}
+                onSample={() => {
+                  void ingestText(SAMPLE_PARTY_LOG, "sample", "Sample party session").then(() => setPanel("social"));
+                }}
+              />
+            ) : null}
 
             {panel === "tools" ? <ToolsPanel /> : null}
 
@@ -1507,6 +1529,7 @@ export function LodestarApp() {
                 {telemetry?.vehicle ? (
                   <div className="min-h-[420px]">
                     <ShipViewer
+                      key={telemetry.vehicle}
                       vehicle={telemetry.vehicle}
                       manufacturer={telemetry.vehicleManufacturer}
                       role={telemetry.vehicleClass}
@@ -1570,18 +1593,73 @@ export function LodestarApp() {
             </div>
           ) : null}
         </aside>
+        {panel === "contracts" && showMapPane ? (
+          <SystemsGlance
+            location={telemetry?.location ?? null}
+            playerLabel={playerFix?.label ?? null}
+            ownedCount={owned.length}
+            contractCount={activeContracts.length}
+            gameLogLabel={visibleLogStatus.label}
+            onOpenHangars={() => chooseMode("hangars")}
+            onOpenTrade={() => chooseMode("trade")}
+          />
+        ) : null}
       </main>
+      )}
       {pipWindow
         ? createPortal(
             <OverlayHud contracts={contracts} owned={owned} details={details} />,
             pipWindow.document.body,
           )
         : null}
-      <p className="border-t border-cyan-200/10 px-3 py-1.5 text-[11px] leading-4 text-cyan-50/45">
-        {t("footer")}
-      </p>
+      <footer className="relative z-20 flex flex-wrap items-center gap-3 border-t border-cyan-200/10 bg-[#020508] px-3 py-1.5 text-[11px] leading-4 text-cyan-50/55">
+        <span className="text-emerald-300">{t("allSystemsNominal")}</span>
+        <span className="mx-auto tracking-[0.12em] uppercase">
+          {telemetry?.locomotion ?? "Person"} · {playerFix?.label ?? telemetry?.location ?? "No place"} · Telemetry look-only
+        </span>
+        <span>
+          Patch {version?.code ?? "5.0"} · {visibleLogStatus.label}
+          {clock ? ` · ${clock.toLocaleTimeString()}` : ""}
+        </span>
+        <span className="sr-only">{t("footer")}</span>
+      </footer>
       <HangarAlertHost />
       <UpdatePrompt />
+    </div>
+  );
+}
+
+const TRADE_TABS = [
+  ["routes", "Routes"],
+  ["ledger", "Ledger"],
+] as const;
+
+function TradeDeck({ onRouteChange }: { onRouteChange: (route: RankedRoute | null) => void }) {
+  const [tab, setTab] = useState<(typeof TRADE_TABS)[number][0]>("routes");
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="Trade sections">
+        {TRADE_TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`lodestar-mode ${tab === id ? "lodestar-mode-on" : ""}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "routes" ? (
+        <>
+          <TradePanel onRouteChange={onRouteChange} />
+          <TradePlanPanel />
+        </>
+      ) : (
+        <LedgerPanel />
+      )}
     </div>
   );
 }

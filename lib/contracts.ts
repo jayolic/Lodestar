@@ -1,4 +1,5 @@
 import { titlesMatch } from "@/lib/names";
+import { applyPartyEvent, EMPTY_PARTY, partyIsActive, type PartyRoster } from "@/lib/party";
 import type { LogEvent } from "@/lib/gamelog";
 import type { AcceptedContract } from "@/lib/types";
 
@@ -8,10 +9,13 @@ export function applyLogEvents(
   contracts: AcceptedContract[],
   events: LogEvent[],
   source: AcceptedContract["source"],
+  party: PartyRoster = EMPTY_PARTY,
 ): AcceptedContract[] {
   let next = [...contracts];
+  let roster = party;
 
   for (const event of events) {
+    roster = applyPartyEvent(roster, event);
     if (event.type === "contract_accepted") {
       if (alreadyTracked(next, event)) continue;
       next = [
@@ -23,6 +27,7 @@ export function applyLogEvents(
           status: "active",
           missionUuids: [],
           logMissionId: event.missionId,
+          duringParty: partyIsActive(roster),
         },
         ...next,
       ];

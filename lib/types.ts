@@ -154,6 +154,7 @@ export type AcceptedContract = {
   status: "active" | "complete" | "failed";
   missionUuids: string[];
   logMissionId?: string | null;
+  duringParty?: boolean;
 };
 
 export type OwnedBlueprint = {
