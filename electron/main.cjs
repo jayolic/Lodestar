@@ -10,6 +10,14 @@ const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 
+app.commandLine.appendSwitch("ignore-gpu-blocklist");
+app.commandLine.appendSwitch("enable-webgl");
+if (process.platform === "linux") {
+  app.commandLine.appendSwitch("use-gl", "angle");
+  app.commandLine.appendSwitch("use-angle", "swiftshader");
+  app.commandLine.appendSwitch("enable-unsafe-swiftshader");
+}
+
 const CHANNELS = ["LIVE", "HOTFIX", "PTU", "EPTU", "TECH-PREVIEW"];
 
 const OVERLAY_HOTKEY = "F6";
@@ -550,6 +558,15 @@ function createMainWindow() {
     if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isFocused()) return;
     mainWindow.setAlwaysOnTop(false);
   });
+  const restoreMainChrome = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    void mainWindow.webContents.executeJavaScript(
+      "window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;",
+    );
+  };
+  mainWindow.on("focus", restoreMainChrome);
+  mainWindow.on("restore", restoreMainChrome);
+  mainWindow.on("show", restoreMainChrome);
   mainWindow.on("page-title-updated", (event) => {
     event.preventDefault();
     mainWindow?.setTitle("Lodestar");

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PanelLead } from "@/components/panel-lead";
 import { loadCompanion, saveCompanion, type CompanionState } from "@/lib/companion-store";
 import { rankLabel, refineryMinutesLeft } from "@/lib/mining";
 
@@ -168,9 +169,7 @@ export function MinePanel() {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm leading-6 text-cyan-50/70">
-        Mining and salvage uses Lodestar&apos;s local 5.0 snapshot and UEX prices. No Motherlode account is required. Type your own scan. Lodestar does not scrape another player&apos;s screen. Salvage is on its own submenu.
-      </p>
+      <PanelLead title="Mining/Salvage" detail="Lodestar's local 5.0 snapshot and UEX prices. No Motherlode account is required. Type your own scan. Lodestar does not scrape another player's screen. Salvage is on its own submenu." />
       <div className="flex flex-wrap gap-1" role="tablist" aria-label="Mining sections">
         {TABS.map(([id, label]) => (
           <button

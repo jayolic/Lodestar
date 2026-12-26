@@ -57,7 +57,11 @@ export function CockpitPanel({
   const [hunt, setHunt] = useState<string[]>(() => readJson(HUNT_KEY, []));
   const [now, setNow] = useState<Date | null>(null);
   const [contracts] = useState(() =>
-    typeof window === "undefined" ? [] : loadState().contracts.map((contract) => ({ title: contract.title, status: contract.status })),
+    typeof window === "undefined"
+      ? []
+      : loadState()
+          .contracts.filter((contract) => contract.status === "active")
+          .map((contract) => ({ title: contract.title, status: contract.status })),
   );
   const [refinery] = useState(() =>
     typeof window === "undefined"
@@ -380,7 +384,7 @@ export function CockpitPanel({
       ) : null}
 
       {activeTab === "Flight" || activeTab === "Ground" ? (
-        <div className="grid gap-2 xl:grid-cols-[28rem_minmax(0,1fr)_15rem]">
+        <div className="grid gap-2 xl:grid-cols-[minmax(32rem,46%)_minmax(0,1fr)_15rem]">
           {hiddenFlight(layout, "vehicle") ? null : (
             <HudPanel
               title="Active vehicle"
@@ -537,7 +541,7 @@ export function CockpitPanel({
             {contracts.length === 0 ? <li className="text-cyan-50/55">No accepted contracts saved on this computer.</li> : null}
             {contracts.map((contract, index) => (
               <li key={`${contract.title}-${index}`} className="rounded-sm border border-cyan-300/10 px-2 py-1">
-                {contract.title} · {contract.status}
+                {contract.title}
               </li>
             ))}
           </ul>

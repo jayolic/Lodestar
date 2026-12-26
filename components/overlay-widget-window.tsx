@@ -7,7 +7,7 @@ import { WidgetBody } from "@/components/overlay-stage";
 import { listenWidgetVisibility, syncOverlayWindows } from "@/components/sync-overlay-windows";
 import { parseGameLog } from "@/lib/gamelog";
 import { defaultOverlayState, readOverlayState, saveOverlayState, type OverlayWidget } from "@/lib/overlay-state";
-import { applyLogEvents } from "@/lib/session-log";
+import { applyLogEvents, resetLogSession } from "@/lib/session-log";
 import { loadState, readSavedRaw } from "@/lib/storage";
 import type { AcceptedContract, OwnedBlueprint } from "@/lib/types";
 
@@ -83,12 +83,16 @@ export function OverlayWidgetWindow({ id }: { id: string }) {
     if (!desktop) return;
     let cancelled = false;
     const stop = desktop.onLogChunk((chunk) => {
-      if (chunk.reset) return;
+      if (chunk.reset) {
+        resetLogSession();
+        return;
+      }
       const events = parseGameLog(chunk.text);
       if (events.length > 0) applyLogEvents(events);
     });
     void desktop.getLogSnapshot().then((snapshot) => {
       if (cancelled || !snapshot?.text) return;
+      resetLogSession();
       const events = parseGameLog(snapshot.text);
       if (events.length > 0) applyLogEvents(events);
     });

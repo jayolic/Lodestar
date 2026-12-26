@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/components/locale-provider";
+import { PanelLead } from "@/components/panel-lead";
 import { planetForBody } from "@/lib/starmap-layout";
 import { resolveTradeBody } from "@/lib/trade-map";
 import type { SystemMap } from "@/lib/types";
@@ -137,12 +138,7 @@ export function TradePanel({ onRouteChange }: { onRouteChange?: (route: RankedRo
 
   return (
     <section className="mt-4 space-y-3">
-      <div>
-        <h2 className="text-sm font-medium">{t("tradeRoutes")}</h2>
-        <p className="mt-1 text-xs leading-5 text-cyan-50/60">
-          {t("tradeHelp")}
-        </p>
-      </div>
+      <PanelLead title={t("tradeRoutes")} detail={t("tradeHelp")} />
 
       <label className="block text-xs text-cyan-50/70">
         {t("commodity")}

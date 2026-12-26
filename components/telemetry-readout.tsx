@@ -80,11 +80,6 @@ export function TelemetryReadout({ snapshot }: { snapshot: TelemetrySnapshot | n
       </section>
 
       <section className="rounded-lg border border-cyan-200/15 p-3">
-        <h3 className="text-sm font-medium">{t("cargo")}</h3>
-        <p className="mt-2 text-xs leading-5 text-cyan-50/60">{t("cargoUnavailable")}</p>
-      </section>
-
-      <section className="rounded-lg border border-cyan-200/15 p-3">
         <h3 className="text-sm font-medium">{t("power")}</h3>
         <p className="mt-1 text-xs leading-5 text-cyan-50/55">{t("powerDistributionUnavailable")}</p>
         {live && snapshot.power ? (

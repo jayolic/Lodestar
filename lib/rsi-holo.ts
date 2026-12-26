@@ -21,14 +21,18 @@ const HOP_BY_HOP = new Set([
   "x-frame-options",
 ]);
 
-function rewriteHtml(html: string): string {
-  let out = html.replace(/<meta[^>]*Content-Security-Policy[^>]*>/gi, "");
+function rewriteRsiUrls(text: string): string {
+  let out = text;
   for (const host of RSI_HOSTS) {
     out = out.replaceAll(`https://${host}`, `/r/${host}`);
     out = out.replaceAll(`http://${host}`, `/r/${host}`);
     out = out.replaceAll(`//${host}`, `/r/${host}`);
   }
   return out;
+}
+
+function rewriteHtml(html: string): string {
+  return rewriteRsiUrls(html.replace(/<meta[^>]*Content-Security-Policy[^>]*>/gi, ""));
 }
 
 function fetchPatchScript(): string {
@@ -46,6 +50,10 @@ function fetchPatchScript(): string {
     for (var i = 0; i < hosts.length; i += 1) {
       if (url.indexOf(hosts[i]) === 0) {
         return "/r/" + hosts[i].replace("https://", "") + url.slice(hosts[i].length);
+      }
+      var protocolRelative = hosts[i].replace("https:", "");
+      if (url.indexOf(protocolRelative) === 0) {
+        return "/r/" + protocolRelative.slice(2) + url.slice(protocolRelative.length);
       }
     }
     return url;
@@ -65,18 +73,103 @@ function fetchPatchScript(): string {
 </script>`;
 }
 
-function hologramCropScript(): string {
+export function hologramCropScript(): string {
   return `<script>
 (function () {
+  Element.prototype.scrollIntoView = function () {
+    try {
+      var rect = this.getBoundingClientRect();
+      window.scrollTo(0, Math.max(0, (window.scrollY || 0) + rect.top - 24));
+    } catch (err) {}
+  };
   function clickExact(label) {
     var nodes = document.querySelectorAll("button, a, [role='tab'], div, span");
     for (var i = 0; i < nodes.length; i += 1) {
       if ((nodes[i].innerText || "").trim() === label) {
+        if (nodes[i].classList && nodes[i].classList.contains("-isSelected")) return true;
         nodes[i].click();
         return true;
       }
     }
     return false;
+  }
+  function sizePlaceholder(node, minH) {
+    if (!node) return;
+    node.style.display = "block";
+    node.style.width = "100%";
+    node.style.minHeight = minH + "px";
+    if (!node.children.length) node.style.height = minH + "px";
+  }
+  function primeViewer() {
+    var minH = Math.max((window.innerHeight || 720) - 24, 480);
+    sizePlaceholder(document.querySelector('[data-rsi-component="ShipDetailPage"]'), minH);
+    var host = document.querySelector(".o-holoviewerOverview__holoviewer");
+    var placeholder = document.querySelector('[data-rsi-component="Holoviewer"]');
+    if (host) {
+      host.style.minHeight = minH + "px";
+      host.style.height = minH + "px";
+      host.style.width = "100%";
+    }
+    sizePlaceholder(placeholder, minH);
+    var target = placeholder || host || document.querySelector('[data-rsi-component="ShipDetailPage"]');
+    if (!target) return;
+    var rect = target.getBoundingClientRect();
+    if (rect.height < 80 || rect.top < -8 || rect.bottom > (window.innerHeight || 720) + 8) {
+      window.scrollTo(0, Math.max(0, (window.scrollY || 0) + rect.top));
+    }
+  }
+  function coverOrbit(canvas) {
+    var hit = document.querySelector(".m-orbitControlHitzone");
+    var viewer = canvas.closest(".c-holoViewer") || canvas.parentElement;
+    if (viewer) {
+      viewer.style.position = "relative";
+      viewer.style.width = "100%";
+      viewer.style.height = "100%";
+    }
+    if (!hit) return;
+    hit.style.setProperty("display", "block", "important");
+    hit.style.setProperty("position", "absolute", "important");
+    hit.style.setProperty("inset", "0", "important");
+    hit.style.setProperty("top", "0", "important");
+    hit.style.setProperty("right", "0", "important");
+    hit.style.setProperty("bottom", "0", "important");
+    hit.style.setProperty("left", "0", "important");
+    hit.style.setProperty("width", "100%", "important");
+    hit.style.setProperty("height", "100%", "important");
+    hit.style.setProperty("pointer-events", "auto", "important");
+    hit.style.setProperty("touch-action", "none", "important");
+    hit.style.cursor = "grab";
+    hit.style.setProperty("z-index", "900", "important");
+    if (!hit.dataset.lodestarOrbitWatch) {
+      hit.dataset.lodestarOrbitWatch = "1";
+      var watching = false;
+      var observer = new MutationObserver(function () {
+        if (watching) return;
+        watching = true;
+        coverOrbit(canvas);
+        watching = false;
+      });
+      observer.observe(hit, { attributes: true, attributeFilter: ["style", "class"] });
+    }
+  }
+  function fillViewer(canvas) {
+    var node = canvas.parentElement;
+    while (node && node !== document.body) {
+      node.style.minHeight = "0px";
+      node.style.width = "100%";
+      node.style.height = "100%";
+      node.style.maxWidth = "none";
+      node.style.maxHeight = "none";
+      node = node.parentElement;
+    }
+    canvas.style.minHeight = "0px";
+    canvas.style.pointerEvents = "auto";
+    canvas.style.touchAction = "none";
+    canvas.style.cursor = "grab";
+    canvas.style.transform = "none";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    coverOrbit(canvas);
   }
   function crop() {
     var canvas = document.querySelector("canvas");
@@ -92,6 +185,7 @@ function hologramCropScript(): string {
     for (var i = 0; i < all.length; i += 1) {
       var el = all[i];
       if (keep.indexOf(el) !== -1 || el.contains(canvas)) continue;
+      if (el.classList && el.classList.contains("m-orbitControlHitzone")) continue;
       el.style.setProperty("display", "none", "important");
     }
     var leftovers = document.querySelectorAll("button, div, span, p, section");
@@ -102,9 +196,16 @@ function hologramCropScript(): string {
       }
     }
     document.documentElement.style.background = "#061018";
+    document.documentElement.style.height = "100%";
     document.body.style.background = "#061018";
     document.body.style.overflow = "hidden";
-    window.dispatchEvent(new Event("resize"));
+    document.body.style.height = "100%";
+    document.body.style.margin = "0";
+    fillViewer(canvas);
+    if (!canvas.dataset.lodestarSized) {
+      canvas.dataset.lodestarSized = "1";
+      window.dispatchEvent(new Event("resize"));
+    }
     return true;
   }
   var tries = 0;
@@ -113,11 +214,9 @@ function hologramCropScript(): string {
     tries += 1;
     clickExact("Use necessary cookies only");
     clickExact("Technical specs");
-    if (crop()) {
-      croppedAt = croppedAt || tries;
-      if (tries > croppedAt + 8) clearInterval(timer);
-    }
-    if (tries > 160) clearInterval(timer);
+    if (!document.querySelector("canvas")) primeViewer();
+    if (crop()) croppedAt = croppedAt || tries;
+    if (tries > 240) clearInterval(timer);
   }, 350);
 })();
 </script>`;

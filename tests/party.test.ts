@@ -29,6 +29,8 @@ test("a contract accepted during a party is marked and not auto-accepted later",
   assert.equal(contracts[0]?.duringParty, true);
   assert.equal(contracts[0]?.title, "Carefully Clear Site");
   const solo = applyLogEvents([], parseGameLog(SAMPLE_GAME_LOG), "sample", EMPTY_PARTY);
+  assert.equal(solo.length, 1);
+  assert.equal(solo[0]?.title, "Additional Resources For Research");
   assert.equal(solo.every((contract) => contract.duringParty !== true), true);
 });
 

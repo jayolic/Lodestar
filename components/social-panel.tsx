@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { OrgBrowser } from "@/components/org-browser";
+import { PanelLead } from "@/components/panel-lead";
 import { Button } from "@/components/ui/button";
 import { formatHelpCall, type PartyRoster } from "@/lib/party";
 import type { AcceptedContract } from "@/lib/types";
@@ -46,13 +47,10 @@ export function SocialPanel({
 
   return (
     <section className={tab === "org" ? "flex min-h-0 flex-1 flex-col gap-4" : "space-y-4"}>
-      <div>
-        <h2 className="text-sm font-medium">Social</h2>
-        <p className="mt-1 text-sm leading-6 text-cyan-50/70">
-          Party names and shared contracts stay on this computer. Lodestar reads them from this Game.log and does not
-          send telemetry, location, ship state, or party data to other players. There is no Lodestar party server.
-        </p>
-      </div>
+      <PanelLead
+        title="Social"
+        detail="Party names and shared contracts stay on this computer. Lodestar reads them from this Game.log and does not send telemetry, location, ship state, or party data to other players. There is no Lodestar party server."
+      />
       <div className="flex flex-wrap gap-2">
         {TABS.map(([id, label]) => (
           <Button key={id} size="xs" variant={tab === id ? "default" : "outline"} onClick={() => setTab(id)}>

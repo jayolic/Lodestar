@@ -6,6 +6,7 @@ import { LinkedAnchor } from "@/components/linked-tool";
 import { Switch } from "@/components/ui/switch";
 import { saveHangarAlert, useHangarAlertEnabled } from "@/components/hangar-alert";
 import { useLocale } from "@/components/locale-provider";
+import { PanelLead } from "@/components/panel-lead";
 import type { HangarLight, HangarShip, HangarStatus } from "@/lib/hangars";
 
 const LIGHT_CLASS: Record<HangarLight, string> = {
@@ -63,8 +64,7 @@ export function HangarsPanel() {
 
   return (
     <section className="mt-4 space-y-3">
-      <h2 className="text-sm font-medium">{t("hangarsTitle")}</h2>
-      <p className="text-sm leading-6 text-cyan-50/70">{t("hangarsHelp")}</p>
+      <PanelLead title={t("hangarsTitle")} detail={t("hangarsHelp")} />
 
       <div className="rounded-lg border border-cyan-200/15 p-3">
         <p className="text-sm font-medium">{stateLabel}</p>

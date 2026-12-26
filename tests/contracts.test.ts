@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyLogEvents } from "../lib/contracts";
+import { applyLogEvents, dropSessionContracts } from "../lib/contracts";
 import { parseGameLog } from "../lib/gamelog";
 import { missionOdds } from "../lib/odds";
 import { matchMissions } from "../lib/patch";
@@ -34,10 +34,50 @@ test("keeps two accepted contracts that share a title when mission ids differ", 
 <2026-12-24T18:22:48.901Z> [Notice] <SHUDEvent_OnNotification> Added notification "Contract Complete:  URGENT CONVOY REFUEL: " [18] to queue. MissionId: [aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa]
 `);
   const contracts = applyLogEvents([], events, "log");
-  assert.equal(contracts.length, 2);
-  assert.equal(contracts.filter((item) => item.status === "active").length, 1);
-  assert.equal(contracts.find((item) => item.logMissionId === "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")?.status, "complete");
-  assert.equal(contracts.find((item) => item.logMissionId === "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")?.status, "active");
+  assert.equal(contracts.length, 1);
+  assert.equal(contracts[0]?.logMissionId, "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+  assert.equal(contracts[0]?.status, "active");
+});
+
+test("a completed or failed contract drops off, and a new Game.log session drops leftover log contracts", () => {
+  const failed = applyLogEvents(
+    [],
+    parseGameLog(`
+<2026-12-24T18:04:11.120Z> [Notice] <SHUDEvent_OnNotification> Added notification "Contract Accepted:  Carefully Clear Site: " [12] to queue. MissionId: [11111111-1111-1111-1111-111111111111]
+<2026-12-24T18:22:48.901Z> [Notice] <SHUDEvent_OnNotification> Added notification "Contract Failed:  Carefully Clear Site: " [18] to queue. MissionId: [11111111-1111-1111-1111-111111111111]
+`),
+    "log",
+  );
+  assert.equal(failed.length, 0);
+
+  const leftover = applyLogEvents([], parseGameLog(SAMPLE_GAME_LOG), "log");
+  const manuals = dropSessionContracts([
+    ...leftover,
+    {
+      id: "pin",
+      title: "Pinned run",
+      acceptedAt: "2026-12-24T18:00:00.000Z",
+      source: "manual",
+      status: "active",
+      missionUuids: ["manual-uuid"],
+      logMissionId: null,
+    },
+    {
+      id: "stale",
+      title: "Old complete",
+      acceptedAt: "2026-12-24T18:00:00.000Z",
+      source: "log",
+      status: "complete",
+      missionUuids: [],
+      logMissionId: "old",
+    },
+  ]);
+  assert.equal(leftover.length, 1);
+  assert.equal(leftover[0]?.title, "Additional Resources For Research");
+  assert.deepEqual(
+    manuals.map((item) => item.title),
+    ["Pinned run"],
+  );
 });
 
 test("match returns every contract that shares a duplicated title", () => {

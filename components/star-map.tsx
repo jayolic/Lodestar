@@ -24,6 +24,7 @@ type StarMapProps = {
   showOutposts: boolean;
   playerUuid?: string | null;
   playerLabel?: string | null;
+  place?: string | null;
   route?: StarMapRoute | null;
   onSelectBody: (body: MapBody) => void;
   onSelectSystem: (system: StarSystemId) => void;
@@ -52,6 +53,7 @@ export function StarMap({
   showOutposts,
   playerUuid = null,
   playerLabel = null,
+  place = null,
   route = null,
   onSelectBody,
   onSelectSystem,
@@ -355,8 +357,11 @@ export function StarMap({
           if (body) onSelectBody(body);
         }}
       />
-      <div className="pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] tracking-[0.18em] text-cyan-100/60 uppercase">
+      <div className="pointer-events-none absolute bottom-3 left-3 max-w-[46%] font-mono text-[10px] tracking-[0.18em] text-cyan-100/60 uppercase">
         {mode === "galaxy" ? t("mapHintGalaxy") : t(mode)} · {t("mapHint")}
+      </div>
+      <div className="pointer-events-none absolute right-3 bottom-3 max-w-[42%] truncate rounded-sm border border-cyan-200/20 bg-[#070b10]/82 px-1.5 py-0.5 text-[10px] leading-4 text-cyan-50">
+        {t("whereYouAre")} · {place ?? playerLabel ?? t("noPlaceReported")}
       </div>
     </div>
   );

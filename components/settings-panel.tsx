@@ -5,6 +5,7 @@ import { SpotifyWidget } from "@/components/spotify-widget";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useLocale } from "@/components/locale-provider";
+import { PanelLead } from "@/components/panel-lead";
 import {
   LANGUAGES,
   TEXT_SIZES,
@@ -79,10 +80,7 @@ export function SettingsPanel({
 
   return (
     <section className="mt-4 space-y-4">
-      <div>
-        <h2 className="text-sm font-medium">{t("settingsTitle")}</h2>
-        <p className="mt-1 text-xs leading-5 text-cyan-50/60">{t("readGameLogHelp")}</p>
-      </div>
+      <PanelLead title={t("settingsTitle")} detail={t("readGameLogHelp")} />
 
       <label className="flex items-center justify-between gap-3 rounded-lg border border-cyan-200/15 px-3 py-2 text-sm">
         <span>{t("readGameLog")}</span>
