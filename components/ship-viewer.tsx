@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LinkedAnchor } from "@/components/linked-tool";
+import { hologramBodyText, hologramFrameCropped, hologramFrameFailed } from "@/lib/hologram-frame";
 import { hologramFrameSrc, resolveShipVisual } from "@/lib/ship-visual";
 
 const DESKTOP_WIDTH = 1440;
@@ -45,13 +46,19 @@ export function ShipViewer({
     if (!frameSrc || ready || failed) return;
     let seenAt = 0;
     const timer = window.setInterval(() => {
-      const doc = frameRef.current?.contentDocument;
+      let doc: Document | null = null;
+      try {
+        doc = frameRef.current?.contentDocument ?? null;
+      } catch {
+        doc = null;
+      }
       const canvas = doc?.querySelector("canvas");
-      if (doc && /AN ERROR OCCURRED/i.test(doc.body.innerText) && !canvas) {
+      const bodyText = hologramBodyText(doc);
+      if (hologramFrameFailed(bodyText, Boolean(canvas))) {
         setFailed(true);
         return;
       }
-      const cropped = Boolean(doc && canvas && canvas.width >= 80 && !/Technical specs|VIEW OFFERS|Ship Value/i.test(doc.body.innerText));
+      const cropped = Boolean(doc && canvas && hologramFrameCropped(bodyText, canvas.width));
       if (!cropped) {
         seenAt = 0;
         return;
