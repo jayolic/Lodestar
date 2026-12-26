@@ -1,5 +1,5 @@
 const { app, BrowserWindow, Menu, Tray, dialog, globalShortcut, ipcMain, nativeImage, screen, shell } = require("electron");
-const { spawn } = require("node:child_process");
+const { execFileSync, spawn } = require("node:child_process");
 const { checkForUpdate, installUpdate } = require("./update.cjs");
 const { EMPTY_WATCH, readLogAdvance } = require("./log-watch.cjs");
 const { resolveHotkeyHookScript, resolvePressKeyScript } = require("./hotkey-path.cjs");
@@ -270,7 +270,39 @@ function windowPreferences() {
   };
 }
 
-let toolWindow = null;
+function mainWindowPreferences() {
+  return {
+    ...windowPreferences(),
+    webviewTag: true,
+  };
+}
+
+function safeGuestUrl(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function attachGuestBrowser(contents) {
+  contents.setWindowOpenHandler(({ url }) => {
+    const href = safeGuestUrl(url);
+    if (href) void contents.loadURL(href);
+    return { action: "deny" };
+  });
+  contents.on("will-navigate", (event, url) => {
+    if (!safeGuestUrl(url)) event.preventDefault();
+  });
+}
+
+const toolWindows = new Map();
+const managedWindows = new Map();
+const maximizedWidgets = new Map();
+let toolWindowSerial = 0;
 
 function safeHttpUrl(value) {
   if (typeof value !== "string") return null;
@@ -283,21 +315,149 @@ function safeHttpUrl(value) {
   }
 }
 
+function minimizedWindowList() {
+  const list = [];
+  for (const [id, entry] of managedWindows) {
+    const window = entry.window;
+    if (!window || window.isDestroyed()) continue;
+    if (window.isMinimized()) list.push({ id, title: entry.title });
+  }
+  return list;
+}
+
+function broadcastMinimizedWindows() {
+  const list = minimizedWindowList();
+  const targets = [mainWindow, overlayConsole, ...toolWindows.values(), ...widgetWindows.values()];
+  for (const window of targets) {
+    if (!window || window.isDestroyed()) continue;
+    try {
+      if (!window.webContents || window.webContents.isDestroyed()) continue;
+      window.webContents.send("minimized-windows", list);
+    } catch {
+      // A closed tool window can linger until the next open.
+    }
+  }
+  refreshTrayMenu();
+}
+
+function watchManagedWindow(id, window, title) {
+  managedWindows.set(id, { window, title });
+  const sync = () => broadcastMinimizedWindows();
+  window.on("minimize", sync);
+  window.on("restore", sync);
+  window.on("show", sync);
+  window.on("hide", sync);
+  window.on("closed", () => {
+    if (managedWindows.get(id)?.window === window) managedWindows.delete(id);
+    broadcastMinimizedWindows();
+  });
+}
+
+function restoreManagedWindow(id) {
+  const entry = managedWindows.get(id);
+  if (!entry || !entry.window || entry.window.isDestroyed()) return false;
+  try {
+    if (entry.window.isMinimized()) entry.window.restore();
+    entry.window.show();
+    entry.window.focus();
+  } catch {
+    return false;
+  }
+  broadcastMinimizedWindows();
+  return true;
+}
+
+function toolErrorPage(url, description) {
+  const safeUrl = String(url || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  const safeDescription = String(description || "The site did not load.").replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  return `data:text/html;charset=utf-8,${encodeURIComponent(
+    `<!doctype html><html><body style="font-family:sans-serif;background:#070b10;color:#e7eef3;padding:2rem"><p>This site did not load inside Lodestar.</p><p>${safeDescription}</p><p>${safeUrl}</p></body></html>`,
+  )}`;
+}
+
+function nativeWindowId(handle) {
+  if (!handle || handle.length < 4) return 0;
+  if (handle.length >= 8) {
+    const wide = handle.readBigUInt64LE(0);
+    if (wide > 0n && wide <= 0xffffffffn) return Number(wide);
+  }
+  return handle.readUInt32LE(0);
+}
+
+function nativeToolWindowPresent(window) {
+  const handle = window.getNativeWindowHandle();
+  const id = nativeWindowId(handle);
+  if (!id) return false;
+  if (process.platform !== "linux" || !process.env.DISPLAY) return true;
+  try {
+    execFileSync("xwininfo", ["-id", String(id)], { stdio: "ignore", timeout: 500 });
+    return true;
+  } catch (error) {
+    if (error && error.code === "ENOENT") return true;
+    return false;
+  }
+}
+
+function toolWindowAlive(window) {
+  if (!window || window.isDestroyed()) return false;
+  try {
+    if (!window.webContents || window.webContents.isDestroyed()) return false;
+    if (!nativeToolWindowPresent(window)) return false;
+    const bounds = window.getBounds();
+    if (!bounds || bounds.width < 2 || bounds.height < 2) return false;
+    if (!window.isMinimized() && !window.isVisible()) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function dropToolWindow(id, window) {
+  if (toolWindows.get(id) === window) toolWindows.delete(id);
+  if (managedWindows.get(id)?.window === window) managedWindows.delete(id);
+  if (window && !window.isDestroyed()) {
+    try {
+      window.destroy();
+    } catch {
+      // The native window is already gone.
+    }
+  }
+}
+
+function showToolWindow(window) {
+  try {
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+    return toolWindowAlive(window) && window.isVisible();
+  } catch {
+    return false;
+  }
+}
+
 function openToolWindow(url, title) {
   const href = safeHttpUrl(url);
   if (!href) return false;
-  if (toolWindow && !toolWindow.isDestroyed()) {
-    toolWindow.setTitle(title ? `Lodestar · ${title}` : "Lodestar tool");
-    void toolWindow.loadURL(href);
-    toolWindow.show();
-    toolWindow.focus();
-    return true;
+  for (const [id, window] of [...toolWindows]) {
+    if (!toolWindowAlive(window)) {
+      dropToolWindow(id, window);
+      continue;
+    }
+    if (window.lodestarToolHref !== href) continue;
+    if (showToolWindow(window)) return true;
+    dropToolWindow(id, window);
   }
-  toolWindow = new BrowserWindow({
+  toolWindowSerial += 1;
+  const id = `tool-${toolWindowSerial}`;
+  const window = new BrowserWindow({
     width: 1180,
     height: 820,
     minWidth: 720,
     minHeight: 520,
+    minimizable: true,
+    maximizable: true,
+    fullscreenable: true,
+    skipTaskbar: false,
     title: title ? `Lodestar · ${title}` : "Lodestar tool",
     backgroundColor: "#070b10",
     autoHideMenuBar: true,
@@ -308,15 +468,28 @@ function openToolWindow(url, title) {
       sandbox: true,
     },
   });
-  toolWindow.on("closed", () => {
-    toolWindow = null;
+  window.lodestarToolHref = href;
+  toolWindows.set(id, window);
+  window.on("close", () => {
+    if (toolWindows.get(id) === window) toolWindows.delete(id);
   });
-  toolWindow.webContents.setWindowOpenHandler(({ url: next }) => {
+  window.on("closed", () => {
+    if (toolWindows.get(id) === window) toolWindows.delete(id);
+  });
+  watchManagedWindow(id, window, title ? `Lodestar · ${title}` : "Lodestar tool");
+  window.webContents.setWindowOpenHandler(({ url: next }) => {
     const safe = safeHttpUrl(next);
-    if (safe) void toolWindow.loadURL(safe);
+    if (safe) void window.loadURL(safe);
     return { action: "deny" };
   });
-  void toolWindow.loadURL(href);
+  window.webContents.on("will-navigate", (event, next) => {
+    if (!safeHttpUrl(next)) event.preventDefault();
+  });
+  window.webContents.on("did-fail-load", (_event, code, description, failedUrl, isMainFrame) => {
+    if (!isMainFrame || code === -3) return;
+    void window.loadURL(toolErrorPage(failedUrl || href, description));
+  });
+  void window.loadURL(href);
   return true;
 }
 
@@ -341,8 +514,23 @@ function createMainWindow() {
     title: "Lodestar",
     backgroundColor: "#070b10",
     autoHideMenuBar: true,
+    minimizable: true,
+    maximizable: true,
+    fullscreenable: true,
+    skipTaskbar: false,
     icon: path.join(__dirname, "icon.png"),
-    webPreferences: windowPreferences(),
+    webPreferences: mainWindowPreferences(),
+  });
+  watchManagedWindow("main", mainWindow, "Lodestar");
+  mainWindow.webContents.on("will-attach-webview", (event, webPreferences, params) => {
+    delete webPreferences.preload;
+    webPreferences.nodeIntegration = false;
+    webPreferences.contextIsolation = true;
+    webPreferences.sandbox = true;
+    if (!safeGuestUrl(params.src)) event.preventDefault();
+  });
+  mainWindow.webContents.on("did-attach-webview", (_event, guest) => {
+    attachGuestBrowser(guest);
   });
   attachNavigation(mainWindow);
   mainWindow.on("close", (event) => {
@@ -430,7 +618,13 @@ function syncWidgetWindows(widgets, clickThrough) {
     const existing = widgetWindows.get(widget.id);
     if (existing && !existing.isDestroyed()) {
       const height = widget.minimized === true ? 44 : Math.max(44, widgetHeight(widget.id));
-      existing.setBounds({ x, y, width, height });
+      const maximized = maximizedWidgets.get(widget.id);
+      if (maximized) {
+        const areaNow = screen.getDisplayMatching(existing.getBounds()).workArea;
+        existing.setBounds(areaNow);
+      } else {
+        existing.setBounds({ x, y, width, height });
+      }
       existing.showInactive();
       existing.setIgnoreMouseEvents(overlayClickThrough && !overlayIsOpen(), { forward: true });
       continue;
@@ -443,7 +637,9 @@ function syncWidgetWindows(widgets, clickThrough) {
       height,
       frame: false,
       transparent: true,
-      resizable: false,
+      resizable: true,
+      minimizable: false,
+      maximizable: true,
       skipTaskbar: true,
       hasShadow: false,
       fullscreenable: false,
@@ -460,6 +656,7 @@ function syncWidgetWindows(widgets, clickThrough) {
     window.webContents.on("did-finish-load", () => flushChunks(window));
     window.on("closed", () => {
       if (widgetWindows.get(widget.id) === window) widgetWindows.delete(widget.id);
+      maximizedWidgets.delete(widget.id);
     });
     widgetWindows.set(widget.id, window);
     window.setIgnoreMouseEvents(overlayClickThrough && !overlayIsOpen(), { forward: true });
@@ -503,6 +700,10 @@ function openOverlayConsole() {
     title: "Lodestar overlay",
     backgroundColor: "#070b10",
     autoHideMenuBar: true,
+    minimizable: true,
+    maximizable: true,
+    fullscreenable: true,
+    skipTaskbar: false,
     alwaysOnTop: true,
     show: false,
     icon: path.join(__dirname, "icon.png"),
@@ -512,6 +713,7 @@ function openOverlayConsole() {
   attachNavigation(overlayConsole);
   overlayConsole.webContents.on("did-finish-load", () => flushChunks(overlayConsole));
   overlayConsole.once("ready-to-show", () => raiseOverlayConsole());
+  watchManagedWindow("overlay", overlayConsole, "Lodestar overlay");
   overlayConsole.on("closed", () => {
     overlayConsole = null;
     applyWidgetClickThrough();
@@ -640,25 +842,42 @@ function showMainWindow() {
   if (!mainWindow.isVisible()) mainWindow.show();
 }
 
+function trayTemplate() {
+  const minimized = minimizedWindowList();
+  return [
+    { label: "Open Lodestar", click: () => showMainWindow() },
+    { label: "Overlay editor", click: () => openOverlayConsole() },
+    ...(minimized.length
+      ? [
+          { type: "separator" },
+          ...minimized.map((item) => ({
+            label: `Restore ${item.title}`,
+            click: () => restoreManagedWindow(item.id),
+          })),
+        ]
+      : []),
+    { type: "separator" },
+    {
+      label: "Quit Lodestar",
+      click: () => {
+        quitting = true;
+        app.quit();
+      },
+    },
+  ];
+}
+
+function refreshTrayMenu() {
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate(trayTemplate()));
+}
+
 function createTray() {
   if (tray) return;
   const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png"));
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
   tray.setToolTip("Lodestar");
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Open Lodestar", click: () => showMainWindow() },
-      { label: "Overlay editor", click: () => openOverlayConsole() },
-      { type: "separator" },
-      {
-        label: "Quit Lodestar",
-        click: () => {
-          quitting = true;
-          app.quit();
-        },
-      },
-    ]),
-  );
+  refreshTrayMenu();
   tray.on("click", () => showMainWindow());
 }
 
@@ -811,6 +1030,22 @@ function registerIpc() {
     return true;
   });
   ipcMain.handle("open-tool-window", (_event, url, title) => openToolWindow(url, typeof title === "string" ? title : ""));
+  ipcMain.handle("list-minimized-windows", () => minimizedWindowList());
+  ipcMain.handle("restore-lodestar-window", (_event, id) => restoreManagedWindow(typeof id === "string" ? id : ""));
+  ipcMain.handle("toggle-overlay-maximize", (_event, id) => {
+    if (typeof id !== "string") return false;
+    const window = widgetWindows.get(id);
+    if (!window || window.isDestroyed()) return false;
+    const previous = maximizedWidgets.get(id);
+    if (previous) {
+      maximizedWidgets.delete(id);
+      window.setBounds(previous);
+      return false;
+    }
+    maximizedWidgets.set(id, window.getBounds());
+    window.setBounds(screen.getDisplayMatching(window.getBounds()).workArea);
+    return true;
+  });
   ipcMain.handle("open-overlay", () => {
     openOverlayConsole();
     return Boolean(overlayConsole);
@@ -839,6 +1074,7 @@ function registerIpc() {
   ipcMain.handle("resize-overlay-window", (_event, payload) => {
     const window = widgetWindows.get(payload?.id);
     if (!window || window.isDestroyed()) return false;
+    if (maximizedWidgets.has(payload?.id)) return true;
     const bounds = window.getBounds();
     const height = Math.max(44, Math.min(720, Math.round(payload.height)));
     window.setBounds({ ...bounds, height });

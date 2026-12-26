@@ -127,9 +127,17 @@
   html {
     @apply font-sans;
     color-scheme: dark;
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    height: 100%;
+    overflow: hidden;
   }
   html.overlay-desktop,
   body.overlay-desktop {
+    height: auto;
+    overflow: visible;
     background: transparent !important;
   }
 }
@@ -141,6 +149,12 @@ html {
 .lodestar-shell {
   overflow-wrap: anywhere;
   background: #020508;
+}
+
+.lodestar-shell webview {
+  display: flex;
+  width: 100%;
+  height: 100%;
 }
 
 .lodestar-topbar {

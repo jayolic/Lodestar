@@ -164,6 +164,9 @@ export function LodestarApp() {
   const playerFix = usePlayerFix();
 
   const [panel, setPanel] = useState<Panel>("contracts");
+  const [minimizedWindows, setMinimizedWindows] = useState<{ id: string; title: string }[]>([]);
+  const [socialOpened, setSocialOpened] = useState(false);
+  if (panel === "social" && !socialOpened) setSocialOpened(true);
   const [deckPanel, setDeckPanel] = useState<Panel>("contracts");
   const [query, setQuery] = useState("");
   const [missions, setMissions] = useState<MissionSummary[]>([]);
@@ -217,6 +220,17 @@ export function LodestarApp() {
   const directoryHandle = useRef<FileSystemDirectoryHandle | null>(null);
 
   const keys = useMemo(() => ownedKeys(owned), [owned]);
+
+  useEffect(() => {
+    const desktop = window.lodestar;
+    if (!desktop?.listMinimizedWindows) return;
+    void desktop.listMinimizedWindows().then((windows) => {
+      if (Array.isArray(windows)) setMinimizedWindows(windows);
+    });
+    return desktop.onMinimizedWindows?.((windows) => {
+      if (Array.isArray(windows)) setMinimizedWindows(windows);
+    });
+  }, []);
 
   useEffect(() => {
     const saved = loadState();
@@ -1259,7 +1273,11 @@ export function LodestarApp() {
               : "md:flex-row"
           }`}
         >
-          <div className="@container min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4">
+          <div
+            className={`@container min-h-0 min-w-0 flex-1 px-4 py-4 ${
+              panel === "social" ? "flex flex-col overflow-hidden" : "overflow-auto"
+            }`}
+          >
             <p className="sc-label mb-3 text-cyan-200/60">{panel === "settings" ? t("settings") : panel === "map" ? t("map") : t(panel)}</p>
             {showAccepted ? (
               <AcceptedList
@@ -1465,16 +1483,18 @@ export function LodestarApp() {
             {panel === "ranks" ? <RankPanel /> : null}
             {panel === "nav" ? <NavPanel /> : null}
             {panel === "verse" ? <VersePanel /> : null}
-            {panel === "social" ? (
-              <SocialPanel
-                party={party}
-                contracts={contracts}
-                place={playerFix?.label ?? telemetry?.location ?? null}
-                trackedContract={activeContracts[0]?.title ?? telemetry?.trackedContract ?? null}
-                onSample={() => {
-                  void ingestText(SAMPLE_PARTY_LOG, "sample", "Sample party session").then(() => setPanel("social"));
-                }}
-              />
+            {socialOpened ? (
+              <div className={panel === "social" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+                <SocialPanel
+                  party={party}
+                  contracts={contracts}
+                  place={playerFix?.label ?? telemetry?.location ?? null}
+                  trackedContract={activeContracts[0]?.title ?? telemetry?.trackedContract ?? null}
+                  onSample={() => {
+                    void ingestText(SAMPLE_PARTY_LOG, "sample", "Sample party session").then(() => setPanel("social"));
+                  }}
+                />
+              </div>
             ) : null}
 
             {panel === "tools" ? <ToolsPanel /> : null}
@@ -1612,6 +1632,21 @@ export function LodestarApp() {
             pipWindow.document.body,
           )
         : null}
+      {minimizedWindows.length > 0 ? (
+        <div className="relative z-20 flex flex-wrap items-center gap-2 border-t border-cyan-200/10 bg-[#071018] px-3 py-1.5 text-xs text-cyan-50">
+          <span className="text-cyan-100/70">{t("minimizedWindows")}</span>
+          {minimizedWindows.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="rounded-sm border border-cyan-200/25 px-2 py-0.5 hover:bg-white/10"
+              onClick={() => void window.lodestar?.restoreLodestarWindow?.(item.id)}
+            >
+              {t("restoreWindow", { name: item.title })}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <footer className="relative z-20 flex flex-wrap items-center gap-3 border-t border-cyan-200/10 bg-[#020508] px-3 py-1.5 text-[11px] leading-4 text-cyan-50/55">
         <span className="text-emerald-300">{t("allSystemsNominal")}</span>
         <span className="mx-auto tracking-[0.12em] uppercase">
@@ -1988,6 +2023,10 @@ declare global {
       openOverlay: () => Promise<boolean>;
       openExternal?: (url: string) => Promise<boolean>;
       openToolWindow?: (url: string, title?: string) => Promise<boolean>;
+      listMinimizedWindows?: () => Promise<{ id: string; title: string }[]>;
+      restoreLodestarWindow?: (id: string) => Promise<boolean>;
+      toggleOverlayMaximize?: (id: string) => Promise<boolean>;
+      onMinimizedWindows?: (callback: (windows: { id: string; title: string }[]) => void) => () => void;
       showMain?: () => Promise<boolean>;
       quitApp?: () => Promise<boolean>;
       checkUpdate?: () => Promise<{

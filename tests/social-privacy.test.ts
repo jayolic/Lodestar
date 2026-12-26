@@ -19,6 +19,24 @@ test("social files stay on this computer and do not open a party relay", () => {
   }
 });
 
+test("org browser stays a FleetYards view and does not share player telemetry", () => {
+  const source = readFileSync(new URL("../components/org-browser.tsx", import.meta.url), "utf8");
+  assert.match(source, /https:\/\/fleetyards\.net\//);
+  assert.equal(/fetch\s*\(/.test(source), false);
+  assert.equal(/telemetry|party data|location/i.test(source), false);
+  assert.equal(/onHeadersReceived|X-Frame-Options|frame-ancestors/.test(source), false);
+  const social = readFileSync(new URL("../components/social-panel.tsx", import.meta.url), "utf8");
+  assert.match(social, /\["org", "Org"\]/);
+  assert.match(social, /orgOpened/);
+  const app = readFileSync(new URL("../components/lodestar-app.tsx", import.meta.url), "utf8");
+  assert.match(app, /socialOpened/);
+  const desktop = readFileSync(new URL("../electron/main.cjs", import.meta.url), "utf8");
+  assert.match(desktop, /webviewTag: true/);
+  assert.equal(/onHeadersReceived|webRequest/.test(desktop), false);
+  const haul = readFileSync(new URL("../components/companion-panels.tsx", import.meta.url), "utf8");
+  assert.match(haul, /\["stock", "Stock"\]/);
+});
+
 test("help call text is only the local place and tracked contract", () => {
   assert.equal(
     formatHelpCall("Port Olisar", "Carefully Clear Site"),

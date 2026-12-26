@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { OrgBrowser } from "@/components/org-browser";
 import { Button } from "@/components/ui/button";
 import { formatHelpCall, type PartyRoster } from "@/lib/party";
 import type { AcceptedContract } from "@/lib/types";
@@ -9,6 +10,7 @@ const TABS = [
   ["party", "Party"],
   ["contracts", "Shared contracts"],
   ["help", "Help call"],
+  ["org", "Org"],
 ] as const;
 
 type SocialTab = (typeof TABS)[number][0];
@@ -27,8 +29,10 @@ export function SocialPanel({
   onSample: () => void;
 }) {
   const [tab, setTab] = useState<SocialTab>("party");
+  const [orgOpened, setOrgOpened] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const shared = contracts.filter((contract) => contract.duringParty);
+  if (tab === "org" && !orgOpened) setOrgOpened(true);
 
   async function copyHelp() {
     const text = formatHelpCall(place, trackedContract);
@@ -41,7 +45,7 @@ export function SocialPanel({
   }
 
   return (
-    <section className="space-y-4">
+    <section className={tab === "org" ? "flex min-h-0 flex-1 flex-col gap-4" : "space-y-4"}>
       <div>
         <h2 className="text-sm font-medium">Social</h2>
         <p className="mt-1 text-sm leading-6 text-cyan-50/70">
@@ -133,6 +137,12 @@ export function SocialPanel({
             Copy help call
           </Button>
           {copied ? <p className="text-xs text-cyan-50/60">Copied. Paste it into Discord yourself.</p> : null}
+        </div>
+      ) : null}
+
+      {orgOpened ? (
+        <div className={tab === "org" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+          <OrgBrowser />
         </div>
       ) : null}
     </section>

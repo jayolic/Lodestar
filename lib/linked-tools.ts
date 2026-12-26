@@ -24,6 +24,7 @@ const BLOCKED_HOSTS = new Set([
   "www.scmdb.net",
   "robertsspaceindustries.com",
   "www.robertsspaceindustries.com",
+  "issue-council.robertsspaceindustries.com",
 ]);
 
 export function isSafeHttpUrl(value: string): boolean {
@@ -76,5 +77,6 @@ export function blockedEmbedSites(): { name: string; host: string }[] {
     { name: "UEX Corp", host: "uexcorp.space" },
     { name: "SCMDB", host: "scmdb.net" },
     { name: "RSI", host: "robertsspaceindustries.com" },
+    { name: "RSI Issue Council", host: "issue-council.robertsspaceindustries.com" },
   ];
 }

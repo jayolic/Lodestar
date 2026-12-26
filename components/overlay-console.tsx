@@ -37,6 +37,7 @@ export function OverlayConsole() {
   const overlay = useSyncExternalStore(subscribe, readClientOverlay, () => SERVER_OVERLAY);
   const [logNote, setLogNote] = useState("Looking for Game.log…");
   const [hotkeyNote, setHotkeyNote] = useState("");
+  const [minimizedWindows, setMinimizedWindows] = useState<{ id: string; title: string }[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,13 +60,24 @@ export function OverlayConsole() {
 
   useEffect(() => listenWidgetVisibility(), []);
 
+  useEffect(() => {
+    const desktop = window.lodestar;
+    if (!desktop?.listMinimizedWindows) return;
+    void desktop.listMinimizedWindows().then((windows) => {
+      if (Array.isArray(windows)) setMinimizedWindows(windows);
+    });
+    return desktop.onMinimizedWindows?.((windows) => {
+      if (Array.isArray(windows)) setMinimizedWindows(windows);
+    });
+  }, []);
+
   function update(next: OverlayState) {
     saveOverlayState(next);
     syncOverlayWindows(next.widgets, next.clickThrough);
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl bg-[#070b10] px-4 py-4 text-[#e7eef3]">
+    <div className="mx-auto h-dvh max-w-xl overflow-auto bg-[#070b10] px-4 py-4 text-[#e7eef3]">
       <div className="flex items-center gap-3">
         <LodestarMark className="size-9" />
         <div>
@@ -195,6 +207,23 @@ export function OverlayConsole() {
           ))}
         </ul>
       </section>
+      {minimizedWindows.length > 0 ? (
+        <section className="mt-4 rounded-2xl border border-cyan-100/15 bg-white/[0.03] p-3">
+          <h2 className="text-sm font-medium">Minimized windows</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {minimizedWindows.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="rounded-sm border border-cyan-200/25 px-2 py-1 text-xs hover:bg-white/10"
+                onClick={() => void window.lodestar?.restoreLodestarWindow?.(item.id)}
+              >
+                Restore {item.title}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

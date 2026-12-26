@@ -14,6 +14,18 @@ const FAVORITES_KEY = "lodestar.tools.v1";
 const LEGACY_FAVORITES_KEY = "chartroom.tools.v1";
 const CATEGORIES: ToolCategory[] = ["Ships", "Trade", "Shopping", "Missions", "Reference"];
 
+function subscribeDesktop() {
+  return () => {};
+}
+
+function desktopSnapshot() {
+  return Boolean(window.lodestar?.desktop);
+}
+
+function serverDesktopSnapshot() {
+  return false;
+}
+
 type TradeMatch = { id: number; name: string; code: string; illegal: boolean };
 type TradeQuote = {
   terminal: string;
@@ -46,6 +58,7 @@ const TOOL_TABS = [
 
 export function ToolsPanel() {
   const { t } = useLocale();
+  const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, serverDesktopSnapshot);
   const [tab, setTab] = useState<(typeof TOOL_TABS)[number][0]>("links");
   const [filter, setFilter] = useState("");
   const favorites = useSyncExternalStore(subscribeFavorites, readFavorites, emptyFavorites);
@@ -109,9 +122,11 @@ export function ToolsPanel() {
         <p className="mt-1 text-xs leading-5 text-cyan-50/60">
           {t("toolsHelp")}
         </p>
-        <p className="mt-1 text-xs leading-5 text-cyan-50/55">
-          These sites blocked embedding: {blockedEmbedSites().map((site) => site.name).join(", ")}. On the Windows app they open in a Lodestar window. In a browser, Lodestar shows an in-app note.
-        </p>
+        {desktop ? null : (
+          <p className="mt-1 text-xs leading-5 text-cyan-50/55">
+            In a browser page, a site that blocks embedding shows an in-app note instead. Known embed blocks: {blockedEmbedSites().map((site) => site.name).join(", ")}.
+          </p>
+        )}
         <Input
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
