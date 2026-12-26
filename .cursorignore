@@ -1,0 +1,49 @@
+﻿# Lodestar — keep Agent/@ context on source, not build output.
+# Syntax matches .gitignore. Grok Build also respects .gitignore; this file
+# adds explicit blocks for paths that are easy to open by mistake.
+
+# --- Build & packaged output ---
+.next/
+.next/**
+out/
+build/
+dist/
+desktop-standalone/
+**/.next/
+**/standalone/
+
+# --- Dependencies ---
+node_modules/
+
+# --- Local / secrets ---
+.env*
+.lodestar/
+.vercel/
+
+# --- Electron / native binaries ---
+**/*.asar
+**/*.exe
+**/*.dll
+**/*.node
+**/*.pak
+**/*.bin
+**/*.dat
+**/*.ico
+
+# --- Generated web assets (large; regenerate with npm scripts) ---
+/public/bodies/
+
+# --- Large game data dumps (open only for data-script tasks) ---
+/data/alpha-5.0.json
+
+# --- Source maps & traces ---
+**/*.map
+.next/trace*
+**/.turbo/
+
+# --- Vendor proto tree (only when editing telemetry/grpc) ---
+/vendor/
+
+# --- Coverage / logs ---
+coverage/
+*.log

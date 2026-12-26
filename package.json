@@ -13,7 +13,7 @@
     "start": "next start --hostname 127.0.0.1 --port 43147",
     "desktop": "node scripts/desktop-dev.mjs",
     "desktop:pack": "node scripts/write-body-images.mjs && node scripts/make-icon.mjs && next build && node scripts/prepare-standalone.mjs",
-    "dist:win": "npm run desktop:pack && electron-builder --win zip --x64",
+    "dist:win": "npm run desktop:pack && electron-builder --win zip --x64 && node scripts/stamp-dist-unpacked.mjs",
     "dist:linux": "npm run desktop:pack && electron-builder --linux dir --x64",
     "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",

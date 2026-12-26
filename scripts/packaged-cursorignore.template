@@ -1,0 +1,22 @@
+﻿# Packaged Lodestar release (Lodestar.exe), NOT the GitHub source repo.
+# Open C:\Users\Jay\Lodestar for development. This folder is almost entirely
+# built output and will burn usage if the agent indexes it.
+
+resources/
+locales/
+*.exe
+*.dll
+*.pak
+*.bin
+*.dat
+*.html
+LICENSE*
+vk_swiftshader*
+
+**/.next/
+**/standalone/
+**/*.map
+**/*.nft.json
+**/*-manifest.json
+**/*.segment.rsc
+**/__PAGE__.segment.rsc

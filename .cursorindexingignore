@@ -1,0 +1,9 @@
+# Same patterns as .cursorignore — reduces indexing noise in the dev repo.
+.next/
+dist/
+desktop-standalone/
+node_modules/
+resources/
+vendor/
+data/alpha-5.0.json
+/public/bodies/
