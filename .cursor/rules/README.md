@@ -1,11 +1,7 @@
-# Project rules
+﻿# Project rules
 
-No custom Grok Build rules are enabled here on purpose — always-on rules are
-sent on every Agent request and use part of your weekly pool.
+`agent-workspace.mdc` is **always on** on purpose: it stops Agent from treating packaged `Downloads\Lodestar` as the repo (that folder burns usage).
 
-Lodestar only uses:
+Other guidance stays in `.cursorignore`, `.cursorindexingignore`, and the short `AGENTS.md` block.
 
-- `.cursorignore` / `.cursorindexingignore` (what the agent should not read)
-- `AGENTS.md` (short Next.js block from `next dev`; do not add long rules here)
-
-Add a `.mdc` file only when you need file-scoped guidance (`alwaysApply: false`).
+Add more `.mdc` files only with `alwaysApply: false` unless you have a strong reason.

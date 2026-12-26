@@ -1,0 +1,10 @@
+---
+description: Keep Agent on the dev repo; packaged Downloads builds burn usage.
+alwaysApply: true
+---
+
+# Lodestar workspace
+
+- **Develop here:** `C:\Users\Jay\Lodestar` (this git repo).
+- **Never use Agent on** `C:\Users\Jay\Downloads\Lodestar` or other `Downloads\Lodestar-*` folders — packaged output (`.next` / `standalone`), not source.
+- Prefer `app/`, `components/`, `lib/`, `electron/`, `scripts/`. Do not search `node_modules/`, `.next/`, `dist/`, `desktop-standalone/`, or `vendor/` unless the task requires it.
